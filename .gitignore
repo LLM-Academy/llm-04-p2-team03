@@ -1,0 +1,56 @@
+# API 키·토큰
+.env
+.env.*
+*.env
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+client_secret*.json
+service-account*.json
+token.json
+secrets.*
+secrets/
+.streamlit/secrets.toml
+
+# 개인정보·내부자료
+# 올리면 안 되는 자료는 아래 폴더에 넣거나 파일 이름에 표시를 붙인다.
+# 예: private/명단.xlsx, 인터뷰_개인정보.xlsx, 회의록_내부자료.pdf
+private/
+confidential/
+internal/
+개인정보/
+내부자료/
+*개인정보*
+*내부자료*
+*_private.*
+*_confidential.*
+
+# 대용량 영상
+*.[mM][pP]4
+*.[mM][oO][vV]
+*.[aA][vV][iI]
+*.[mM][kK][vV]
+*.[wW][mM][vV]
+*.[wW][eE][bB][mM]
+*.[mM]4[vV]
+
+# 개발 환경·임시 파일
+__pycache__/
+*.pyc
+.venv/
+venv/
+node_modules/
+.ipynb_checkpoints/
+*.log
+.claude/settings.local.json
+.vscode/
+.idea/
+
+# 운영체제
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*
