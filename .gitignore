@@ -38,6 +38,7 @@ internal/
 *.[mM]4[vV]
 
 # 개발 환경·임시 파일
+daily/.build/
 __pycache__/
 *.pyc
 .venv/

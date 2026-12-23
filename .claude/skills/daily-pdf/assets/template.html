@@ -1,0 +1,49 @@
+<!-- 필요한 조각만 골라 쓰고 나머지는 지운다. <section class="sheet"> 하나가 A4 가로 한 장이다.
+     긴 문서는 맨 위에 "pdf: 세로" 주석을 한 줄 넣고 section 없이 쓴다. -->
+<section class="sheet">
+<p class="series">시리즈명 · 이번 문서</p>
+<h1>결론 문장을 쓰고 <em>중요한 말만 핑크로</em></h1>
+<p class="sub">범위나 조건을 알려 주는 한 줄 부제</p>
+<div class="summary"><strong>이 장에서 가져갈 한 줄</strong><p>보충 한 줄</p></div>
+<p class="legend"><span class="tag pink">분홍</span> <span>뜻</span> <span class="tag blue">파랑</span> <span>뜻</span></p>
+
+<!-- 여러 대상 비교: 카드 (2개면 class="cards two") -->
+<div class="cards">
+<div class="card"><h3>대상 1</h3><div class="num pink"><b>00</b><small>단위</small><span>숫자의 뜻</span></div><p>한 칸에 한 메시지</p></div>
+<div class="card"><h3>대상 2</h3><div class="num"><b>00</b><small>단위</small><span>숫자의 뜻</span></div><p>한 칸에 한 메시지</p></div>
+<div class="card"><h3>대상 3</h3><div class="num"><b>00</b><small>단위</small><span>숫자의 뜻</span></div><p>한 칸에 한 메시지</p></div>
+</div>
+
+<!-- 흐름, 인과: 화살표 (추정한 단계는 class="guess") -->
+<div class="flow">
+<div><b>입력</b>사용자가 넣는 것</div>
+<div class="focus"><b>처리</b>에이전트가 하는 일</div>
+<div><b>결과</b>사용자가 받는 것</div>
+</div>
+
+<p class="source">근거: 파일 경로 · 자료 날짜 YYYY-MM-DD · 정리일 YYYY-MM-DD</p>
+</section>
+
+<section class="sheet">
+<p class="series">시리즈명 · 이번 문서 2/2</p>
+<h1>표와 화면을 쓰는 <em>두 번째 장</em></h1>
+<div class="summary"><strong>이 장에서 가져갈 한 줄</strong><p>보충 한 줄</p></div>
+<div class="split">
+<!-- 항목이 여러 개: 표 -->
+<table>
+<thead><tr><th>항목</th><th>내용</th><th>상태</th></tr></thead>
+<tbody>
+<tr><th>항목 1</th><td>내용</td><td><span class="tag ok">확인</span></td></tr>
+<tr><th>항목 2</th><td>내용</td><td><span class="tag warn">확인 못 함</span></td></tr>
+<tr class="focus"><th>강조할 줄</th><td>내용</td><td></td></tr>
+</tbody>
+</table>
+<div><div class="card"><h3>따져 볼 점</h3><p>설명</p></div></div>
+</div>
+<!-- 화면 캡처: 이미지 경로는 daily 폴더 기준
+<div class="shots">
+<figure><img src="images/화면.png" alt="화면 설명"><figcaption>화면 설명</figcaption></figure>
+</div>
+-->
+<p class="source">근거: 파일 경로 · 자료 날짜 YYYY-MM-DD · 정리일 YYYY-MM-DD</p>
+</section>

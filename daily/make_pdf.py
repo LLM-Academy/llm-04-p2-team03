@@ -1,12 +1,13 @@
-"""md 파일을 같은 이름의 PDF로 만든다.
+"""md 또는 배치용 html을 PDF로 만든다.
 
-python daily/make_pdf.py                 오늘 날짜(YYMMDD)로 시작하는 md 모두
-python daily/make_pdf.py 파일.md [...]   지정한 파일만
+python daily/make_pdf.py                       오늘 날짜(YYMMDD)로 시작하는 md 모두
+python daily/make_pdf.py daily/이름.md           md 순서 그대로 (A4 세로)
+python daily/make_pdf.py daily/.build/이름.html  daily-pdf 스킬이 짠 배치 (A4 가로)
 
-md 안에 한 줄로 적으면 GitHub 화면에는 보이지 않고 PDF에만 적용된다.
-<!-- pdf: 가로 -->    문서 전체를 가로 방향으로
-<!-- pdf: 촘촘하게 --> 글자 크기는 두고 간격만 줄이기
-<!-- pdf: 새 쪽 -->   이 자리에서 새 쪽 시작
+파일 안에 한 줄로 적으면 GitHub 화면에는 보이지 않고 PDF에만 적용된다.
+<!-- pdf: 가로 -->  <!-- pdf: 세로 -->  용지 방향
+<!-- pdf: 촘촘하게 -->   글자 크기는 두고 간격만 줄이기
+<!-- pdf: 새 쪽 -->      이 자리에서 새 쪽 시작
 """
 
 import re
@@ -18,10 +19,8 @@ from datetime import date
 from html import escape
 from pathlib import Path
 
-try:
-    from markdown_it import MarkdownIt
-except ImportError:
-    sys.exit("먼저 설치해 주세요: pip install markdown-it-py")
+DAILY = Path(__file__).resolve().parent
+STYLE = DAILY.parent / ".claude" / "skills" / "daily-pdf" / "assets" / "style.css"
 
 BROWSERS = [
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
@@ -31,83 +30,20 @@ BROWSERS = [
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
     "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
 ]
-
-CSS = """
-@page { size: A4 ORIENTATION; margin: 18mm 17mm 20mm;
-  @bottom-left { content: "FOOTER"; FOOTFONT }
-  @bottom-right { content: counter(page) " / " counter(pages); FOOTFONT } }
-* { box-sizing: border-box; }
-html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-body { font-family: FONTS; font-size: 10.5pt; line-height: 1.65; color: #1b2333;
-       margin: 0; word-break: keep-all; overflow-wrap: anywhere; }
-h1 { font-size: 22pt; font-weight: 800; line-height: 1.3; margin: 0 0 14pt;
-     padding-bottom: 10pt; border-bottom: 1px solid #2f5bea; }
-h2 { font-size: 14pt; font-weight: 700; line-height: 1.4; color: #2f5bea;
-     margin: 22pt 0 8pt; }
-h3, h4, h5, h6 { font-size: 10.5pt; font-weight: 700; margin: 14pt 0 5pt; }
-h1, h2, h3, h4, h5, h6 { break-after: avoid; }
-p, ul, ol { margin: 0 0 8pt; orphans: 2; widows: 2; }
-ul { padding-left: 16pt; }
-ol { padding-left: 22pt; }
-li { margin-bottom: 2pt; }
-li > ul, li > ol { margin: 2pt 0 0; }
-table { width: calc(100% - 1px); border-collapse: collapse; margin: 4pt 0 12pt; line-height: 1.5; }
-thead { display: table-header-group; }
-th, td { border: 1px solid #d5dae3; padding: 6pt 8pt; text-align: left;
-         vertical-align: top; overflow-wrap: break-word; }
-td a, td code, .long { overflow-wrap: anywhere; }
-td:empty::after { content: "\\00a0"; }
-th { background: #eaeffd; font-weight: 700; }
-tr, img, blockquote { break-inside: avoid; }
-a { color: #2f5bea; text-decoration: none; }
-img { display: block; max-width: 100%; max-height: 200mm; margin: 6pt 0 10pt; }
-pre { background: #f5f6f8; padding: 8pt 10pt; margin: 0 0 10pt; white-space: pre-wrap; }
-code { font-family: Consolas, Menlo, "Malgun Gothic", monospace; font-size: 9.5pt; }
-blockquote { background: #f3f6fe; border: 1px solid #d5dae3; margin: 0 0 12pt;
-             padding: 9pt 12pt; }
-blockquote > :last-child { margin-bottom: 0; }
-hr { border: 0; border-top: 1px solid #d5dae3; margin: 16pt 0; }
-.page-break { break-before: page; }
-"""
-
-# 글자 크기는 그대로 두고 간격만 줄인다.
+FONTS = (
+    'Pretendard, "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif'
+)
+WEIGHTS = {"Light": 300, "Regular": 400, "Medium": 500, "Bold": 700, "Black": 900}
 COMPACT_CSS = """
-@page { margin: 15mm 17mm 16mm; }
-body { line-height: 1.5; }
-h2 { margin-top: 16pt; }
-th, td { padding: 4pt 7pt; }
+body { line-height: 1.3; }
+h2 { margin-top: 14pt; }
+th, td { padding: 3.5pt 6pt; }
 li { margin-bottom: 0; }
 """
 
-FONTS = (
-    'Pretendard, "PretendardFile", "Noto Sans KR", "Malgun Gothic", '
-    '"Apple SD Gothic Neo", sans-serif'
-)
-LANDSCAPE = re.compile(r"^<!--\s*pdf:\s*가로\s*-->[ \t]*$", re.M)
-COMPACT = re.compile(r"^<!--\s*pdf:\s*촘촘하게\s*-->[ \t]*$", re.M)
-PAGE_BREAK = re.compile(r"^<!--\s*pdf:\s*새 쪽\s*-->[ \t]*$", re.M)
 
-
-def wrap_long_words(body):
-    """긴 주소가 표 밖으로 나가 잘리지 않게, 줄을 바꿀 수 있다고 표시한다."""
-    return re.sub(
-        r">[^<]+<",
-        lambda text: re.sub(
-            r"[!-;=?-~]{25,}", r'<span class="long">\g<0></span>', text.group()[1:-1]
-        ).join("><"),
-        body,
-    )
-
-
-def page_css(name, landscape):
-    foot = f"font-family: {FONTS}; font-size: 8pt; color: #7a8394;"
-    label = name.replace("\\", "\\\\").replace('"', '\\"')
-    return (
-        CSS.replace("ORIENTATION", "landscape" if landscape else "portrait")
-        .replace("FOOTFONT", foot)
-        .replace("FONTS", FONTS)
-        .replace("FOOTER", label)
-    )
+def has_mark(text, name):
+    return re.search(rf"^<!--\s*pdf:\s*{name}\s*-->[ \t]*$", text, re.M) is not None
 
 
 def find_browser():
@@ -123,33 +59,81 @@ def find_browser():
 def font_css():
     """설치하지 않고 ~/.claude/fonts에만 둔 Pretendard도 쓸 수 있게 한다."""
     fonts = Path.home() / ".claude" / "fonts"
-    for font in fonts.glob("Pretendard*/**/PretendardVariable.ttf"):
-        return (
-            f'@font-face {{ font-family: "PretendardFile"; font-weight: 45 920; '
-            f'src: url("{font.as_uri()}"); }}'
-        )
-    return ""
+    rules = []
+    for name, weight in WEIGHTS.items():
+        for font in fonts.glob(f"Pretendard*/public/static/alternative/Pretendard-{name}.ttf"):
+            rules.append(
+                f'@font-face {{ font-family: Pretendard; font-weight: {weight}; '
+                f'src: url("{font.as_uri()}"); }}'
+            )
+            break
+    return "\n".join(rules)
 
 
-def convert(md_path, browser):
-    pdf_path = md_path.with_suffix(".pdf")
-    parser = MarkdownIt("commonmark").enable(["table", "strikethrough"])
-    text = md_path.read_text(encoding="utf-8-sig")
-    css = font_css() + page_css(md_path.stem, bool(LANDSCAPE.search(text)))
-    if COMPACT.search(text):
-        css += COMPACT_CSS
-    body = parser.render(PAGE_BREAK.sub('\n<div class="page-break"></div>\n', text))
-    body = wrap_long_words(body)
-    html = (
-        f'<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">'
-        f'<base href="{md_path.parent.as_uri()}/">'
-        f"<title>{escape(md_path.stem)}</title>"
-        f"<style>{css}</style></head><body>{body}</body></html>"
+def page_css(name, landscape, numbered):
+    css = f"body {{ font-family: {FONTS}; }}\n"
+    if not numbered:
+        return css + "@page { size: A4 landscape; margin: 10mm 12mm; }"
+    size = "landscape" if landscape else "portrait"
+    foot = f"font-family: {FONTS}; font-size: 8pt; color: #5d667e;"
+    label = name.replace("\\", "\\\\").replace('"', '\\"')
+    return css + (
+        f"@page {{ size: A4 {size}; margin: 14mm 14mm 16mm; "
+        f'@bottom-left {{ content: "{label}"; {foot} }} '
+        f'@bottom-right {{ content: counter(page) " / " counter(pages); {foot} }} }}'
     )
+
+
+def md_to_html(text):
+    try:
+        from markdown_it import MarkdownIt
+    except ImportError:
+        sys.exit("먼저 설치해 주세요: pip install markdown-it-py")
+    return MarkdownIt("commonmark").enable(["table", "strikethrough"]).render(text)
+
+
+def wrap_long_words(body):
+    """긴 주소가 표 밖으로 나가 잘리지 않게, 줄을 바꿀 수 있다고 표시한다."""
+    return re.sub(
+        r">[^<]+<",
+        lambda text: re.sub(
+            r"[!-;=?-~]{25,}", r'<span class="long">\g<0></span>', text.group()[1:-1]
+        ).join("><"),
+        body,
+    )
+
+
+def build_page(path, home):
+    text = path.read_text(encoding="utf-8-sig")
+    is_md = path.suffix.lower() == ".md"
+    landscape = has_mark(text, "가로") if is_md else not has_mark(text, "세로")
+    css = [font_css(), STYLE.read_text(encoding="utf-8")]
+    css.append(page_css(path.stem, landscape, numbered=is_md or not landscape))
+    if has_mark(text, "촘촘하게"):
+        css.append(COMPACT_CSS)
+    text = re.sub(
+        r"^<!--\s*pdf:\s*새 쪽\s*-->[ \t]*$",
+        '\n<div class="page-break"></div>\n',
+        text,
+        flags=re.M,
+    )
+    body = wrap_long_words(md_to_html(text) if is_md else text)
+    return (
+        f'<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">'
+        f'<base href="{home.as_uri()}/"><title>{escape(path.stem)}</title>'
+        f"<style>{chr(10).join(css)}</style></head><body>{body}</body></html>"
+    )
+
+
+def convert(path, browser):
+    # 배치용 html은 daily/.build에 두고 PDF는 그 위 daily에 만든다.
+    home = path.parent.parent if path.parent.name == ".build" else path.parent
+    pdf_path = home / f"{path.stem}.pdf"
+    page = build_page(path, home)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         html_path = Path(tmp) / "page.html"
         made = Path(tmp) / "page.pdf"
-        html_path.write_text(html, encoding="utf-8")
+        html_path.write_text(page, encoding="utf-8")
         subprocess.run(
             [
                 browser,
@@ -166,12 +150,19 @@ def convert(md_path, browser):
             timeout=90,
         )
         if not made.exists():
-            sys.exit(f"PDF를 만들지 못했습니다: {md_path.name}")
+            sys.exit(f"PDF를 만들지 못했습니다: {path.name}")
+        data = made.read_bytes()
+        pages = len(re.findall(rb"/Type\s*/Page\b", data))
         try:
             shutil.copyfile(made, pdf_path)
         except PermissionError:
             sys.exit(f"{pdf_path.name}이 열려 있습니다. 닫고 다시 실행해 주세요.")
-    print(f"만들었습니다: {pdf_path}")
+    print(f"만들었습니다: {pdf_path} ({pages}쪽)")
+    sheets = re.sub(r"<!--.*?-->", "", page, flags=re.S).count('class="sheet"')
+    if sheets and pages != sheets:
+        print(f"  주의: {sheets}장으로 짰는데 {pages}쪽이 나왔습니다. 내용이 넘쳤습니다.")
+    if b"Pretendard-Regular" not in data:
+        print("  주의: Pretendard가 없어 다른 글꼴로 만들었습니다.")
 
 
 def main():
@@ -179,12 +170,14 @@ def main():
         files = [Path(arg).resolve() for arg in sys.argv[1:]]
     else:
         today = date.today().strftime("%y%m%d")
-        files = sorted(Path(__file__).resolve().parent.glob(f"{today}_*.md"))
+        files = sorted(DAILY.glob(f"{today}_*.md"))
         if not files:
             sys.exit(f"daily 폴더에 {today}_로 시작하는 md 파일이 없습니다.")
     for path in files:
-        if path.suffix.lower() != ".md" or not path.is_file():
-            sys.exit(f"md 파일이 아니거나 찾을 수 없습니다: {path}")
+        if path.suffix.lower() not in (".md", ".html") or not path.is_file():
+            sys.exit(f"md나 html 파일이 아니거나 찾을 수 없습니다: {path}")
+    if not STYLE.is_file():
+        sys.exit(f"스타일 파일이 없습니다: {STYLE}")
     browser = find_browser()
     for path in files:
         convert(path, browser)

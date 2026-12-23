@@ -1,0 +1,121 @@
+/* 팀리서치 1~4차 PDF에서 잰 값. 글자 크기는 24 / 15 / 12·11 / 8pt만 쓴다. */
+:root {
+  --ink: #1b2340; --sub: #5d667e; --mute: #9aa1b4; --line: #d5dae6;
+  --pink: #d6006e; --pink-bg: #fce4f0;
+  --blue: #2f5bea; --blue-bg: #e4ebfd; --box: #eef2fe;
+  --yellow: #8a5a00; --yellow-bg: #fdf1d6;
+  --purple: #7b4fd6; --purple-bg: #eee8fa;
+  --teal: #0b7580; --teal-bg: #ddf1f3;
+  --ok: #137a46; --ok-bg: #dff3e8;
+  --warn: #d93025; --warn-bg: #fce6e4;
+  --gray-bg: #eef0f5;
+}
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; color: var(--ink); font-size: 12pt; line-height: 1.4;
+       word-break: keep-all; overflow-wrap: anywhere; }
+
+/* 제목 줄 */
+.series { margin: 0; font-size: 11pt; font-weight: 500; color: var(--sub); }
+h1 { margin: 0; font-size: 24pt; font-weight: 900; line-height: 1.25; letter-spacing: -.02em; }
+h1 em { font-style: normal; color: var(--pink); }
+h1 + ul, h1 + ol, h1 + p:not(.sub), h1 + table, h1 + h2 { margin-top: 10pt; }
+.sub { margin: 2pt 0 0; font-size: 11pt; color: var(--sub); }
+
+/* 결론 박스 */
+.summary, blockquote { margin: 10pt 0 12pt; padding: 9pt 14pt; background: var(--box);
+                       border-radius: 8pt; break-inside: avoid; }
+.summary strong { display: block; font-size: 15pt; font-weight: 700; line-height: 1.35; }
+.summary p { margin: 1pt 0 0; font-size: 11pt; }
+.legend { margin: 0 0 10pt; font-size: 11pt; color: var(--sub); }
+.legend span:not(.tag) { margin-right: 12pt; }
+
+/* 본문 글 */
+h2 { margin: 20pt 0 6pt; font-size: 15pt; font-weight: 700; line-height: 1.35; }
+h3, h4, h5, h6 { margin: 12pt 0 4pt; font-size: 12pt; font-weight: 700; }
+h1, h2, h3, h4, h5, h6 { break-after: avoid; }
+p, ul, ol { margin: 0 0 8pt; orphans: 2; widows: 2; }
+ul { padding-left: 16pt; }
+ol { padding-left: 24pt; }
+li { margin-bottom: 2pt; }
+li > ul, li > ol { margin: 2pt 0 0; }
+a { color: var(--blue); text-decoration: none; }
+hr { border: 0; border-top: .75pt solid var(--line); margin: 14pt 0; }
+pre { margin: 0 0 10pt; padding: 8pt 12pt; background: var(--gray-bg); border-radius: 8pt;
+      white-space: pre-wrap; }
+code { font-family: Consolas, Menlo, "Malgun Gothic", monospace; font-size: 11pt; }
+blockquote > :last-child { margin-bottom: 0; }
+.muted { color: var(--mute); }
+.small { font-size: 11pt; color: var(--sub); }
+.pink { color: var(--pink); } .blue { color: var(--blue); }
+
+/* 표: 가로선만 */
+table { width: 100%; border-collapse: collapse; margin: 0 0 12pt; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+th, td { padding: 5.5pt 6pt; text-align: left; vertical-align: middle;
+         border-bottom: .75pt solid var(--line); overflow-wrap: break-word; }
+thead th { border-bottom-color: var(--ink); font-weight: 700; }
+tbody th { font-weight: 700; }
+td:empty::after { content: "\00a0"; }
+td a, td code, .long { overflow-wrap: anywhere; }
+tr.focus > * { background: var(--pink-bg); }
+tr.focus > th { color: var(--pink); }
+
+/* 알약 태그 */
+.tag { display: inline-block; padding: 0 6pt; border-radius: 8pt; font-size: 11pt;
+       font-weight: 700; line-height: 14.5pt; white-space: nowrap;
+       color: var(--sub); background: var(--gray-bg); }
+.tag.pink { color: var(--pink); background: var(--pink-bg); }
+.tag.blue { color: var(--blue); background: var(--blue-bg); }
+.tag.yellow { color: var(--yellow); background: var(--yellow-bg); }
+.tag.purple { color: var(--purple); background: var(--purple-bg); }
+.tag.teal { color: var(--teal); background: var(--teal-bg); }
+.tag.ok { color: var(--ok); background: var(--ok-bg); }
+.tag.warn { color: var(--warn); background: var(--warn-bg); }
+
+/* 카드 격자 */
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10pt; margin: 0 0 12pt; }
+.cards.two { grid-template-columns: repeat(2, 1fr); }
+.card { padding: 10pt 12pt; border: .75pt solid var(--line); border-radius: 8pt;
+        break-inside: avoid; }
+.card h3 { margin: 0 0 3pt; font-size: 15pt; line-height: 1.35; }
+.card p, .card ul { margin: 0 0 4pt; }
+.card > :last-child { margin-bottom: 0; }
+
+/* 큰 숫자 */
+.num { margin: 6pt 0; padding: 6pt 12pt; background: var(--box); border-radius: 8pt; }
+.num b { font-size: 24pt; font-weight: 900; line-height: 1.25; color: var(--blue); }
+.num.pink b { color: var(--pink); }
+.num.pink { background: var(--pink-bg); color: inherit; }
+.num small { font-size: 12pt; font-weight: 700; }
+.num span { display: block; font-size: 11pt; color: var(--sub); }
+
+/* 화살표 흐름 */
+.flow { display: flex; align-items: stretch; margin: 0 0 12pt; break-inside: avoid; }
+.flow > div { flex: 1; padding: 9pt 11pt; border: .75pt solid var(--line); border-radius: 8pt; }
+.flow > div + div { position: relative; margin-left: 22pt; }
+.flow > div + div::before { content: "→"; position: absolute; left: -18pt; top: 50%;
+  transform: translateY(-50%); font-size: 12pt; font-weight: 700; color: var(--sub); }
+.flow b { display: block; }
+.flow .focus { background: var(--pink-bg); border-color: var(--pink-bg); }
+.guess { border-style: dashed !important; }
+
+/* 화면 캡처 */
+img { display: block; max-width: 100%; max-height: 170mm; }
+.shots { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10pt;
+         margin: 0 0 12pt; }
+figure { margin: 0; break-inside: avoid; }
+figure img { max-height: 95mm; border: .75pt solid var(--line); border-radius: 8pt; }
+figcaption { margin-top: 4pt; font-size: 11pt; color: var(--sub); }
+
+/* 본문 + 오른쪽 카드 */
+.split { display: grid; grid-template-columns: 2fr 1fr; gap: 12pt; }
+.split .card { margin-bottom: 10pt; }
+
+/* 근거 줄 */
+.source { margin: 12pt 0 0; font-size: 8pt; font-weight: 300; color: var(--sub); }
+.sheet { display: flex; flex-direction: column; min-height: 189mm; }
+.sheet + .sheet { break-before: page; }
+.sheet > .source { margin-top: auto; padding-top: 8pt; }
+.page-break { break-before: page; }
