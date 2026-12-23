@@ -15,13 +15,15 @@ h2{font-size:clamp(26px,4vw,40px);line-height:1.3;letter-spacing:-.02em;margin:0
 h3{font-size:20px;margin:0 0 8px}
 p{margin:0 0 16px;max-width:680px}
 .sub{color:var(--sub)}
+.topic{background:var(--key-soft);padding:16px 20px}
 .small{font-size:15px;color:var(--sub)}
 .hero{padding-top:72px;padding-bottom:72px;display:grid;grid-template-columns:1.15fr 1fr;gap:56px;align-items:center}
 .notice{background:var(--paper);border:1px solid var(--line);padding:28px;box-shadow:0 12px 32px rgba(22,33,31,.09)}
 .notice h3{text-align:center;font-size:21px;letter-spacing:.12em;padding-bottom:16px;border-bottom:2px solid var(--ink);margin-bottom:16px}
 .notice dl{margin:0;display:grid;grid-template-columns:88px 1fr;gap:8px 12px;font-size:15px;color:var(--sub)}
 .notice dt{font-weight:700}.notice dd{margin:0}
-.ask{margin-top:20px;background:var(--key);color:#fff;padding:16px 20px;border-radius:14px 14px 14px 2px;font-size:20px;font-weight:700}
+.notice .who{font-size:15px;font-weight:700;color:var(--key);margin:0 0 12px}.notice .turn{margin:22px 0 10px}
+.ask{background:var(--key);color:#fff;padding:16px 20px;border-radius:14px 14px 14px 2px;font-size:20px;font-weight:700}
 .bars{display:grid;gap:22px;margin:32px 0 12px}
 .bar-top{display:flex;justify-content:space-between;gap:16px;margin-bottom:6px}
 .bar-top b{font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -60,12 +62,15 @@ ul.limits{padding-left:20px;margin:0}ul.limits li{margin-bottom:8px}
   <div>
     <h1>구청은 묻고 있었다</h1>
     <p>과태료 사전통지서는 사장님께 의견을 묻는 문서입니다. 우리는 사장님이 그 질문을 알아듣고, 기한 안에 답하도록 돕는 AI를 제안합니다.</p>
+    <p class="topic"><b>주제 한 문장</b><br>광주 1인 식당 사장님이 과태료 사전통지서를 받았을 때 겪는 '무엇을 해야 할지 모르는 문제'를, AI가 뜻과 기한, 할 일을 쉬운 말로 알려 줘서 돕는다.</p>
     <p class="small">3팀 주제 리서치 · 2026-12-23 · 작성 HJ · 팀 확정 전 제안</p>
   </div>
   <div class="notice">
+    <p class="who">사장님이 받은 종이</p>
     <h3>처분 사전통지서</h3>
     <dl><dt>위반 내용</dt><dd>식품위생법 제41조 위반</dd><dt>예정 처분</dt><dd>과태료 부과</dd><dt>의견 제출</dt><dd>통지서에 적힌 기한까지</dd></dl>
-    <div class="ask">"하실 말씀 있으세요?"</div>
+    <p class="who turn">↓ AI가 쉬운 말로 바꾸면</p>
+    <div class="ask">"위생교육을 안 받으신 것 같아요. 과태료를 매기기 전에, 하실 말씀 있으세요?"</div>
     <p class="small" style="margin:14px 0 0">설명을 위해 만든 견본입니다. 실제 양식이 아닙니다.</p>
   </div>
 </header>
@@ -112,7 +117,7 @@ ul.limits{padding-left:20px;margin:0}ul.limits li{margin-bottom:8px}
   <p class="small">우리가 쓴 예시 문장입니다.</p>
   <div class="two" style="margin-top:40px">
     <ul class="scope">
-      <li><b>만날 사용자</b>과태료 사전통지서를 받은 광주 1인 식당 사장님</li>
+      <li><b>만날 사용자</b>광주 1인 식당 사장님. 통지서를 받아 본 적이 없어도 견본으로 확인</li>
       <li><b>받는 것</b>종이 통지서 사진, 휴대폰 화면 캡처</li>
       <li><b>첫 범위</b>위생교육, 건강진단 통지서 두 가지</li>
       <li><b>사람이 확인하는 것</b>최종 내용은 사장님이 담당 구청에 확인</li>
@@ -130,7 +135,7 @@ ul.limits{padding-left:20px;margin:0}ul.limits li{margin-bottom:8px}
   <h2>CJ올리브네트웍스의 과제와 만나는 곳</h2>
   <div class="two">
     <div><h3>확인한 사실</h3><p>청년 AI 교육을 채용과 연결하고, 여러 산업의 AI 전환을 도울 사람을 뽑고 있습니다.</p></div>
-    <div><h3>우리 해석 (공식 입장 아님)</h3><p>현장에서 진짜 문제를 찾고, AI로 풀고, 결과까지 확인하는 사람을 찾는 과제입니다. 알림이 이미 있다는 것을 확인하고 문제를 다시 찾은 과정이 우리의 대답입니다.</p></div>
+    <div><h3>우리 해석 (공식 입장 아님)</h3><p class="small">OT 가이드와 수강생 가이드에서 과제를 낸 이유는 찾지 못했습니다. CJ 멘토링 때 여쭤볼 내용입니다.</p><p>현장에서 진짜 문제를 찾고, AI로 풀고, 결과까지 확인하는 사람을 찾는 과제입니다. 알림이 이미 있다는 것을 확인하고 문제를 다시 찾은 과정이 우리의 대답입니다.</p></div>
   </div>
 </div></section>
 
