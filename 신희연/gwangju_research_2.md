@@ -1,7 +1,7 @@
 # 광주 주제 리서치 2: 추가로 찾은 후보
 
 - 작성일: 2026-12-23 / 작성: 신희연 / 트랙: AX 데이터·서비스
-- [gwangju_research.md](gwangju_research.md)를 올린 뒤에 찾은 후보를 모았습니다.
+- [gwangju_research.md](gwangju_research/gwangju_research.md)를 올린 뒤에 찾은 후보를 모았습니다.
 - 점수는 혼자 매긴 가채점이고, 사용자 인터뷰는 0건입니다.
 - `(검색 요약)`은 기사 원문을 열지 않고 검색 결과로만 확인한 내용입니다.
 

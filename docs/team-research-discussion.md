@@ -168,7 +168,7 @@
 
 - 김도현: [리서치](../김도현/gwangju_research/README.md), [주제 제안서](../김도현/gwangju_research/주제제안서_바뀐버스길잡이.pdf), [버스노선 대응표](../김도현/gwangju_research/버스노선_개편_대응표.csv)
 - 김주연: [후보 5개 비교표](../김주연/gwangju_research.md)
-- 신희연: [주제 후보](../신희연/gwangju_research.md)
+- 신희연: [주제 후보](../신희연/gwangju_research/gwangju_research.md)
 - 이현지: [리서치](../이현지/gwangju_research.md), [보고용 화면](../이현지/gwangju_research.html)
 - 정선아: [주제 후보](../정선아/gwangju_research.md)
 
