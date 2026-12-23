@@ -49,6 +49,7 @@ API 키는 `.env` 파일에만 넣고 저장소에 올리지 않습니다.
 | 자료 | 위치 | 상태 |
 | --- | --- | --- |
 | 기획안 | [docs/](docs/) | 작성 예정 |
+| 일일 산출물 | [daily/](daily/) | 매일 추가 |
 | 분석 | [results/](results/) | 작성 예정 |
 | 콘텐츠 | [results/](results/) | 작성 예정 |
 | 발표자료 | [presentation/](presentation/) | 작성 예정 |
