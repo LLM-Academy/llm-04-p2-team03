@@ -1,7 +1,7 @@
 # 남는 반찬 줄이기: 리서치 전체 자료
 
 > 작성: 김도현, 2026-12-23. "남도 상차림 식당의 남는 반찬 줄이기" 주제로 조사한 내용을 모두 모은 폴더입니다.
-> 빠르게 보려면 [최종 정리본](../gwangju_research_final/README.md)을 먼저 읽으세요.
+> 빠르게 보려면 [최종 정리본](../gwangju_research_final.md)을 먼저 읽으세요.
 
 ## 문서 안내
 
@@ -25,7 +25,7 @@
 | 7 | 비슷한 서비스와 해외 사례 조사 | 작은 식당용은 찾지 못함. 제안형 에이전트는 이미 있음 |
 | 8 | 레퍼런스 10가지를 기준 30개로 비교 | 측정, 제안, 지속 사용을 조합하는 설계로 정리 |
 
-앞 단계의 자료는 [gwangju_research](../gwangju_research/), [gwangju_research2](../gwangju_research2/), [gwangju_research3](../gwangju_research3/)에 있습니다.
+앞 단계의 자료는 [gwangju_research](../gwangju_research/), [gwangju_research2](../gwangju_research2.md), [gwangju_research3](../gwangju_research3.md)에 있습니다.
 
 ## 비교했던 다른 후보
 

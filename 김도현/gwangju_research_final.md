@@ -2,7 +2,7 @@
 
 > 작성: 김도현, 2026-12-23. 12월 24일에 자리를 비워 팀에 넘기는 인수인계 문서입니다.
 > **팀 주제로 확정된 것이 아닙니다.** 12월 24일 확인 결과에 따라 진행 여부를 정합니다.
-> 점수와 판단은 조사 내용을 바탕으로 한 개인 의견입니다. 자세한 자료는 [gwangju_research_all](../gwangju_research_all/README.md)에 있습니다.
+> 점수와 판단은 조사 내용을 바탕으로 한 개인 의견입니다. 자세한 자료는 [gwangju_research_all](gwangju_research_all/gwangju_research_all.md)에 있습니다.
 
 ## 3줄 요약
 
@@ -141,7 +141,7 @@ AI가 하는 일: 치우는 상 사진에서 남은 반찬을 읽고, 남은 원
 
 ### 기준 30개로 비교한 결과
 
-전체 표는 [레퍼런스 30기준 비교](../gwangju_research_all/02_레퍼런스_30기준.md)에 있습니다.
+전체 표는 [레퍼런스 30기준 비교](gwangju_research_all/02_레퍼런스_30기준.md)에 있습니다.
 
 **공통점**
 
@@ -194,7 +194,7 @@ AI가 하는 일: 치우는 상 사진에서 남은 반찬을 읽고, 남은 원
 | 1/5, 1/6 | 두 번째 변경, 사용 확인, 전후 비교 |
 | 1/7 | 최종 제출 |
 
-12월 28일에 기록을 시작하지 못하면 전후 비교를 보여 줄 수 없습니다. 자세한 계획은 [구축 계획](../gwangju_research_all/03_구축계획.md)에 있습니다.
+12월 28일에 기록을 시작하지 못하면 전후 비교를 보여 줄 수 없습니다. 자세한 계획은 [구축 계획](gwangju_research_all/03_구축계획.md)에 있습니다.
 
 ## 8. 발표에서 쓸 말과 피할 말
 
@@ -215,4 +215,4 @@ AI가 하는 일: 치우는 상 사진에서 남은 반찬을 읽고, 남은 원
 6. [Guardians of Grub: The Restaurant Group 사례](https://guardiansofgrub.com/case_studies/the-restaurant-group/)
 7. [Cleaner Waste Systems 2026: 외식 음식물 쓰레기 줄이기 시도 검토](https://doi.org/10.1016/j.clwas.2026.100590) (초록)
 
-전체 출처 40여 개는 [출처 전체](../gwangju_research_all/04_출처_전체.md)에 있습니다.
+전체 출처 40여 개는 [출처 전체](gwangju_research_all/04_출처_전체.md)에 있습니다.
