@@ -25,7 +25,7 @@
 | 7 | 비슷한 서비스와 해외 사례 조사 | 작은 식당용은 찾지 못함. 제안형 에이전트는 이미 있음 |
 | 8 | 레퍼런스 10가지를 기준 30개로 비교 | 측정, 제안, 지속 사용을 조합하는 설계로 정리 |
 
-앞 단계의 자료는 [gwangju_research](../이전_리서치/gwangju_research/gwangju_research.md), [gwangju_research2](../이전_리서치/gwangju_research2.md), [gwangju_research3](../이전_리서치/gwangju_research3.md)에 있습니다.
+앞 단계의 자료는 [gwangju_research](../last_research/gwangju_research/gwangju_research.md), [gwangju_research2](../last_research/gwangju_research2.md), [gwangju_research3](../last_research/gwangju_research3.md)에 있습니다.
 
 ## 비교했던 다른 후보
 
