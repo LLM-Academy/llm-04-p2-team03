@@ -99,7 +99,7 @@
 | 자료 | 쓰임 |
 |---|---|
 | [광주 음식물 배출량](../../정선아/gwangju_음식물배출량.md) | 1인당 하루 323g, 특·광역시 중 1위 (2024년, 가정 포함) |
-| [광주 테스트베드 근거](../../docs/gwangju-testbed-evidence.md) | 광주에서 시작하는 이유 |
+| [광주 테스트베드 근거](../../정선아/gwangju-testbed-evidence.md) | 광주에서 시작하는 이유 |
 | [KAMIS 농산물 가격](https://www.kamis.or.kr/customer/reference/openapi_list.do) | 광주 전통시장 채소값 |
 
 ## 8. 우리와 다른 점
