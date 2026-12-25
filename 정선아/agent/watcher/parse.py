@@ -1,0 +1,90 @@
+"""바로예약 응답을 공통 형식(Day, Slot)으로 바꾼다. 네트워크를 쓰지 않는다."""
+import re
+from dataclasses import dataclass, field
+
+CLOSED = ("W", "H")  # 사이트가 휴무로 쓰는 값
+
+
+@dataclass(frozen=True)
+class Day:
+    date: str
+    remaining: int  # 사이트가 예약을 받지 않는 날은 0
+    status: str = field(default="", compare=False)  # 열림, 마감, 휴무, 예약대기, 예약불가
+
+
+@dataclass(frozen=True)
+class Slot:
+    date: str
+    term: int
+    start: str
+    end: str
+    remaining: int
+    status: str = field(default="", compare=False)
+
+    @property
+    def key(self):
+        return f"{self.date}#{self.term}"
+
+
+def _status(left, open_, closed="예약불가"):
+    """꽉 찬 것(마감)과 원래 예약을 받지 않는 것을 나눈다. 매진율에는 열림과 마감만 쓴다."""
+    return closed if not open_ else "열림" if left > 0 else "마감"
+
+
+def _int(value):
+    return int(str(value).strip() or 0) if value is not None else 0
+
+
+def city_days(rows):
+    # ableCnt는 꽉 찬 날에도 3으로 나온다. 빈자리는 정원 - 신청 인원으로 계산한다.
+    days = []
+    for r in rows:
+        open_ = r.get("holyday") not in CLOSED and r.get("dateYn") == "Y" and _int(r.get("ableCnt")) > 0
+        left = max(_int(r["limit"]) - _int(r["applicantCnt"]), 0) if open_ else 0
+        closed = "휴무" if r.get("holyday") in CLOSED else "예약불가"
+        days.append(Day(r["dday"], left, _status(left, open_, closed)))
+    return days
+
+
+def city_slots(date, rows):
+    slots = []
+    for r in rows:
+        open_ = r.get("timeYn") == "Y"
+        left = max(_int(r["limit"]) - _int(r["applicantCnt"]), 0) if open_ else 0
+        slots.append(Slot(date, _int(r["term"]), r["eduStarttime"], r["eduEndtime"], left, _status(left, open_)))
+    return slots
+
+
+def safety_slots(date, rows):
+    slots = []
+    for r in rows:
+        # 휴관 회차이거나 학교 예약이 들어온 회차는 자리가 남아도 일반 예약을 받지 않는다.
+        closed = r.get("timeYn") != "Y" or r.get("addHolyday") == "H" or _int(r.get("schlBookCnt")) > 0
+        left = 0 if closed else max(_int(r["psncpaCnt"]) - _int(r["applicntCnt"]), 0)
+        slots.append(Slot(date, _int(r["cycl"]), r["bgngHr"], r["endHr"], left, _status(left, not closed)))
+    return slots
+
+
+def rendered_days(cells):
+    """빛고을 달력에 표시된 글자(잔여 N / 마감 / 휴무 / 예약대기)를 읽는다."""
+    days = []
+    for c in cells:
+        m = re.search(r"잔여\s*(\d+)", c["text"])
+        word = re.search(r"마감|휴무|예약대기", c["text"])
+        if m or word:
+            left = int(m.group(1)) if m and not c["disabled"] else 0
+            status = word.group() if word else "열림" if left else "예약불가" if c["disabled"] else "마감"
+            days.append(Day(c["date"], left, status))
+    return days
+
+
+def city_program(title):
+    """'어린이 안전체험관 2027년 01월 교육'에서 (2027, 1)을 뽑는다. '12.월' 같은 오타도 받는다."""
+    m = re.search(r"어린이\s*안전체험관\s*(\d{4})년\s*(\d{1,2})\s*\.?\s*월", title)
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def birth_years(text):
+    """'2020, 2021, 2022년생'에서 출생연도를 뽑는다."""
+    m = re.search(r"((?:\d{4}\s*,\s*)*\d{4})\s*년생", text or "")
+    return [int(y) for y in re.findall(r"\d{4}", m.group(1))] if m else []

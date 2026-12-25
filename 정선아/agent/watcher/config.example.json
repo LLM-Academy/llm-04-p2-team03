@@ -1,0 +1,10 @@
+{
+  "birth_years": [2021],
+  "people": 3,
+  "date_from": "2027-01-02",
+  "date_to": "2027-01-31",
+  "weekdays": ["토", "일"],
+  "time_from": "10:00",
+  "time_to": "18:00",
+  "venues": ["city_hall", "bitgoeul_sprout", "bitgoeul_quake"]
+}

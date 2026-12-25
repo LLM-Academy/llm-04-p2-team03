@@ -1,0 +1,4 @@
+# 가족 조건과 조회 기록은 올리지 않는다
+config.json
+data/*
+!data/.gitkeep

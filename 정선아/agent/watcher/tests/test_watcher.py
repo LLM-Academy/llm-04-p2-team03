@@ -1,0 +1,148 @@
+import json
+from contextlib import nullcontext
+from datetime import date
+
+import pytest
+
+from watcher import __main__ as app
+from watcher import core, parse, sites
+from watcher.parse import Day, Slot
+
+CFG = {"birth_years": [2021], "people": 3, "date_from": "2027-01-02", "date_to": "2027-01-31",
+       "weekdays": ["토", "일"], "time_from": "10:00", "time_to": "18:00", "venues": ["city_hall", "bitgoeul_sprout"]}
+TODAY = date(2026, 12, 25)
+
+
+def city_row(**kw):
+    return {"dday": "2027-01-09", "limit": 60, "applicantCnt": 60, "ableCnt": 3, "dateYn": "Y", **kw}
+
+
+def test_full_city_day_is_full_even_if_ablecnt_is_3():
+    assert parse.city_days([city_row()]) == [Day("2027-01-09", 0)]
+
+
+@pytest.mark.parametrize("extra", [{"holyday": "H"}, {"holyday": "W"}, {"dateYn": "N"}])
+def test_closed_city_day_with_zero_applicants_is_not_open(extra):
+    assert parse.city_days([city_row(applicantCnt=0, **extra)])[0].remaining == 0
+
+
+def test_city_day_with_cancellation():
+    assert parse.city_days([city_row(applicantCnt=57)])[0].remaining == 3
+
+
+def test_safety_slots_exclude_closed_and_school():
+    row = {"cycl": 1, "bgngHr": "10:00", "endHr": "11:00", "psncpaCnt": 20, "applicntCnt": 5, "schlBookCnt": 0, "timeYn": "Y"}
+    rows = [row, {**row, "addHolyday": "H"}, {**row, "schlBookCnt": 1}, {**row, "timeYn": "N"}]
+    assert [s.remaining for s in parse.safety_slots("2027-01-02", rows)] == [15, 0, 0, 0]
+
+
+def test_rendered_days():
+    cells = [{"date": "d1", "text": "27 잔여 50", "disabled": False}, {"date": "d2", "text": "28 휴무", "disabled": True},
+             {"date": "d3", "text": "29 마감", "disabled": True}, {"date": "d4", "text": "1", "disabled": True}]
+    assert parse.rendered_days(cells) == [Day("d1", 50), Day("d2", 0), Day("d3", 0)]
+
+
+def test_titles_and_birth_years():
+    assert parse.city_program("어린이 안전체험관 2027년 01월  교육") == (2027, 1)
+    assert parse.city_program("어린이 안전체험관 2026년 12.월 교육") == (2026, 12)
+    assert parse.city_program("2027년 1월 어린이 이용시설 종사자 안전교육") is None
+    assert parse.birth_years("미취학아동 *2020, 2021, 2022년생 출생자") == [2020, 2021, 2022]
+
+
+def test_wanted_date_and_party_size():
+    assert core.wanted_date(CFG, "2027-01-09", TODAY)
+    assert not core.wanted_date(CFG, "2027-01-11", TODAY)  # 월요일
+    assert not core.wanted_date(CFG, "2027-01-09", date(2027, 1, 9))  # 당일
+    assert core.fits(CFG, Slot("2027-01-09", 1, "10:00", "11:00", 3))
+    assert not core.fits(CFG, Slot("2027-01-09", 1, "10:00", "11:00", 2))
+
+
+def test_all_children_must_be_eligible():
+    sprout = sites.VENUES["bitgoeul_sprout"]
+    assert core.eligible(sprout, CFG, [2020, 2021, 2022])[0]
+    assert not core.eligible(sprout, {**CFG, "birth_years": [2021, 2017]}, [2020, 2021, 2022])[0]
+
+
+def test_school_entry_is_in_march():
+    sprout, quake = sites.VENUES["bitgoeul_sprout"], sites.VENUES["bitgoeul_quake"]
+    born_2020 = {**CFG, "birth_years": [2020]}
+    assert core.eligible(sprout, born_2020, [2020, 2021, 2022])[0]
+    assert not core.eligible(quake, born_2020)[0]
+    april = {**born_2020, "date_from": "2027-04-01"}
+    assert not core.eligible(sprout, april, [2020, 2021, 2022])[0]
+    assert core.eligible(quake, april)[0]
+
+
+def test_day_limit_is_reported_and_unseen_days_are_not_recorded(monkeypatch):
+    monkeypatch.setattr(sites, "MAX_DAY_CLICKS", 1)
+    monkeypatch.setattr(sites, "_json_after", lambda *a: {"list": []})
+    days = [Day("d1", 5), Day("d2", 5), Day("d3", 0)]
+    assert sites._slots(None, "", days, lambda d: True, lambda d, r: []) == ([], ["d1", "d3"], ["d2"])
+
+
+def test_compare_reports_only_changes():
+    assert core.compare(None, {"a": ["a#1"]})[0] == [("현재 가능", "a#1")]
+    assert core.compare({"a": ["a#1"]}, {"a": ["a#1"]})[0] == []
+    assert core.compare({"a": []}, {"a": ["a#1"]})[0] == [("빈자리 발생", "a#1")]
+    assert core.compare({"a": []}, {"b": ["b#1"]}) == ([("새로 열림", "b#1")], {"a": [], "b": ["b#1"]})
+
+
+def test_unseen_day_is_not_announced_as_newly_opened():
+    _, state = core.compare(None, {"a": []}, ["b"])
+    assert state == {"a": [], "b": None}
+    assert core.compare(state, {"b": ["b#1"]})[0] == [("현재 가능", "b#1")]
+    assert core.compare({"b": ["b#1"]}, {}, ["b"])[1] == {"b": ["b#1"]}  # 전에 본 기록은 지우지 않는다
+
+
+def test_reservation_and_login_requests_are_blocked():
+    for path in ("/reserve/booking.do", "/reserve/safety.do", "/login.do?x=1", "/reserve/setBookingLike.do"):
+        assert sites.FORBIDDEN.search(sites.BASE + path)
+    for path in ("/reserve/bookingView.do", "/reserve/bookingList.do", "/reserve/safetyCalendar.do", "/getSafetyCalendarList.do"):
+        assert not sites.FORBIDDEN.search(sites.BASE + path)
+
+
+def test_months_cross_year():
+    assert app.months_between(TODAY, "2027-01-31") == [(2026, 12), (2027, 1)]
+
+
+def test_check_full_then_cancel_then_failure(monkeypatch, tmp_path):
+    """꽉 참 -> 취소 자리 -> 같은 상태 -> 조회 실패 -> 회복 순서에서 알림은 한 번만 나간다."""
+    cfg = {**CFG, "venues": ["city_hall"]}
+    left = {"n": 0}
+
+    def read(page, wanted, months):
+        if left["n"] is None:
+            raise sites.SiteError("화면 응답 403")
+        slots = [Slot("2027-01-09", 2, "14:00", "15:00", left["n"])] if left["n"] else []
+        return [{"url": "https://example.test", "slots": slots, "seen": ["2027-01-09"], "skipped": [], "births": [], "deadline": None}]
+
+    monkeypatch.setattr(sites, "browser_page", lambda: nullcontext(None))
+    monkeypatch.setattr(sites, "read_city", read)
+    path = tmp_path / "state.json"
+    run = lambda n: (left.update(n=n), app.check(cfg, path, TODAY))[1]
+
+    assert run(0)[0] is None
+    alert, _, _ = run(3)
+    assert "빈자리 발생" in alert and "14:00~15:00" in alert and "2027-01-09(토)" in alert
+    assert run(3)[0] is None
+    before = path.read_text(encoding="utf-8")
+    alert, _, failed = run(None)
+    assert alert is None and failed == 1
+    assert json.loads(path.read_text(encoding="utf-8")) == json.loads(before)
+    assert run(3)[0] is None
+
+
+def test_pick_shows_other_venue_as_alternative():
+    c = lambda v, d: {"venue_id": v, "slot": Slot(d, 1, "10:00", "11:00", 5)}
+    items = [c("b", "2027-01-02"), c("a", "2027-01-16"), c("a", "2027-01-09")]
+    assert [(x["venue_id"], x["slot"].date) for x in core.pick(items, ["a", "b"])] == [
+        ("a", "2027-01-09"), ("b", "2027-01-02"), ("a", "2027-01-16")]
+
+
+def test_status_separates_full_from_closed():
+    row = {"dday": "2027-01-09", "limit": 20, "applicantCnt": 20, "ableCnt": 3, "dateYn": "Y", "holyday": ""}
+    days = parse.city_days([row, {**row, "holyday": "H"}, {**row, "applicantCnt": 15}, {**row, "dateYn": "N"}])
+    assert [d.status for d in days] == ["마감", "휴무", "열림", "예약불가"]
+    cells = [{"date": "d", "text": t, "disabled": x} for t, x in
+             [("9 마감", True), ("9 휴무", True), ("9 잔여 4", False), ("9 잔여 4", True)]]
+    assert [d.status for d in parse.rendered_days(cells)] == ["마감", "휴무", "열림", "예약불가"]
