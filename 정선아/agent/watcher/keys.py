@@ -72,7 +72,7 @@ def check():
     keys, bad = load(), 0
     for name, label, call in (("KOPIS_KEY", "어린이 공연", kids_shows), ("DATA_GO_KR_KEY", "축제·행사", festivals)):
         if not keys[name]:
-            print(f"[없음] {name}: agent/.env에 아직 키가 없습니다.")
+            print(f"[없음] {name}: 정선아/agent/.env에 아직 키가 없습니다.")
             bad += 1
             continue
         try:

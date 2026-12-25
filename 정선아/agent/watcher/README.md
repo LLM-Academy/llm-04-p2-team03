@@ -14,21 +14,21 @@
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\python -m pip install -r agent\watcher\requirements.txt
-copy agent\watcher\config.example.json agent\watcher\config.json
-cd agent
-..\.venv\Scripts\python -m watcher check
-..\.venv\Scripts\python -m watcher watch
+.venv\Scripts\python -m pip install -r 정선아\agent\watcher\requirements.txt
+copy 정선아\agent\watcher\config.example.json 정선아\agent\watcher\config.json
+cd 정선아\agent
+..\..\.venv\Scripts\python -m watcher check
+..\..\.venv\Scripts\python -m watcher watch
 ```
 
 - `config.json`에 아이 출생연도, 인원(보호자 포함), 날짜, 요일, 시간, 원하는 장소 순서를 적는다.
 - `check`는 한 번만, `watch`는 30분마다 확인한다. `Ctrl+C`로 끝낸다. 컴퓨터가 켜져 있어야 한다.
 - `library`는 남구·서구 도서관의 어린이 프로그램을 한 번 읽어 접수 시작과 빈자리를 알린다. 목록 첫 화면만 본다.
-- `keys`는 공연(KOPIS)과 축제(한국관광공사) API 키가 되는지 확인한다. `agent/.env.example`을 `agent/.env`로 복사해 키를 넣는다.
+- `keys`는 공연(KOPIS)과 축제(한국관광공사) API 키가 되는지 확인한다. `정선아/agent/.env.example`을 `정선아/agent/.env`로 복사해 키를 넣는다.
 - `log`는 가족 조건과 상관없이 두 체험관의 날짜별 상태(열림, 마감, 휴무 등)와 주말 회차를 30분마다 `data/slots.csv`에, 도서관 프로그램을 `data/programs.csv`에 쌓는다. 매진율 계산용이며 `--until`(기본 2027-01-05)까지 돈다.
 - 결과는 화면과 `data/history.md`에 남는다. `config.json`과 `data/`는 저장소에 올라가지 않는다.
 
-테스트(`agent` 폴더에서): `..\.venv\Scripts\python -m pytest watcher/tests`
+테스트(`정선아/agent` 폴더에서): `..\..\.venv\Scripts\python -m pytest watcher/tests`
 
 ## 알림 기준
 
