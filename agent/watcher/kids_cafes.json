@@ -1,0 +1,258 @@
+[
+ {
+  "name": "바운스 광주 상무센터",
+  "gu": "서구",
+  "address": "시청로 67, 6층",
+  "phone": "1599-9583",
+  "weekend_hours": "10:00~20:00",
+  "closed": "월요일",
+  "weekend_2h_fee": 22000,
+  "fee_note": "앱 구매 19,800원",
+  "guardian_fee": 6000,
+  "limit": "키 100cm 이상",
+  "status": "임시 휴관(12/9부터 공사)",
+  "call_to_check": [
+   "다시 여는 날"
+  ],
+  "checked": "2026-12-25",
+  "sources": [
+   {
+    "kind": "공식",
+    "url": "https://www.vaunce.co.kr/center/gwangju-sangmu"
+   }
+  ]
+ },
+ {
+  "name": "루미잼 광주",
+  "gu": "서구",
+  "address": "죽봉대로78번길 19, 6층",
+  "phone": "0507-1335-0740",
+  "weekend_hours": "10:00~20:00",
+  "closed": null,
+  "weekend_2h_fee": 24500,
+  "fee_note": "4시간 35,500원",
+  "guardian_fee": 6000,
+  "limit": "20개월 이하 무료",
+  "status": "영업",
+  "call_to_check": [
+   "요금",
+   "휴무일"
+  ],
+  "checked": "2026-12-25",
+  "sources": [
+   {
+    "kind": "제3자",
+    "url": "https://mom-mom.net/travel/places/6a1e34cac72218c31956797a"
+   }
+  ]
+ },
+ {
+  "name": "키즈베이 광주점",
+  "gu": "북구",
+  "address": "문화소통로 170",
+  "phone": "0504-4643-0884",
+  "weekend_hours": "11:00~19:50",
+  "closed": "연중무휴",
+  "weekend_2h_fee": null,
+  "fee_note": "평일 2시간 15,000원, 4시간 19,000원",
+  "guardian_fee": 6000,
+  "limit": null,
+  "status": "영업",
+  "call_to_check": [
+   "주말 요금",
+   "이용 나이"
+  ],
+  "checked": "2026-12-25",
+  "sources": [
+   {
+    "kind": "업체 등록",
+    "url": "https://www.daangn.com/kr/local-profile/%ED%82%A4%EC%A6%88%EB%B2%A0%EC%9D%B4-%EA%B4%91%EC%A3%BC%EC%A0%90-nefte9k8qhpw/"
+   }
+  ]
+ },
+ {
+  "name": "코코몽키즈랜드 NC백화점 광주역점",
+  "gu": "북구",
+  "address": "경열로 249, 10층",
+  "phone": "062-510-7760",
+  "weekend_hours": "11:00~19:00 (입장 마감 18:00)",
+  "closed": "설·추석 당일",
+  "weekend_2h_fee": 15000,
+  "fee_note": "10분 초과마다 1,000원",
+  "guardian_fee": 5000,
+  "limit": "키 130cm 미만",
+  "status": "영업",
+  "call_to_check": [
+   "요금",
+   "부정기 휴무"
+  ],
+  "checked": "2026-12-25",
+  "sources": [
+   {
+    "kind": "업체 등록",
+    "url": "https://booking.naver.com/booking/12/bizes/439514"
+   },
+   {
+    "kind": "제3자",
+    "url": "https://mom-mom.net/travel/places/692d31808abbf572167b4f8b"
+   }
+  ]
+ },
+ {
+  "name": "펀노리터 광주점",
+  "gu": "동구",
+  "address": "동계천로 26",
+  "phone": null,
+  "weekend_hours": "09:00~18:30",
+  "closed": "월요일",
+  "weekend_2h_fee": null,
+  "fee_note": "체험료 30,000원, 베이비 27,000원 (이용 시간 미확인)",
+  "guardian_fee": 4000,
+  "limit": "예약제",
+  "status": "영업",
+  "call_to_check": [
+   "전화번호",
+   "이용 시간",
+   "주말 예약"
+  ],
+  "checked": "2026-12-25",
+  "sources": [
+   {
+    "kind": "업체 등록",
+    "url": "https://www.daangn.com/kr/local-profile/%EC%B2%B4%ED%97%98%ED%98%95-%ED%82%A4%EC%A6%88-%EC%B9%B4%ED%8E%98-%ED%8E%80%EB%85%B8%EB%A6%AC%ED%84%B0-%EA%B4%91%EC%A3%BC%EC%A0%90-y25uebxmzsp3/"
+   }
+  ]
+ },
+ {
+  "name": "히어로플레이파크 광주점",
+  "gu": "광산구",
+  "address": "하남산단1번로 61, 지하 1층",
+  "phone": "062-464-7771",
+  "weekend_hours": "10:30~20:00",
+  "closed": null,
+  "weekend_2h_fee": 21000,
+  "fee_note": "예매 18,900원부터",
+  "guardian_fee": 7000,
+  "limit": "24개월~16세, 11세 미만 보호자 동반",
+  "status": "영업",
+  "call_to_check": [
+   "요금",
+   "휴무일"
+  ],
+  "checked": "2026-12-25",
+  "sources": [
+   {
+    "kind": "공식",
+    "url": "http://www.herokidspark.co.kr/bbs/board.php?bo_table=store&wr_id=29"
+   },
+   {
+    "kind": "제3자",
+    "url": "https://nolbal.com/content/detail/44722"
+   }
+  ]
+ },
+ {
+  "name": "챔피언1250 포플레이 광주첨단점",
+  "gu": "광산구",
+  "address": "임방울대로826번길 42",
+  "phone": "062-973-7770",
+  "weekend_hours": null,
+  "closed": null,
+  "weekend_2h_fee": 29000,
+  "fee_note": "예매 26,000원부터",
+  "guardian_fee": null,
+  "limit": "키 100cm 이하는 일부 기구 제한",
+  "status": "영업",
+  "call_to_check": [
+   "주말 닫는 시간(19:00과 20:30으로 엇갈림)",
+   "보호자 요금(6,000원과 7,000원으로 엇갈림)"
+  ],
+  "checked": "2026-12-25",
+  "sources": [
+   {
+    "kind": "예매처",
+    "url": "https://booking.kakao.com/detail/ticket/781179"
+   },
+   {
+    "kind": "제3자",
+    "url": "https://mom-mom.net/travel/places/67d13b8817815099db92a4c1"
+   }
+  ]
+ },
+ {
+  "name": "챔피언 홈플러스 하남점",
+  "gu": "광산구",
+  "address": "용아로 390, 2층",
+  "phone": "062-952-0975",
+  "weekend_hours": "10:00~21:30",
+  "closed": "2·4번째 일요일",
+  "weekend_2h_fee": 19000,
+  "fee_note": null,
+  "guardian_fee": 5000,
+  "limit": null,
+  "status": "영업 (12/27 일요일 홈플러스 휴무)",
+  "call_to_check": [
+   "요금",
+   "이용 나이"
+  ],
+  "checked": "2026-12-25",
+  "sources": [
+   {
+    "kind": "공식(홈플러스 휴무일)",
+    "url": "https://my.homeplus.co.kr/store/store_detail?storId=603"
+   },
+   {
+    "kind": "제3자",
+    "url": "https://mom-mom.net/travel/places/67cfa5f08869bbd38179b1fb"
+   }
+  ]
+ },
+ {
+  "name": "퐁퐁플라워 광주 빛고을센터",
+  "gu": "광산구",
+  "address": "목련로 231",
+  "phone": "062-710-0110",
+  "weekend_hours": "10:00~21:00",
+  "closed": null,
+  "weekend_2h_fee": 27000,
+  "fee_note": "회원 24,300원",
+  "guardian_fee": 7000,
+  "limit": "13세 이하, 미취학은 보호자 동반",
+  "status": "영업",
+  "call_to_check": [
+   "요금",
+   "휴무일"
+  ],
+  "checked": "2026-12-25",
+  "sources": [
+   {
+    "kind": "제3자",
+    "url": "https://mom-mom.net/travel/places/69a694a738cf05fb4f036132"
+   }
+  ]
+ },
+ {
+  "name": "월드킹 수완점",
+  "gu": "광산구",
+  "address": "장신로 76, 4층",
+  "phone": "062-955-4002",
+  "weekend_hours": "10:00~20:00",
+  "closed": null,
+  "weekend_2h_fee": 14000,
+  "fee_note": "1시간 9,000원, 종일 19,000원",
+  "guardian_fee": 5000,
+  "limit": null,
+  "status": "영업",
+  "call_to_check": [
+   "요금",
+   "휴무일"
+  ],
+  "checked": "2026-12-25",
+  "sources": [
+   {
+    "kind": "제3자",
+    "url": "https://mom-mom.net/travel/places/69fdbfdaa11b57e3f5da1a01"
+   }
+  ]
+ }
+]

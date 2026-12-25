@@ -1,0 +1,133 @@
+"""남구·서구 도서관의 어린이 프로그램과 남은 자리를 읽는다. 목록 화면만 보고 신청은 하지 않는다."""
+import html
+import re
+from dataclasses import asdict, dataclass
+from datetime import date
+
+from . import web
+
+NAMGU = "https://lib.namgu.gwangju.kr"
+SEOGU = "https://library.seogu.gwangju.kr"
+SOURCES = {
+    "namgu": f"{NAMGU}/main/clturReq",
+    "seogu_regular": f"{SEOGU}/course/18788668475.kb",
+    "seogu_special": f"{SEOGU}/course/14914463584.kb",
+}
+CHILD = re.compile(r"유아|어린이|아동|초등|가족|북스타트|\d\s*세")
+
+
+@dataclass
+class Program:
+    id: str
+    library: str
+    title: str
+    target: str      # 나이 표현이 제각각이라 원문 그대로 둔다
+    when: str
+    apply: str
+    status: str      # 접수예정, 접수중, 대기자접수, 접수마감, 종료
+    remaining: int | None  # None은 화면에 숫자가 없다는 뜻. 0과 다르다
+    waiting_left: int | None
+    url: str
+
+
+def _text(s):
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", s or ""))).strip()
+
+
+def _find(pattern, s):
+    m = re.search(pattern, s, re.S)
+    return m.group(1) if m else ""
+
+
+def _left(m):
+    return max(int(m.group(2)) - int(m.group(1)), 0) if m else None
+
+
+def _status(word):
+    word = word.replace(" ", "")
+    for key, value in (("예정", "접수예정"), ("대기", "대기자접수"), ("접수중", "접수중"), ("마감", "접수마감"), ("종료", "종료")):
+        if key in word:
+            return value
+    return word or "모름"
+
+
+def parse_namgu(page):
+    out = []
+    for li in re.split(r'<li>\s*<div class="num">', page)[1:]:
+        field = {_text(k): _text(v) for k, v in re.findall(r"<dt>(.*?)</dt>\s*<dd>(.*?)</dd>", li, re.S)}
+        no = _find(r"/read/(\d+)", li)
+        out.append(Program(
+            f"namgu:{no}", "남구 " + _text(_find(r'<span class="cat\d+">(.*?)</span>', li)),
+            _text(_find(r'<a [^>]*title="([^"]*)"', li)), field.get("대상", ""), field.get("교육기간", ""),
+            field.get("접수일정", ""), _status(_text(_find(r'<p class="state\w*">(.*?)</p>', li))),
+            _left(re.search(r"신청\s*:\s*\(?(\d+)\s*/\s*(\d+)", li)),
+            _left(re.search(r"대기\s*:\s*\(?(\d+)\s*/\s*(\d+)", li)), f"{NAMGU}/main/clturReq/1/read/{no}"))
+    return out
+
+
+def parse_seogu(page, today=None):
+    out = []
+    for li in re.split(r'<li class="sp-p(?:row|item)\b[^"]*">', page)[1:]:
+        field = {_text(k): _text(v) for k, v in re.findall(r"<dt>(.*?)</dt>\s*<dd>(.*?)</dd>", li, re.S)}
+        field.update({_text(k): _text(v) for k, v in re.findall(r"<b>(.*?)</b>\s*<span>(.*?)</span>", li, re.S)})
+        path = html.unescape(_find(r'<h3[^>]*>\s*<a href="([^"]+)"', li))
+        title = _text(_find(r"<h3[^>]*>(.*?)</h3>", li))
+        text = _text(li)
+        seat = re.search(r"신청\s*(\d+)\s*/\s*정원\s*(\d+)", text)
+        remaining = _left(seat) if seat else 0 if "정원 마감" in text else None
+        when = " ".join(filter(None, (field.get("일정"), field.get("시간")))) or _title_date(title, today)
+        out.append(Program(
+            "seogu:" + _find(r"rsvp=(\w+)", path), "서구 " + _text(_find(r'<span class="sp-p\w+__lib">(.*?)</span>', li)),
+            title, field.get("대상", ""), when, field.get("접수기간", ""),
+            _status(_text(_find(r'__flag[^"]*">.*?<span class="sr-only">(.*?)</span>', li))), remaining,
+            _left(re.search(r"대기\s*(\d+)\s*/\s*(\d+)", text)), SEOGU + path))
+    return out
+
+
+def _title_date(title, today=None):
+    """'1/24(일) 생태체험'처럼 제목에만 날짜가 있을 때. 두 달 넘게 지난 달이면 내년으로 본다."""
+    m = re.match(r"\s*(\d{1,2})/(\d{1,2})\b", title)
+    if not m:
+        return ""
+    today = today or date.today()
+    try:
+        d = date(today.year, int(m.group(1)), int(m.group(2)))
+        if (today - d).days > 60:
+            d = d.replace(year=today.year + 1)
+    except ValueError:
+        return ""
+    return d.strftime("%Y.%m.%d")
+
+
+def is_open_child(p):
+    return p.status not in ("접수마감", "종료") and bool(CHILD.search(p.target + p.title))
+
+
+def read(name):
+    page = web.get(SOURCES[name])
+    programs = parse_namgu(page) if name == "namgu" else parse_seogu(page)
+    if not programs or any(p.id.endswith(":") or not p.title for p in programs):
+        raise web.FetchError("프로그램 목록을 읽지 못함 (화면이 바뀌었을 수 있음)")
+    return programs
+
+
+def compare(old, programs):
+    """이전 기록과 비교한다. old가 None이면 첫 조회라서 지금 신청할 수 있는 것만 알린다."""
+    events = []
+    for p in programs:
+        before = None if old is None else old.get(p.id)
+        if not is_open_child(p):
+            continue
+        bookable = p.status == "접수중" and p.remaining != 0
+        if before is None:
+            if old is not None:
+                events.append(("새 프로그램", p))
+            elif bookable:
+                events.append(("신청 가능", p))
+        elif bookable and before["status"] == "접수예정":
+            events.append(("접수 시작", p))
+        elif bookable and (before["status"] != "접수중" or before["remaining"] == 0):
+            events.append(("빈자리 발생", p))
+        elif p.status == "대기자접수" and p.waiting_left and before["waiting_left"] == 0:
+            events.append(("대기 자리 발생", p))
+    return events, {**(old or {}), **{p.id: asdict(p) for p in programs}}
