@@ -1,0 +1,66 @@
+{
+ "note": "AI 찾기를 채점하는 정답표. AI를 돌리기 전에 상세 페이지를 읽고 정했다. ages는 화면의 나이 눈금(미취학은 만 나이, 초1부터 7). 과학관 '연간 일정표'(eduSEQ=3053)는 프로그램인지 애매해 채점하지 않는다.",
+ "today": "2026-12-26",
+ "checked_by_person": "2026-12-26. 나이가 헷갈리는 8개(남구 2002, 2003, 2004, 서구 겨울독서교실 3개, 디지털 생태체험 2개)의 나이를 팀원이 확인함. 나머지는 확인 전",
+ "ignore": [
+  "https://www.sciencecenter.or.kr/kor/edu/index.do?mode=view&menuId=285_306&eduSEQ=3053"
+ ],
+ "places": [
+  {
+   "id": "namgu",
+   "name": "남구 도서관",
+   "start": "https://lib.namgu.gwangju.kr/main/clturReq"
+  },
+  {
+   "id": "seogu1",
+   "name": "서구 도서관 상시프로그램",
+   "start": "https://library.seogu.gwangju.kr/course/18788668475.kb"
+  },
+  {
+   "id": "seogu2",
+   "name": "서구 도서관 특화프로그램",
+   "start": "https://library.seogu.gwangju.kr/course/14914463584.kb"
+  },
+  {
+   "id": "science",
+   "name": "국립광주과학관",
+   "start": "https://www.sciencecenter.or.kr/kor/edu/index.do?menuId=285&mode=list"
+  }
+ ],
+ "programs": [
+  {"place": "namgu", "url": "https://lib.namgu.gwangju.kr/main/clturReq/1/read/2005", "title": "2027년 청소년도서관 겨울독서교실 <BOOK&PLAY! : 겨울방학 영어독서교실>", "keep": true, "ages": [7, 9], "start": "2027-01-20", "end": "2027-01-22", "apply_from": "2027-01-05", "apply_to": ["2027-01-15"], "full": false, "why": "초등 1~3학년, 2026년 기준"},
+  {"place": "namgu", "url": "https://lib.namgu.gwangju.kr/main/clturReq/1/read/2004", "title": "2027년 문화정보도서관 겨울독서교실 <어린이 법학자들의 비밀 서재>", "keep": true, "ages": [8, 10], "start": "2027-01-27", "end": "2027-01-29", "apply_from": "2027-01-13", "apply_to": ["2027-01-26"], "full": false, "why": "초등 3~5학년, 2027년 기준이라 지금은 2~4학년"},
+  {"place": "namgu", "url": "https://lib.namgu.gwangju.kr/main/clturReq/1/read/2003", "title": "2027년 효천어울림도서관 겨울독서교실 <AI 탐정단 : 인공지능의 비밀을 밝혀라!>", "keep": true, "ages": [9, 11], "start": "2027-01-13", "end": "2027-01-15", "apply_from": "2027-01-05", "apply_to": ["2027-01-12"], "full": false, "why": "예비 4~6학년(2015~2017년생)이라 지금은 3~5학년"},
+  {"place": "namgu", "url": "https://lib.namgu.gwangju.kr/main/clturReq/1/read/2002", "title": "2027년 푸른길도서관 겨울독서교실 <트로이 목마에서 오디세이아까지>", "keep": true, "ages": [8, 10], "start": "2027-01-20", "end": "2027-01-22", "apply_from": "2027-01-12", "apply_to": ["2027-01-20"], "full": false, "why": "예비 3~5학년(2016~2018년생)이라 지금은 2~4학년"},
+  {"place": "namgu", "url": "https://lib.namgu.gwangju.kr/main/clturReq/1/read/2001", "title": "[북스타트] 산타와 함께 책 읽고, 크리스마스 리스 만들기 (2회차)", "keep": false, "why": "이미 끝남"},
+  {"place": "namgu", "url": "https://lib.namgu.gwangju.kr/main/clturReq/1/read/2000", "title": "[북스타트] 산타와 함께 책 읽고, 크리스마스 리스 만들기 (1회차)", "keep": false, "why": "이미 끝남"},
+  {"place": "namgu", "url": "https://lib.namgu.gwangju.kr/main/clturReq/1/read/1998", "title": "산타의 비밀 편지와 반짝이는 크리스마스", "keep": false, "why": "이미 끝남"},
+  {"place": "namgu", "url": "https://lib.namgu.gwangju.kr/main/clturReq/1/read/1997", "title": "달평씨와 크리스마스 컵케이크", "keep": false, "why": "이미 끝남"},
+  {"place": "namgu", "url": "https://lib.namgu.gwangju.kr/main/clturReq/1/read/1996", "title": "도서관에서 크리스마스 매직쇼", "keep": false, "why": "이미 끝남"},
+  {"place": "namgu", "url": "https://lib.namgu.gwangju.kr/main/clturReq/1/read/1971", "title": "산타 비즈팔찌 만들기", "keep": false, "why": "이미 끝남"},
+  {"place": "namgu", "url": "https://lib.namgu.gwangju.kr/main/clturReq/1/read/1970", "title": "문화정보도서관 「도서관에서 만나는 미래 놀이터」(3회차) : 드론탐험대", "keep": false, "why": "이미 끝남"},
+  {"place": "namgu", "url": "https://lib.namgu.gwangju.kr/main/clturReq/1/read/1999", "title": "[문화정보] 책과 함께하는 연말정산 <가벼운 집, 가벼운 마음 : 자녀 방 정리정돈 강연 >", "keep": false, "why": "성인 대상, 이미 끝남"},
+  {"place": "namgu", "url": "https://lib.namgu.gwangju.kr/main/clturReq/1/read/1969", "title": "문화정보도서관 「도서관에서 만나는 미래 놀이터」(2회차) : 자율주행 탐험대", "keep": false, "why": "이미 끝남"},
+  {"place": "namgu", "url": "https://lib.namgu.gwangju.kr/main/clturReq/1/read/1968", "title": "문화정보도서관 「도서관에서 만나는 미래 놀이터」(1회차) : 3D펜 공작소", "keep": false, "why": "이미 끝남"},
+  {"place": "namgu", "url": "https://lib.namgu.gwangju.kr/main/clturReq/1/read/1967", "title": "2026년 청소년도서관 <도서관,꿈찾기 - 11월 모루아트공예 전문가 > 직업체험 참여자 모집 2026년 청소년도서관 직업체험 참여자 모집", "keep": false, "why": "이미 끝남"},
+  {"place": "seogu1", "url": "https://library.seogu.gwangju.kr/course/18788668475.kb?rsvp=RSVP_000000000001895", "title": "[겨울독서교실]삼국지 속 영웅을 만나다", "keep": true, "ages": [8, 11], "start": "2027-01-27", "end": "2027-01-29", "apply_from": "2026-12-17", "apply_to": ["2027-01-25", "2027-01-26"], "full": true, "why": "예비 3~6학년. 대상은 목록에만 있음. 정원이 차서 대기만 가능"},
+  {"place": "seogu1", "url": "https://library.seogu.gwangju.kr/course/18788668475.kb?rsvp=RSVP_000000000001894", "title": "[겨울독서교실] 지구별 과학원정대", "keep": true, "ages": [8, 11], "start": "2027-01-12", "end": "2027-01-14", "apply_from": "2026-12-17", "apply_to": ["2027-01-05"], "full": true, "why": "예비 3~6학년. 정원이 차서 대기만 가능"},
+  {"place": "seogu1", "url": "https://library.seogu.gwangju.kr/course/18788668475.kb?rsvp=RSVP_000000000001898", "title": "[겨울 독서 교실] 골 때리는 과학", "keep": true, "ages": [8, 11], "start": "2027-02-17", "end": "2027-02-19", "apply_from": "2027-01-17", "apply_to": ["2027-02-16"], "full": false, "why": "예비 3~6학년"},
+  {"place": "seogu1", "url": "https://library.seogu.gwangju.kr/course/18788668475.kb?rsvp=RSVP_000000000001893", "title": "시창작 수업 : 나를 찾아가는 시간", "keep": false, "why": "성인 대상, 이미 끝남"},
+  {"place": "seogu1", "url": "https://library.seogu.gwangju.kr/course/18788668475.kb?rsvp=RSVP_000000000000744", "title": "책 문화 DAY : 노란 장미 한송이 만들기", "keep": false, "why": "성인 대상, 이미 끝남"},
+  {"place": "seogu1", "url": "https://library.seogu.gwangju.kr/course/18788668475.kb?rsvp=RSVP_000000000000733", "title": "[12월 문화가 있는 날] - 함께 읽는 시, 힐링원예", "keep": false, "why": "성인 대상, 이미 끝남"},
+  {"place": "seogu1", "url": "https://library.seogu.gwangju.kr/course/18788668475.kb?rsvp=RSVP_000000000000734", "title": "[12월 문화가 있는 날]-천연 비누 만들기(강좌일시 수정)", "keep": false, "why": "성인 대상, 이미 끝남"},
+  {"place": "seogu1", "url": "https://library.seogu.gwangju.kr/course/18788668475.kb?rsvp=RSVP_000000000000731", "title": "[우리가족 겨울 책놀이터] 나눔과 온기 : 우주최강 붕어빵", "keep": false, "why": "이미 끝남"},
+  {"place": "seogu1", "url": "https://library.seogu.gwangju.kr/course/18788668475.kb?rsvp=RSVP_000000000000732", "title": "[우리가족 겨울 책놀이터] 자존감과 긍정 : 나는 빵점!", "keep": false, "why": "이미 끝남"},
+  {"place": "seogu1", "url": "https://library.seogu.gwangju.kr/course/18788668475.kb?rsvp=RSVP_000000000000735", "title": "12월 그림책 읽어주는 방", "keep": false, "why": "이미 끝남"},
+  {"place": "seogu1", "url": "https://library.seogu.gwangju.kr/course/18788668475.kb?rsvp=RSVP_000000000000736", "title": "미리 메리 크리스마스 워리스톤 (초등3~4)", "keep": false, "why": "이미 끝남"},
+  {"place": "seogu1", "url": "https://library.seogu.gwangju.kr/course/18788668475.kb?rsvp=RSVP_000000000000737", "title": "미리 메리 크리스마스 워리스톤 (초등1~2)", "keep": false, "why": "이미 끝남"},
+  {"place": "seogu2", "url": "https://library.seogu.gwangju.kr/course/14914463584.kb?rsvp=RSVP_000000000001897", "title": "1/24(일) 디지털 생태체험 지구를 지켜라!", "keep": true, "ages": [4, 6], "start": "2027-01-24", "end": "2027-01-24", "apply_from": "2026-12-17", "apply_to": ["2027-01-24"], "full": false, "why": "6~8세라고 적혔지만 2020~2022년생이라 지금은 만 4~6세 미취학"},
+  {"place": "seogu2", "url": "https://library.seogu.gwangju.kr/course/14914463584.kb?rsvp=RSVP_000000000001896", "title": "1/10(일) 디지털 생태체험 지구를 지켜라!", "keep": true, "ages": [4, 6], "start": "2027-01-10", "end": "2027-01-10", "apply_from": "2026-12-17", "apply_to": ["2027-01-10"], "full": false, "why": "6~8세라고 적혔지만 2020~2022년생이라 지금은 만 4~6세 미취학"},
+  {"place": "science", "url": "https://www.sciencecenter.or.kr/kor/edu/index.do?mode=view&menuId=285_286_295&eduSEQ=3006", "title": "[1기] 브릭 코딩 주니어 [토요일반]", "keep": true, "ages": [7, 10], "start": "2027-01-09", "end": "2027-02-27", "apply_from": "2027-01-02", "apply_to": ["2027-01-07"], "full": false, "why": "초등 1~4학년"},
+  {"place": "science", "url": "https://www.sciencecenter.or.kr/kor/edu/index.do?mode=view&menuId=285_286_295&eduSEQ=3007", "title": "[1기] 브릭코딩 놀이터 [토요일반]", "keep": true, "ages": [9, 12], "start": "2027-01-09", "end": "2027-02-27", "apply_from": "2027-01-02", "apply_to": ["2027-01-07"], "full": false, "why": "초등 3~6학년"},
+  {"place": "science", "url": "https://www.sciencecenter.or.kr/kor/edu/index.do?mode=view&menuId=285_286_295&eduSEQ=3008", "title": "[1기] 브릭코딩 실험실 [토요일반]", "keep": true, "ages": [9, 12], "start": "2027-01-09", "end": "2027-02-27", "apply_from": "2027-01-02", "apply_to": ["2027-01-07"], "full": false, "why": "초등 3~6학년"},
+  {"place": "science", "url": "https://www.sciencecenter.or.kr/kor/edu/index.do?mode=view&menuId=285_286_295&eduSEQ=3009", "title": "[1기] 브릭코딩 주니어 [일요일반]", "keep": true, "ages": [7, 10], "start": "2027-01-10", "end": "2027-02-28", "apply_from": "2027-01-02", "apply_to": ["2027-01-07"], "full": false, "why": "초등 1~4학년"},
+  {"place": "science", "url": "https://www.sciencecenter.or.kr/kor/edu/index.do?mode=view&menuId=285_286_295&eduSEQ=3010", "title": "[1기] 브릭코딩 놀이터 [일요일반]", "keep": true, "ages": [9, 12], "start": "2027-01-10", "end": "2027-02-28", "apply_from": "2027-01-02", "apply_to": ["2027-01-07"], "full": false, "why": "초등 3~6학년"}
+ ]
+}

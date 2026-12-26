@@ -1,0 +1,17 @@
+{
+  "note": "자동으로 읽지 않는 곳을 손으로 정리한 자료. 공연은 KOPIS 키가 되면 빼고, ACC는 robots.txt가 자동 조회를 막아 계속 손으로 적는다. 남은 자리는 모른다.",
+  "checked": "2026-12-25",
+  "programs": [
+    {"id": "acc:450", "library": "국립아시아문화전당 어린이문화원", "title": "도란도란 새해 달력 (30,000원)", "target": "초등 1~4학년 가족 (2017~2020년생)", "ages": [6, 9], "start": "2027-01-23", "end": "2027-01-31", "opens": "2027.01.05 10:00", "url": "https://www.accf.or.kr/main/product/detail/ko/450"},
+    {"id": "acc:457", "library": "국립아시아문화전당 어린이문화원", "title": "우당탕탕 겨울 캠프 (30,000원)", "target": "초등 1~3학년 (2018~2020년생), 목·금 이틀", "ages": [6, 8], "start": "2027-01-28", "end": "2027-02-12", "opens": "2027.01.05 10:00", "url": "https://www.accf.or.kr/main/product/detailChildren/ko/457"}
+  ],
+  "shows": [
+    {"title": "백설공주", "place": "광산구 레미어린이극장", "days": ["2026-12-31", "2027-01-05"], "times": "12:00, 14:00", "fee": "30,000원", "target": "전체 관람가", "ages": null, "url": "https://www.reomusical.com/", "source": "https://www.playgwangju.co.kr/events/snow-white-2"},
+    {"title": "백설공주", "place": "광산구 레미어린이극장", "days": ["2027-01-01"], "times": "12:00, 14:00, 16:00", "fee": "30,000원", "target": "전체 관람가", "ages": null, "url": "https://www.reomusical.com/", "source": "https://www.playgwangju.co.kr/events/snow-white-2"},
+    {"title": "백설공주", "place": "광산구 레미어린이극장", "days": ["2027-01-02", "2027-01-03", "2027-01-09", "2027-01-10", "2027-01-16", "2027-01-17", "2027-01-23", "2027-01-24", "2027-01-30"], "times": "12:00, 14:00, 16:00", "fee": "30,000원", "target": "전체 관람가", "ages": null, "url": "https://www.reomusical.com/", "source": "https://www.playgwangju.co.kr/events/snow-white-2"},
+    {"title": "슈퍼윙스", "place": "북구 예술의전당 소극장", "days": ["2027-01-09", "2027-01-10"], "times": "10:30, 14:00, 16:00", "fee": "19,900원", "target": "전체 관람가", "ages": null, "url": "https://gjart.gwangju.go.kr/ko/cmd.do?bnum=10495&boper=view&opencode=p0101", "source": "https://gjart.gwangju.go.kr/ko/cmd.do?bnum=10495&boper=view&opencode=p0101"},
+    {"title": "호두까기 인형 x 발레 토들러 클래식", "place": "북구 예술의전당 소극장", "days": ["2027-01-17"], "times": "13:30, 16:00", "fee": "50,000원", "target": "0세 이상", "ages": null, "url": "https://gjart.gwangju.go.kr/ko/cmd.do?bnum=10508&boper=view&opencode=p0102", "source": "https://gjart.gwangju.go.kr/ko/cmd.do?bnum=10508&boper=view&opencode=p0102"},
+    {"title": "어린이 뮤지컬 렛잇고", "place": "북구 예술의전당 소극장", "days": ["2027-01-30"], "times": "14:00, 16:00", "fee": "40,000원 (할인 있음)", "target": "24개월 이상", "ages": null, "url": "https://www.ticketlink.co.kr/product/66634", "source": "https://www.ticketlink.co.kr/product/66634"},
+    {"title": "어린이 뮤지컬 렛잇고", "place": "북구 예술의전당 소극장", "days": ["2027-01-31"], "times": "11:00, 14:00", "fee": "40,000원 (할인 있음)", "target": "24개월 이상", "ages": null, "url": "https://www.ticketlink.co.kr/product/66634", "source": "https://www.ticketlink.co.kr/product/66634"}
+  ]
+}

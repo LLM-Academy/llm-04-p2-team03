@@ -20,7 +20,7 @@ def load():
             name, eq, value = line.partition("=")
             if eq and not name.lstrip().startswith("#"):
                 keys[name.strip()] = value.strip().strip("\"'")
-    return {n: os.environ.get(n) or keys.get(n, "") for n in ("KOPIS_KEY", "DATA_GO_KR_KEY")}
+    return {n: os.environ.get(n) or keys.get(n, "") for n in ("KOPIS_KEY", "DATA_GO_KR_KEY", "GEMINI_API_KEY")}
 
 
 def _quote(key):

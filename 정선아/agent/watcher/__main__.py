@@ -1,4 +1,4 @@
-"""실행: python -m watcher check | watch | log | library | keys"""
+"""실행: python -m watcher check | watch | log | library | find | keys | screen"""
 import argparse
 import csv
 import json
@@ -7,11 +7,13 @@ import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from . import core, keys, libraries, sites, web
+from . import core, culture, finder, keys, libraries, score, screen, sites, web
 
 HERE = Path(__file__).parent
 INTERVAL = 30 * 60
 MAX_FAILURES = 3
+REREAD = timedelta(hours=2)
+FIND_EVERY, FIND_AGAIN = timedelta(hours=24), timedelta(hours=3)  # AI 찾기 간격과, 실패했을 때 다시 해 보는 간격
 
 
 def months_between(today, date_to):
@@ -40,7 +42,7 @@ def check(cfg, state_path, today=None):
     saved = json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else {}
     # 가족 조건이 바뀌면 이전 기록과 비교하는 의미가 없다.
     state = saved["venues"] if saved.get("config") == cfg else {}
-    wanted = lambda d: core.wanted_date(cfg, d, today)
+    wanted = lambda d: core.wanted_date(cfg, d.date, today)
     months = months_between(today, cfg["date_to"])
     found, lines, failed = [], [], 0
 
@@ -52,8 +54,7 @@ def check(cfg, state_path, today=None):
                 lines.append(f"- {v['name']}: 건너뜀 ({why})")
                 continue
             try:
-                results = (sites.read_city(page, wanted, months) if v["kind"] == "city"
-                           else sites.read_safety(page, v["category"], wanted, months))
+                results = sites.read(page, v, wanted, months)
             except sites.SiteError as e:
                 failed += 1  # 이전 기록을 그대로 둔다
                 lines.append(f"- {v['name']}: 조회 실패 ({e})")
@@ -65,7 +66,7 @@ def check(cfg, state_path, today=None):
                     break
                 now.update({d: [] for d in r["seen"]})
                 for s in r["slots"]:
-                    if core.fits(cfg, s):
+                    if core.fits(cfg, s, v):
                         now[s.date].append(s.key)
                         by_key[s.key] = (s, r)
             if not ok:
@@ -88,22 +89,34 @@ def check(cfg, state_path, today=None):
     return alert, lines, failed
 
 
-def snapshot(csv_path, days_ahead=40, today=None):
+def snapshot(csv_path, kinds=("city", "safety", "play"), days_ahead=40, today=None):
     """가족 조건과 상관없이 모든 날짜의 상태를 CSV에 덧붙인다. (상태 줄, 실패한 장소 수)
 
-    회차가 빈 줄은 그날 전체, 회차가 있는 줄은 주말 회차다. 평일 회차는 요청을 줄이려고 열지 않는다.
+    회차가 빈 줄은 그날 전체, 회차가 있는 줄은 회차 하나다. 주말은 매번 회차까지 연다. 평일은 요청을 줄이려고
+    그날 남은 자리 합계가 바뀌었거나 회차를 연 지 REREAD가 지났을 때만 연다.
     """
     today = today or date.today()
     first, last = today.isoformat(), (today + timedelta(days=days_ahead)).isoformat()
-    weekend = lambda d: first < d <= last and date.fromisoformat(d).weekday() >= 5
+    known = screen.last_opened(screen.load(csv_path))
     months = months_between(today, last)
     stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
     rows, lines, failed = [], [], 0
     with sites.browser_page() as page:
         for vid, v in sites.VENUES.items():
+            if v["kind"] not in kinds:
+                continue
+
+
+            def wanted(d):
+                if not first < d.date <= last:
+                    return False
+                if v["kind"] == "play" or date.fromisoformat(d.date).weekday() >= 5 or (vid, d.date) not in known:
+                    return True
+                when, total = known[vid, d.date]
+                return total != d.remaining or screen.clock(stamp) - screen.clock(when) >= REREAD
+
             try:
-                results = (sites.read_city(page, weekend, months) if v["kind"] == "city"
-                           else sites.read_safety(page, v["category"], weekend, months))
+                results = sites.read(page, v, wanted, months)
             except sites.SiteError as e:
                 failed += 1
                 lines.append(f"{stamp} {vid} 조회 실패: {e}")
@@ -112,18 +125,18 @@ def snapshot(csv_path, days_ahead=40, today=None):
             slots = [s for r in results for s in r["slots"]]
             rows += [[stamp, vid, d.date, "", "", "", d.status, d.remaining] for d in days.values()]
             rows += [[stamp, vid, s.date, s.term, s.start, s.end, s.status, s.remaining] for s in slots]
-            lines.append(f"{stamp} {vid} 날짜 {len(days)}개, 주말 회차 {len(slots)}개")
+            lines.append(f"{stamp} {vid} 날짜 {len(days)}개, 새로 연 회차 {len(slots)}개")
     append_csv(csv_path, ["조회시각", "장소", "날짜", "회차", "시작", "끝", "상태", "남은자리"], rows)
     return lines, failed
 
 
-def library(data):
-    """도서관 세 목록을 한 번씩 읽어 CSV에 쌓고 새로 생긴 일만 돌려준다. (알림 줄, 상태 줄, 실패 수)"""
+def library(data, names=tuple(libraries.SOURCES)):
+    """도서관과 과학관 목록을 한 번씩 읽어 CSV에 쌓고 새로 생긴 일만 돌려준다. (알림 줄, 상태 줄, 실패 수)"""
     path = data / "libraries.json"
     saved = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
     alerts, lines, rows, failed = [], [], [], 0
-    for name in libraries.SOURCES:
+    for name in names:
         try:
             programs = libraries.read(name)
         except web.FetchError as e:
@@ -156,40 +169,106 @@ def append_csv(path, header, rows):
         w.writerows(rows)
 
 
-def log(csv_path, until):
-    failures = {"체험관": 0, "도서관": 0}
+def find_daily(data, due, now):
+    """때가 됐으면 AI가 누리집을 돌아보게 한다. 다음에 할 때를 돌려준다. AI가 안 돼도 기록은 이어 간다."""
+    if now < due:
+        return due
+    try:
+        client = finder.client()
+        if not client:
+            print("GEMINI_API_KEY가 없어 AI 찾기는 건너뜁니다.", flush=True)
+            return now + FIND_EVERY
+        lines, failed = finder.run(data, client, now=now)
+        print("\n".join(lines), flush=True)
+    except Exception as e:  # 오류 글에 키가 섞일 수 있어 종류만 적는다
+        print(f"AI 찾기 실패: {type(e).__name__}", flush=True)
+        failed = 1
+    return now + (FIND_AGAIN if failed else FIND_EVERY)
+
+
+def log(csv_path, until, out):
+    data = csv_path.parent
+    runs = {
+        "바로예약": lambda: snapshot(csv_path, ("city", "safety")),
+        "키움뜰": lambda: snapshot(csv_path, ("play",)),
+        "도서관": lambda: library(data, ("namgu", "seogu_regular", "seogu_special")),
+        "빛누리과학체험관": lambda: library(data, ("gice",)),
+        "과학관": lambda: library(data, ("science",)),
+    }
+    failures, due = dict.fromkeys(runs, 0), datetime.min
     while date.today().isoformat() <= until:
-        # 한쪽 사이트가 막혀도 다른 쪽 기록은 이어 간다. 3번 연속 실패한 쪽만 멈춘다.
-        for name, run in (("체험관", lambda: snapshot(csv_path)), ("도서관", lambda: library(csv_path.parent))):
+        # 한 사이트가 막혀도 나머지 기록은 이어 간다. 3번 연속 실패한 곳만 멈춘다.
+        for name, run in runs.items():
             if failures[name] >= MAX_FAILURES:
                 continue
-            *texts, failed = run()  # 도서관은 새 소식과 상태 줄, 체험관은 상태 줄만
+            *texts, failed = run()  # 프로그램은 새 소식과 상태 줄, 체험관은 상태 줄만
             print("\n".join(line for t in texts for line in t), flush=True)
             failures[name] = failures[name] + 1 if failed else 0
             if failures[name] == MAX_FAILURES:
                 print(f"{name} 조회가 3번 연속 실패해 멈춥니다. 막혔거나 화면이 바뀌었는지 확인해 주세요.", flush=True)
         if min(failures.values()) >= MAX_FAILURES:
             return 1
+        due = find_daily(data, due, datetime.now())
+        try:
+            make_screen(data, out)
+        except Exception as e:  # 화면 자료를 못 만들어도 기록은 이어 간다
+            print(f"화면 자료 만들기 실패: {type(e).__name__}", flush=True)
         time.sleep(INTERVAL)
+    return 0
+
+
+def make_screen(data, out):
+    key, events = keys.load()["DATA_GO_KR_KEY"], []
+    try:
+        events = keys.festivals(key, date.today()) if key else []
+    except web.FetchError as e:
+        print(f"행사 조회 실패: {e}. 행사 없이 만듭니다.")
+    try:
+        exhibitions = culture.exhibitions()
+    except web.FetchError as e:
+        exhibitions = []
+        print(f"미술관 전시 조회 실패: {e}. 전시 없이 만듭니다.")
+    cafes, manual = (json.loads((HERE / f).read_text(encoding="utf-8")) for f in ("kids_cafes.json", "manual.json"))
+    content = screen.build(data, cafes, events, exhibitions=exhibitions, manual=manual)
+    screen.write(out, content)
+    print(f"{out} 저장: 빈자리 {len(content['slots'])}개, 프로그램 {len(content['programs'])}개, "
+          f"공연 {len(content['shows'])}개, 전시 {len(content['exhibitions'])}개, "
+          f"행사 {len(content['events'])}개, 키즈카페 {len(content['cafes'])}곳, 마감 {len(content['full'])}개", flush=True)
     return 0
 
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(prog="watcher")
-    ap.add_argument("command", choices=["check", "watch", "log", "library", "keys"])
+    ap.add_argument("command", choices=["check", "watch", "log", "library", "find", "score", "keys", "screen"])
     ap.add_argument("--config", type=Path, default=HERE / "config.json")
     ap.add_argument("--data", type=Path, default=HERE / "data")
     ap.add_argument("--until", default="2027-01-05", help="log를 끝낼 날짜")
+    ap.add_argument("--out", type=Path, default=HERE.parent.parent / "web" / "data.json", help="screen이 만들 파일")
     args = ap.parse_args()
     if args.command == "keys":
         return keys.check()
+    if args.command == "screen":
+        return make_screen(args.data, args.out)
+    if args.command == "find":
+        client = finder.client()
+        if not client:
+            raise SystemExit("AI를 부를 GEMINI_API_KEY가 agent/.env에 없습니다.")
+        lines, failed = finder.run(args.data, client)
+        print("\n".join(lines))
+        make_screen(args.data, args.out)
+        return 1 if failed else 0
+    if args.command == "score":
+        client = finder.client()
+        if not client:
+            raise SystemExit("AI를 부를 GEMINI_API_KEY가 agent/.env에 없습니다.")
+        return score.run(args.data, client)
     if args.command == "library":
         alerts, lines, failed = library(args.data)
         print("\n".join([*lines, "", *(alerts or ["새로 알릴 프로그램이 없습니다."])]))
         return 1 if failed else 0
     if args.command == "log":
-        return log(args.data / "slots.csv", args.until)
+        return log(args.data / "slots.csv", args.until, args.out)
     if not args.config.exists():
         raise SystemExit("config.example.json을 config.json으로 복사한 뒤 가족 조건을 적어 주세요.")
     cfg = load_config(args.config)
