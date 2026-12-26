@@ -53,8 +53,8 @@ def test_wanted_date_and_party_size():
     assert core.wanted_date(CFG, "2027-01-09", TODAY)
     assert not core.wanted_date(CFG, "2027-01-11", TODAY)  # 월요일
     assert not core.wanted_date(CFG, "2027-01-09", date(2027, 1, 9))  # 당일
-    assert core.fits(CFG, Slot("2027-01-09", 1, "10:00", "11:00", 3))
-    assert not core.fits(CFG, Slot("2027-01-09", 1, "10:00", "11:00", 2))
+    assert core.fits(CFG, Slot("2027-01-09", 1, "10:00", "11:00", 3), {})
+    assert not core.fits(CFG, Slot("2027-01-09", 1, "10:00", "11:00", 2), {})
 
 
 def test_all_children_must_be_eligible():
@@ -146,3 +146,18 @@ def test_status_separates_full_from_closed():
     cells = [{"date": "d", "text": t, "disabled": x} for t, x in
              [("9 마감", True), ("9 휴무", True), ("9 잔여 4", False), ("9 잔여 4", True)]]
     assert [d.status for d in parse.rendered_days(cells)] == ["마감", "휴무", "열림", "예약불가"]
+
+
+def test_day_with_every_session_closed_is_not_full():
+    # 2026-12-29 지진안전(모두 휴관)과, 여는 회차가 있는데 다 찬 날
+    rows = [{"dday": "2026-12-29", "cyclExclGnrlPsncpaCnt": 0, "cyclExclGnrlHoliyPsncpaCnt": 0},
+            {"dday": "2026-12-27", "cyclExclGnrlPsncpaCnt": 0, "cyclExclGnrlHoliyPsncpaCnt": 40}]
+    cells = [{"date": d, "text": "마감", "disabled": True} for d in ("2026-12-29", "2026-12-27")]
+    assert [d.status for d in parse.rendered_days(cells, parse.closed_days(rows))] == ["예약불가", "마감"]
+
+
+def test_guardian_takes_a_seat_only_where_counted():
+    slot = Slot("2027-01-09", 1, "13:40", "14:40", 1)
+    cfg = {"birth_years": [2021], "people": 2, "time_from": "10:00", "time_to": "18:00"}
+    assert core.fits(cfg, slot, sites.VENUES["bitgoeul_sprout"])
+    assert not core.fits(cfg, slot, sites.VENUES["bitgoeul_fire"]) and not core.fits(cfg, slot, sites.VENUES["city_hall"])

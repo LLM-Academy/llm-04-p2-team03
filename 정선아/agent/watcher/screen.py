@@ -1,0 +1,220 @@
+"""쌓아 둔 기록을 첫 화면(정선아/web)이 읽는 data.json 하나로 모은다. 여기서는 예약 사이트에 접속하지 않는다."""
+import csv
+import json
+import re
+from datetime import date, datetime, timedelta
+
+from . import sites
+
+DAYS = 35
+SAFETY = "/reserve/safetyCalendar.do?ctgryCd={}&typeCd=GNRL&pageId=reserve45"
+CITY = "/reserve/bookingList.do?pageId=reserve44&searchCate1=B"
+STALE = timedelta(hours=3)  # 이보다 오래 새로 읽지 못한 곳은 "지금 가능"이라고 하지 않는다
+clock = lambda s: datetime.strptime(s, "%Y-%m-%d %H:%M")
+
+
+def load(path):
+    if not path.exists():
+        return []
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def latest(path, group):
+    """CSV에서 묶음(도서관이나 과학관)마다 마지막으로 조회한 줄만 고른다. 오래 못 읽은 묶음은 뺀다."""
+    rows = load(path)
+    last = {}
+    for r in rows:
+        last[group(r)] = max(last.get(group(r), ""), r["조회시각"])
+    if not last:
+        return []
+    limit = clock(max(last.values())) - STALE
+    return [r for r in rows if r["조회시각"] == last[group(r)] and clock(r["조회시각"]) >= limit]
+
+
+def last_opened(rows):
+    """장소와 날짜마다 회차를 마지막으로 연 시각과 그때의 하루 남은 자리 합계."""
+    totals, out = {}, {}
+    for r in rows:
+        if not r["회차"]:
+            totals[r["장소"], r["날짜"]] = r["조회시각"], int(r["남은자리"] or 0)
+        elif totals.get((r["장소"], r["날짜"]), ("",))[0] == r["조회시각"]:
+            out[r["장소"], r["날짜"]] = totals[r["장소"], r["날짜"]]
+    return out
+
+
+def current(rows):
+    """장소마다 마지막 조회의 날짜 줄과, 그 뒤로 하루 합계가 바뀌지 않은 회차 줄. 오래 못 읽은 것은 뺀다."""
+    newest, opened = {}, {}
+    for r in rows:
+        newest[r["장소"]] = max(newest.get(r["장소"], ""), r["조회시각"])
+        if r["회차"]:
+            opened[r["장소"], r["날짜"]] = max(opened.get((r["장소"], r["날짜"]), ""), r["조회시각"])
+    if not newest:
+        return []
+    limit = clock(max(newest.values())) - STALE
+    days = [r for r in rows if not r["회차"] and r["조회시각"] == newest[r["장소"]] and clock(r["조회시각"]) >= limit]
+    totals, seen = {(r["장소"], r["날짜"]): int(r["남은자리"] or 0) for r in days}, last_opened(rows)
+
+    def valid(r):
+        key = r["장소"], r["날짜"]
+        if r["조회시각"] != opened[key] or clock(r["조회시각"]) < limit:
+            return False
+        return r["조회시각"] == newest[r["장소"]] or key in seen and seen[key] == (r["조회시각"], totals.get(key))
+    return days + [r for r in rows if r["회차"] and valid(r)]
+
+
+def reopened(rows):
+    """꽉 찼다가 하루 안에 다시 열려 지금도 열린 회차와, 열린 것을 처음 본 시각. 원래 예약을 받지 않던 회차는 세지 않는다."""
+    before, seen = {}, {}
+    for r in rows:
+        key = r["장소"], r["날짜"], r["회차"]
+        whole = r["장소"], r["날짜"], ""
+        if r["상태"] == "마감" and not r["회차"]:
+            # 하루가 다 차면 회차를 열어 보지 않으므로, 열려 있던 회차도 찬 것으로 본다.
+            for k in [k for k, state in before.items() if k[:2] == key[:2] and state == "열림"]:
+                before[k] = "마감"
+                seen.pop(k, None)
+        if r["상태"] == "열림" and (before.get(key) == "마감" or key not in before and seen.get(whole) == r["조회시각"]):
+            seen[key] = r["조회시각"]
+        elif r["상태"] != "열림":
+            seen.pop(key, None)
+        before[key] = r["상태"]
+    newest = max((r["조회시각"] for r in rows), default="")
+    return {k: t for k, t in seen.items() if clock(newest) - clock(t) <= timedelta(days=1)}
+
+
+def slots(rows, first, last, fresh=None, full=False):
+    """신청할 수 있는 회차. full이면 꽉 찬 회차이고, 회차를 모르는 날은 시작 시각이 빈 하루 한 줄이다."""
+    out, known = [], {(r["장소"], r["날짜"]) for r in rows if r["회차"]}
+    for r in rows:
+        v = sites.VENUES.get(r["장소"])
+        if not v or not first <= r["날짜"] <= last:
+            continue
+        if full:
+            if r["상태"] != "마감" or not r["회차"] and (r["장소"], r["날짜"]) in known:
+                continue
+        elif not r["회차"] or r["상태"] != "열림" or int(r["남은자리"] or 0) < 1:
+            continue
+        # 화면의 나이 눈금: 미취학은 만 나이, 초등 1학년부터 7, 8, 9...
+        low, high = v["age"]
+        if v.get("in_school") is False:
+            high = 6
+        out.append({"venue": r["장소"], "name": v["name"], "reopened": (fresh or {}).get((r["장소"], r["날짜"], r["회차"]), ""), "date": r["날짜"], "start": r["시작"], "end": r["끝"],
+                    "remaining": int(r["남은자리"] or 0), "guardian": v["guardian"], "target": v["target"], "ages": [low, high], "rules": v.get("rules", []), "fee": v["fee"],
+                    "place": v["place"], "phone": v["phone"], "notes": v["notes"], "checked": r["조회시각"],
+                    "url": sites.PLAY if v["kind"] == "play" else sites.BASE + (SAFETY.format(v["category"]) if v["kind"] == "safety" else CITY)})
+    return sorted(out, key=lambda s: (s["date"], s["start"], s["name"]))
+
+
+def school_year(today):
+    return today.year - (today.month < 3)  # 새 학년은 3월에 시작한다
+
+
+def born(text):
+    """'2020, 2021, 2022년생'이나 '2017~2019년생'에서 [가장 이른 해, 가장 늦은 해]. 없으면 None."""
+    years = [int(y) for part in re.findall(r"((?:20\d\d\s*(?:년생?)?\s*[,~∼-]\s*)*20\d\d)\s*년생", text) for y in re.findall(r"20\d\d", part)]
+    return [min(years), max(years)] if years else None
+
+
+def ages(text, today=None):
+    """'예비 초등 3~6학년' 같은 글을 지금 학년 눈금으로 바꾼다. 못 읽으면 None이고 화면은 원문만 보여 준다."""
+    now = school_year(today or date.today())
+    if years := born(text):
+        return [now - years[1], now - years[0]]
+    m = re.search(r"초등(?:학생|학교)?\s*(\d)\s*(?:학년)?\s*[~-]\s*(\d)\s*학년", text)
+    if m:
+        # 예비 학년은 다음 학년, "2027년 기준"은 그해의 학년이므로 지금 학년으로 되돌린다.
+        basis = re.search(r"(20\d\d)\s*(?:년|학년도)\s*기준", text)
+        shift = 6 - (int(basis[1]) - now if basis else "예비" in text)
+        return [int(m[1]) + shift, int(m[2]) + shift]
+    m = re.search(r"(\d{1,2})\s*[~-]\s*(\d{1,2})\s*세", text)
+    if m:
+        return [int(m[1]), int(m[2])]
+    if "누리(7세" in text:  # 과학관은 2020년생을 7세로 적는다
+        return [6, 6]
+    m = re.search(r"초등\s*(\d)\s*학년\s*이상", text)
+    return [int(m[1]) + 6, 12] if m else [7, 12] if "초등" in text else None
+
+
+def rules(text):
+    """대상 문구에서 우리 집 조건과 맞춰 볼 규정. 나이는 ages와 born으로 따로 본다. ask는 안내만으로는 알 수 없어 물어봐야 하는 것."""
+    out = []
+    if m := re.search(r"(\d)\s*인\s*1\s*팀", text):
+        out.append({"kind": "team", "n": int(m[1])})
+    if re.search(r"[저고]학년", text) and not re.search(r"\d\s*학년", text):
+        out.append({"kind": "ask", "text": "저학년과 고학년을 몇 학년에서 나누는지"})
+    if re.search(r"\d\s*세", text) and not born(text) and not re.search(r"만\s*\d|누리\(", text):
+        out.append({"kind": "age_basis"})  # 만 나이인지 세는 나이인지 적혀 있지 않음
+    return out
+
+
+def programs(rows, today, urls):
+    out = []
+    for r in rows:
+        days = re.findall(r"\d{4}\.\d\d\.\d\d", r["일정"])
+        start, end = (days[0].replace(".", "-"), days[-1].replace(".", "-")) if days else ("", "")
+        if end and end < today:
+            continue
+        num = lambda k: int(r[k]) if r[k] else None
+        out.append({"id": r["번호"], "library": r["도서관"] + ("도서관" if r["번호"].startswith(("namgu:", "seogu:")) else ""), "title": r["제목"], "target": r["대상"], "ages": ages(r["대상"]),
+                    "born": born(r["대상"]), "rules": rules(r["대상"]),
+                    "start": start, "end": end, "apply": r["접수기간"], "status": r["상태"], "remaining": num("남은자리"),
+                    "waiting": num("남은대기"), "checked": r["조회시각"], "url": urls.get(r["번호"], "")})
+    return sorted(out, key=lambda p: (p["status"] != "접수중", p["start"] or "9"))
+
+
+def closed_reason(cafe, day):
+    if "휴관" in cafe["status"]:
+        return cafe["status"]
+    d, rule = date.fromisoformat(day), cafe["closed"] or ""
+    nth = re.match(r"([\d·]+)번째 (.)요일", rule)
+    if nth:
+        hit = str((d.day - 1) // 7 + 1) in nth[1].split("·") and "월화수목금토일"[d.weekday()] == nth[2]
+    else:
+        hit = rule == "월화수목금토일"[d.weekday()] + "요일"
+    return f"{rule} 휴무" if hit else ""
+
+
+def by_hand(manual, now):
+    """손으로 적은 프로그램. 신청이 시작된 뒤의 자리는 알 수 없으므로 접수중이라고 하지 않는다."""
+    return [{**{k: p[k] for k in ("id", "library", "title", "target", "ages", "start", "end", "url")}, "apply": p["opens"], "born": born(p["target"]), "rules": rules(p["target"]),
+             "status": "접수예정" if now < datetime.strptime(p["opens"], "%Y.%m.%d %H:%M") else "신청 가능한지 누리집에서 확인",
+             "remaining": None, "waiting": None, "checked": manual["checked"]}
+            for p in manual["programs"] if p["end"] >= now.date().isoformat()]
+
+
+def build(data, cafes, events, now=None, exhibitions=(), manual=None):
+    now = now or datetime.now()
+    from . import finder  # finder가 이 파일을 쓰므로 여기서 부른다
+
+    manual = manual or {"programs": [], "shows": [], "checked": ""}
+    today = now.date()
+    first, last = (today + timedelta(days=1)).isoformat(), (today + timedelta(days=DAYS)).isoformat()
+    days = [d.isoformat() for d in (today + timedelta(days=i) for i in range(1, DAYS + 1))]
+    rows, saved = load(data / "slots.csv"), data / "libraries.json"
+    urls = {i: p["url"] for lib in json.loads(saved.read_text(encoding="utf-8")).values() for i, p in lib.items()} if saved.exists() else {}
+    iso = lambda s: f"{s[:4]}-{s[4:6]}-{s[6:]}"
+    return {
+        "made": now.strftime("%Y-%m-%d %H:%M"),
+        "days": days,
+        "slots": slots(current(rows), first, last, reopened(rows)),
+        "full": slots(current(rows), first, last, full=True),
+        "programs": programs(latest(data / "programs.csv", lambda r: r["번호"].split(":")[0]), today.isoformat(), urls)
+        + by_hand(manual, now) + finder.programs(data, now),
+        "shows": [{**{k: s[k] for k in ("title", "place", "times", "fee", "target", "url")}, "days": s["days"], "checked": manual["checked"]}
+                  for s in manual["shows"] if max(s["days"]) >= first],
+        "exhibitions": [e for e in exhibitions if e["end"] >= first and e["start"] <= last],
+        "events": [{"title": e["title"], "place": e.get("addr1", ""), "phone": e.get("tel", ""), "start": iso(e["eventstartdate"]),
+                    "end": iso(e["eventenddate"])} for e in events if iso(e["eventenddate"]) >= first and iso(e["eventstartdate"]) <= last],
+        "cafes": [{**{k: c[k] for k in ("name", "gu", "address", "phone", "weekend_hours", "weekend_2h_fee", "fee_note", "guardian_fee",
+                                      "limit", "checked")}, "url": c["sources"][0]["url"],
+                   "closed": {d: why for d in days if (why := closed_reason(c, d))}} for c in cafes],
+    }
+
+
+def write(path, content):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(content, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
+    tmp.replace(path)

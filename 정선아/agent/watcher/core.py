@@ -9,8 +9,13 @@ def wanted_date(cfg, day, today):
             and WEEK[date.fromisoformat(day).weekday()] in cfg["weekdays"])
 
 
-def fits(cfg, slot):
-    return (slot.remaining >= cfg["people"]
+def need(cfg, venue):
+    """필요한 자리 수. 보호자를 인원에 넣지 않는 곳은 아이만 센다."""
+    return len(cfg["birth_years"]) if venue.get("guardian") is False else cfg["people"]
+
+
+def fits(cfg, slot, venue):
+    return (slot.remaining >= need(cfg, venue)
             and slot.start >= cfg["time_from"] and slot.end <= cfg["time_to"])
 
 
@@ -70,7 +75,7 @@ def brief(items, cfg):
         lines += [
             f"[{'추천' if i == 0 else '다른 선택'}] {v['name']} ({c['kind']})",
             f"  일시: {s.date}({day}) {s.start}~{s.end}, {s.term}회차",
-            f"  자리: {s.remaining}명 남음 / 우리 가족 {cfg['people']}명",
+            f"  자리: {s.remaining}명 남음 / 필요한 자리 {need(cfg, v)}개",
             f"  대상: {v['target']} / 요금: {v['fee']}",
             f"  장소: {v['place']} / 문의: {v['phone']}",
         ]

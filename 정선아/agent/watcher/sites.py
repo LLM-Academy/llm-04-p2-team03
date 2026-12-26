@@ -1,4 +1,4 @@
-"""바로예약 화면을 열어 읽는다. 달 넘기기와 날짜 누르기만 하고 예약, 로그인은 하지 않는다."""
+"""바로예약, 키움뜰, 과학관 화면을 열어 읽는다. 달·쪽 넘기기와 날짜 누르기만 하고 예약, 로그인은 하지 않는다."""
 import re
 from contextlib import contextmanager
 
@@ -9,29 +9,46 @@ from . import parse
 
 BASE = "https://www.gwangju.go.kr"
 USER_AGENT = "gwangju-kids-watch/0.1 (student project; every 30 min)"
-MAX_DAY_CLICKS = 12  # 한 장소에서 한 번에 회차까지 열어 볼 날짜 수
+MAX_DAY_CLICKS = 40  # 한 장소에서 한 번에 회차까지 열어 볼 날짜 수
 # 예약 신청, 로그인, 찜으로 가는 요청은 코드 실수로도 나가지 않게 막는다.
-FORBIDDEN = re.compile(r"/reserve/(booking|safety)\.do|/login|/reserve/set")
+FORBIDDEN = re.compile(r"/reserve/(booking|safety)\.do|/login|/reserve/set|/play_reservation")
+PLAY = "https://www.gjicare.or.kr/page/playground/play_list"
+SCIENCE = "https://www.sciencecenter.or.kr"
 
+# rules: 우리 집 조건과 맞춰 볼 규정. per_adult 보호자 1명이 맡을 수 있는 아이 수, home 광주에 사는 아이만, age_basis 만 나이인지 적혀 있지 않음, ask 안내에서 확인 못 해 물어봐야 하는 것.
+# guardian: 예약 인원에 보호자를 넣는지. True 넣음, False 아이만 셈, None 공식 안내에서 확인 못 함.
 VENUES = {
     "city_hall": {
         "kind": "city", "name": "시청 어린이 안전체험관", "target": "5~13세", "age": (5, 13), "fee": "무료",
-        "place": "광주시청 1층", "phone": "062-613-5559",
+        "guardian": None, "place": "광주시청 1층", "phone": "062-613-5559",
         "notes": ["신청이 5명 미만이면 취소될 수 있음", "마스크와 양말 준비", "보호자도 인원에 넣는지 문의"],
+        "rules": [{"kind": "age_basis"}],
     },
     "bitgoeul_sprout": {
         "kind": "safety", "category": "A", "name": "빛고을국민안전체험관 새싹안전",
         "target": "만 4~6세 미취학", "age": (4, 7), "in_school": False, "fee": "무료",
-        "place": "북구 능안로 30번길 3", "phone": "062-606-4804~6",
-        "notes": ["보호자도 인원에 포함", "시작 10분 뒤에는 입장 불가", "예약하려면 로그인이나 휴대폰 인증 필요"],
+        "guardian": False, "place": "북구 능안로 30번길 3", "phone": "062-606-4804~6",
+        "notes": ["아이만 예약하고 보호자는 인원에서 제외", "보호자는 새싹안전쉼터에서 대기", "시작 10분 뒤에는 입장 불가", "예약하려면 로그인이나 휴대폰 인증 필요"],
     },
     "bitgoeul_quake": {
         "kind": "safety", "category": "D", "name": "빛고을국민안전체험관 지진안전",
         "target": "초등학생 이상", "age": (7, 120), "in_school": True, "fee": "무료",
-        "place": "북구 능안로 30번길 3", "phone": "062-606-4804~6",
-        "notes": ["보호자도 인원에 포함", "시작 10분 뒤에는 입장 불가", "키와 몸무게 제한은 누리집에서 확인",
+        "guardian": True, "place": "북구 능안로 30번길 3", "phone": "062-606-4804~6",
+        "notes": ["초등학생은 보호자도 함께 예약하고 입장", "시작 10분 뒤에는 입장 불가", "키와 몸무게 제한은 누리집에서 확인",
                   "예약하려면 로그인이나 휴대폰 인증 필요"],
+        "rules": [{"kind": "ask", "text": "키와 몸무게 제한"}],
     },
+}
+# 지진안전과 대상·장소가 같은 나머지 체험. 안전인형극(I)과 이동안전차(J)는 1월 달력이 모두 휴무라 뺐다.
+for _id, _category, _name in (("mountain", "B", "산악안전"), ("rain", "C", "호우안전"), ("living", "E", "생활안전"),
+                              ("fire", "F", "화재안전"), ("first_aid", "G", "응급안전"), ("health", "H", "보건안전")):
+    VENUES[f"bitgoeul_{_id}"] = {**VENUES["bitgoeul_quake"], "category": _category, "name": f"빛고을국민안전체험관 {_name}"}
+VENUES["kiumtteul"] = {
+    "kind": "play", "name": "키움뜰 실내놀이터", "target": "24개월~만 5세", "age": (2, 5), "fee": "아이 1명 2,000원",
+    "guardian": None, "place": "광산구 첨단강변로 100 1층", "phone": "062-714-3635",
+    "notes": ["보호자 1명이 아이 2명까지", "보호자도 인원에 넣는지 문의", "시작 20분 안에 안 오면 이용 불가", "예약하려면 회원 가입 필요",
+              "광주(통합시 관내) 아이만 이용"],
+    "rules": [{"kind": "per_adult", "n": 2}, {"kind": "home"}],
 }
 
 
@@ -85,7 +102,7 @@ def _slots(page, path, days, wanted, to_slots):
     slots, seen, skipped = [], [], []
     clicks = 0
     for day in days:
-        if not wanted(day.date):
+        if not wanted(day):
             continue
         if day.remaining > 0:
             if clicks == MAX_DAY_CLICKS:
@@ -96,6 +113,65 @@ def _slots(page, path, days, wanted, to_slots):
             slots += to_slots(day.date, data["list"])
         seen.append(day.date)
     return slots, seen, skipped
+
+
+def read(page, venue, wanted, months):
+    if venue["kind"] == "city":
+        return read_city(page, wanted, months)
+    if venue["kind"] == "play":
+        return read_play(page, wanted, months)
+    return read_safety(page, venue["category"], wanted, months)
+
+
+def read_play(page, wanted, months):
+    """키움뜰은 달력 한 장에 회차별 신청 인원이 다 있어 날짜를 누르지 않는다."""
+    days, slots = [], []
+    try:
+        page.goto(PLAY)
+        for i, (y, m) in enumerate(months):
+            if i:
+                page.click('.js_ajax_body a[title="다음"]')
+            page.wait_for_function("ym => document.querySelector('.js_ajax_body .is_date')?.innerText.trim() === ym",
+                                   arg=f"{y}.{m:02d}")
+            cells = page.eval_on_selector_all(".js_ajax_body .os_link", """els => els.map(e => ({date: e.dataset.date,
+                term: e.dataset.date2, text: e.innerText, open: !!e.querySelector('.rs_ing')}))""")
+            found = parse.play_slots(cells)
+            slots += found
+            days += parse.play_days(found)
+            page.wait_for_timeout(400)
+    except PlaywrightError as e:
+        raise SiteError(f"키움뜰 달력 읽기 실패: {str(e).splitlines()[0]}") from e
+    if not slots:
+        raise SiteError("키움뜰 달력이 비어 있음")
+    return [{"url": PLAY, "slots": [s for s in slots if wanted(s)], "seen": [d.date for d in days if wanted(d)],
+             "skipped": [], "days": days, "births": [], "deadline": None}]
+
+
+def science_pages(limit=10):
+    """과학관 교육 목록. 첫 화면과 메뉴를 거쳐 사이트의 접속 대기열을 그대로 따른다. 마감만 나오는 쪽에서 멈춘다."""
+    pages = []
+    try:
+        with browser_page() as page:
+            page.goto(SCIENCE + "/")
+            page.wait_for_url("**/kor/main.do*")
+            page.eval_on_selector("a[href*='/kor/edu/index.do']", "e => e.click()")
+            page.wait_for_selector(".program_thumb li")
+            page.goto(SCIENCE + "/kor/edu/index.do?menuId=285&mode=list")
+            for i in range(1, limit + 1):
+                page.wait_for_selector(".program_thumb li")
+                rows = page.eval_on_selector_all(".program_thumb > li", """els => els.map(e => ({
+                    status: e.querySelector('.cate')?.innerText || '', title: e.querySelector('.title')?.innerText || '',
+                    text: e.querySelector('.list')?.innerText || '', url: e.querySelector('a.view')?.getAttribute('href') || ''}))""")
+                pages += rows
+                more = page.query_selector(f"a[onclick*='linkPage({i + 1})']")
+                if not more or all("마감" in r["status"] for r in rows):
+                    break
+                with page.expect_navigation():
+                    more.click()
+                page.wait_for_timeout(400)
+    except PlaywrightError as e:
+        raise SiteError(f"과학관 목록 읽기 실패: {str(e).splitlines()[0]}") from e
+    return pages
 
 
 def read_city(page, wanted, months):
@@ -128,10 +204,10 @@ def read_safety(page, category, wanted, months):
     slots, seen, skipped, days = [], [], [], []
     for i, _ in enumerate(months):
         if i:
-            _json_after(page, path, lambda: page.click(".nextMonth"))
+            data = _json_after(page, path, lambda: page.click(".nextMonth"))
         cells = page.eval_on_selector_all("#cal_date a[data-dday]", """els => els.map(a => ({
             date: a.dataset.dday, text: a.innerText, disabled: a.classList.contains('disable')}))""")
-        month_days = parse.rendered_days(cells)
+        month_days = parse.rendered_days(cells, parse.closed_days(data.get("list") or []))
         s, d, k = _slots(page, "/getSafetyCalendarCyclList.do", month_days, wanted, parse.safety_slots)
         days += month_days
         slots += s

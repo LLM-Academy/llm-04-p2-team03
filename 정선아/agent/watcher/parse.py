@@ -1,6 +1,7 @@
 """바로예약 응답을 공통 형식(Day, Slot)으로 바꾼다. 네트워크를 쓰지 않는다."""
 import re
 from dataclasses import dataclass, field
+from datetime import date as _date
 
 CLOSED = ("W", "H")  # 사이트가 휴무로 쓰는 값
 
@@ -65,7 +66,41 @@ def safety_slots(date, rows):
     return slots
 
 
-def rendered_days(cells):
+# 키움뜰 이용안내에 적힌 회차 시간 (2026-12-25 확인). 평일과 토요일이 같다.
+PLAY_HOURS = {1: ("10:00", "11:30"), 2: ("13:30", "15:00"), 3: ("15:30", "17:00")}
+
+
+def play_slots(cells):
+    slots = []
+    for c in cells:
+        seat, term = re.search(r"(\d+)\s*명\s*/\s*(\d+)\s*명", c["text"]), _int(c["term"])
+        if not seat or term not in PLAY_HOURS:
+            continue
+        left = max(int(seat[2]) - int(seat[1]), 0)
+        # 평일 1회차는 단체용이다. 예약마감 표시는 숫자보다 우선한다.
+        group = term == 1 and _date.fromisoformat(c["date"]).weekday() != 5
+        open_ = not group and (c["open"] or not left)
+        slots.append(Slot(c["date"], term, *PLAY_HOURS[term], left if open_ else 0, _status(left, open_)))
+    return slots
+
+
+def play_days(slots):
+    left = {}
+    for s in slots:
+        left[s.date] = left.get(s.date, 0) + s.remaining
+    return [Day(d, n, _status(n, True)) for d, n in left.items()]
+
+
+def closed_days(rows):
+    """빛고을에서 모든 회차가 휴관인 날. 달력에는 이런 날도 '마감'으로 나오지만 다 찬 것이 아니다.
+
+    두 값은 휴관 회차를 뺀 평일·휴일 정원이라 둘 다 0이면 여는 회차가 없다.
+    """
+    return {r["dday"] for r in rows if "cyclExclGnrlPsncpaCnt" in r
+            and _int(r["cyclExclGnrlPsncpaCnt"]) + _int(r.get("cyclExclGnrlHoliyPsncpaCnt")) == 0}
+
+
+def rendered_days(cells, closed=()):
     """빛고을 달력에 표시된 글자(잔여 N / 마감 / 휴무 / 예약대기)를 읽는다."""
     days = []
     for c in cells:
@@ -73,7 +108,7 @@ def rendered_days(cells):
         word = re.search(r"마감|휴무|예약대기", c["text"])
         if m or word:
             left = int(m.group(1)) if m and not c["disabled"] else 0
-            status = word.group() if word else "열림" if left else "예약불가" if c["disabled"] else "마감"
+            status = "예약불가" if c["date"] in closed and not left else word.group() if word else "열림" if left else "예약불가" if c["disabled"] else "마감"
             days.append(Day(c["date"], left, status))
     return days
 
