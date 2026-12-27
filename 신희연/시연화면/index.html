@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>그때 그 답변</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{color-scheme:light;--ink:#15171c;--sub:#5a606c;--line:#dfe1e6;--blue:#1f3fc4;--soft:#eef1fd;--mark:#ffe873}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.6 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+button,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:8px;border:1px solid var(--line);background:#fff;padding:8px 16px}
+button:hover{border-color:var(--ink)}
+:focus-visible{outline:3px solid #8fa3f5;outline-offset:2px}
+.go{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.go:hover{background:#162f99}.go:disabled{background:#8a97cf;border-color:#8a97cf;cursor:default}
+header{background:var(--blue);color:#fff;padding:14px 24px;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}
+header b{font-size:21px}header span{flex:1 1 220px;font-size:15px}
+header button{background:transparent;color:#fff;border-color:#ffffff80}header button:hover{border-color:#fff}
+.app{display:grid;grid-template-columns:320px minmax(0,1fr);min-height:calc(100% - 73px)}
+nav{border-right:1px solid var(--line);padding:20px 12px}
+nav h2{font-size:15px;margin:0 12px 8px;color:var(--sub);font-weight:600}
+nav button{display:block;width:100%;text-align:left;border:0;padding:12px;margin-bottom:2px}
+nav button:hover{background:#f5f6f8}nav button[aria-current=true]{background:var(--soft)}
+nav strong{display:block;line-height:1.4}nav small{font-size:14px;color:var(--sub)}
+main{padding:32px clamp(18px,4vw,56px) 72px;max-width:1060px}
+h1{font-size:clamp(26px,3.4vw,36px);line-height:1.25;margin:0 0 4px;text-wrap:balance}
+.meta{color:var(--sub);margin:0 0 24px}
+h2.s{font-size:20px;margin:36px 0 10px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
+.pair.one{grid-template-columns:minmax(0,680px)}
+.say{border-top:2px solid var(--ink);padding-top:12px}
+.say h3{margin:0;font-size:18px}.say p{margin:2px 0 0}.who{color:var(--sub);font-size:15px}
+.say blockquote{margin:12px 0;font-size:18px;line-height:1.75}
+mark{background:var(--mark);color:inherit;padding:1px 0}
+a{color:var(--blue)}.say a{font-size:15px}
+details{margin-top:8px;font-size:15px}summary{cursor:pointer;color:var(--blue);padding:6px 0}
+details p{margin:8px 0!important}
+.act{margin-top:28px}
+ol{list-style:none;padding:0;margin:24px 0 0;max-width:720px}
+ol li{display:grid;grid-template-columns:28px minmax(0,1fr);padding:9px 0;border-bottom:1px solid var(--line)}
+ol li::before{content:"✓";color:var(--blue);font-weight:700}ol li.now::before{content:"…"}
+ol small{display:block;color:var(--sub);font-size:15px}
+.res{background:var(--soft);border-radius:12px;padding:20px 24px;margin:32px 0}
+.res h2{margin:0;font-size:24px;line-height:1.35}.res p{margin:6px 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+select{min-height:44px;border:1px solid #b9bfcc;border-radius:8px;background:#fff;padding:6px 10px;max-width:100%}
+textarea{width:100%;min-height:104px;border:1px solid #b9bfcc;border-radius:8px;padding:12px 14px;resize:vertical;margin-bottom:10px;line-height:1.6}
+.why{font-size:15px;color:var(--sub);margin:0 0 10px}
+#q{border-top:1px solid var(--line);margin-top:20px;padding:20px 12px 0}
+#q h2{margin:0 0 8px}#q p{margin:0 0 10px;font-size:15px}#q .it{border-bottom:1px solid var(--line);padding-bottom:10px}
+#q .it button{display:inline;width:auto;min-height:0;padding:4px 0;color:var(--blue);font-size:14px;margin:0}
+#q .copy{border:1px solid var(--line);text-align:center}
+.act{scroll-margin:0}ol li{scroll-margin-bottom:70px}
+.note{font-size:14px;color:var(--sub);margin-top:40px;border-top:1px solid var(--line);padding-top:12px}
+@media(max-width:820px){.app{grid-template-columns:minmax(0,1fr)}nav{border-right:0;border-bottom:1px solid var(--line)}.pair{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}li.now{animation:in .3s}
+</style></head><body>
+<header><b>그때 그 답변</b><span>지난 회의의 답변이 어떻게 됐는지 회의록에서 찾습니다</span><button id="reset">처음부터 다시</button></header>
+<div class="app"><nav><h2>다시 확인할 답변</h2><div id="list"></div><section id="q" aria-live="polite"></section></nav><main id="main"></main></div>
+<script>
+{
+const D=[{"title": "저소득층 건강보험료 지원", "ask": "광주·전남이 통합된 뒤에도 보조금이 계속 나오는지 의원이 물었습니다.", "from": {"uid": "8335", "date": "9월 7일", "mt": "예산결산특별위원회", "who": "복지정책과장", "t": "… 지금 동향으로 내년도, 시 같은 경우 내년도 본예산에 시 조례를 폐지를 하고 그 금액을 이제 지원을 안 하겠다. 이런 방향을 좀 검토 중인 걸로 알고 있습니다. 왜냐하면 시도가 맞춰서 지금 신청을 해야 되기 때문에 정확하게 방향은 아직 안 나왔지만, 현재 시에서 검토를 하고 있는 상황으로 알고 있어서 그렇지만 저희가 우리 구에서는 기존 조례도 있고 그래서 지원할 수 있는 방향을, 방법을 조금 더 강구를 해서 방법을 더 노력을 해 보겠습니다.", "m": ["지원할 수 있는 방향을, 방법을 조금 더 강구를 해서 방법을 더 노력을 해 보겠습니다"], "ctx": [["복지정책과장", "이게 지금 시․구비가 7 대 3 정도."], ["의원", "7 대 3."], ["복지정책과장", "예, 7 대 3 정도 지원이 되고 있는데 통합이 되면서 전남도 같은 경우에는 시군구에서 전체적으로 100% 지급을 하고 있는 상황이거든요. 도에서 지원이 안 되는 상황이라 지금 동향으로 내년도, 시 같은 경우 내년도 본예산에 시 조례를 폐지를 하고 그 금액을 이제 지원을 안 하겠다. 이런 방향을 좀 검토 중인 걸로 알고 있습니다. 왜냐하면 시도가 맞춰서 지금 신청을 해야 되기 때문에 정확하게 방향은 아직 안 나왔지만, 현재 시에서 검토를 하고 있는 상황으로 알고 있어서 그렇지만 저희가 우리 구에서는 기존 조례도 있고 그래서 지원할 수 있는 방향을, 방법을 조금 더 강구를 해서 방법을 …"], ["의원", "네, 과장님. 제가 그 말씀 좀 드리려고 했습니다. 일단은 어쨌든 건강보험료가 인상이 되면서 1만 원 미만인 세대가 계속 줄어들고 있는 거잖아요. 현실적으로 이게 맞지가 않기 때문에 지원 대상이 되는 보험료 기준 금액을 높여서 진행될 수 있도록 잘 검토해 주셨으면 좋겠습니다."]]}, "to": [{"uid": "8393", "date": "11월 20일", "mt": "예산결산특별위원회", "who": "복지정책과장", "t": "… 시비가 확정이 돼서 저희가 매칭 비율로 30%를 세웠는데, 현재는 건강보험료 기준이 건보공단에서 저희가 명단을 통보받아서 1만 원 미만 세대를 지원하고 있습니다. 그런데 이제 계속적으로 그 금액들이 증액을 하고 있어서 최저보험료 자체가, 그래서 세대도 좀 줄어들고 있고 그래서 시에서도 현재 건강보험료 지원을 내년도부터는 조금 예산을 안 세울 것 같다는 이런 의견이 있더라고요. 그래서 우선은 매칭 비율로 세우긴 세웠는데, 현재는 줄어들고 있는 추세입니다.", "m": ["내년도부터는 조금 예산을 안 세울 것 같다는 이런 의견이 있더라고요"], "ctx": [["위원장", "안태자 위원님 수고하셨습니다. 또 다른 위원님 질의하여 주시기 바랍니다. 박현정 위원님 질의하여 주시기 바랍니다."], ["의원", "박현정 위원입니다. 과장님 수고 많으십니다. 저는 두 가지 정도 질문드리겠습니다. 사업계획서 63페이지 한 번 봐주십시오. 방금 안태자 위원님도 질문을 좀 하셨는데요. 이건 제가 25년 제3차 추경 때 한번 질의를 드렸던 내용이에요. 그때 해마다 지출 금액이 좀 줄고 있다. 그래서 왜 줄고 있느냐라고 이유를 여쭤봤더니 건강보험료가 인상됨에 따라서 1만 원 미만인 세대 자체가 좀 줄다 보니까 지출액도 준다라고 답을 하셨어요. 그런데 추경에 증액을 하셔서 이거는 시 예산 확정 통보를 반영하셔서 어쨌든 국․시비 보조금 반영 내시해서 하신 것 같기는 한데요. 이유가 있습니까?"], ["복지정책과장", "시에서 이게 원래 시 하고 구비가 7 대 3 비율로 내려오거든요. 시비가 확정이 돼서 저희가 매칭 비율로 30%를 세웠는데, 현재는 건강보험료 기준이 건보공단에서 저희가 명단을 통보받아서 1만 원 미만 세대를 지원하고 있습니다. 그런데 이제 계속적으로 그 금액들이 증액을 하고 있어서 최저보험료 자체가, 그래서 세대도 좀 줄어들고 있고 그래서 시에서도 현재 건강보험료 지원을 내년도부터는 조금 예산을 안 세울 것 같다는 이런 의견이 있더라고요. 그래서 우선은 매칭 비율로 세우긴 세웠는데, 현재는 줄어들고 있는 추세입니다."], ["의원", "알겠습니다. 시가 어쨌든 1만 원 미만인 세대가 줄어들어서 지난번에 3차 추경 때 왜 이렇게 지출 금액이 줄어드냐 이렇게 질문했을 때는 줄어든다고 답하셨는데 시비가 내려오니까 어쩔 수 없이 구비 매칭을 하신 것 같기는 한데 참 우리 광주시가 답답합니다. 뭐를 좀 시가 좀 책임져달라고 하는 예산은 편성하지 않고, 사실은 이런 현실을 좀 파악해서 감액할 때는 감액하고, 증액할 때는 증액해 줘야 되는데 그런 현실을 파악하지 않고 기존 그대로 보조금 내시를 내려주다 보니 복지과도 참 어려움이 있으시겠다는 생각이 듭니다. 두 번째 질문 한번 드릴게요. 페이지 73페이지입니다. 먹거리 기본보장 …"]]}], "steps": [["약속한 내용 읽기", "시가 지원을 멈춰도 동구가 지원할 방법을 찾아보겠다는 약속"], ["회의록 찾기: 건강보험료, 장기요양보험료", "9월 8일 이후 회의에서 6개 발언을 찾음"], ["같은 건인지 확인", "9월 8일 발언은 암 의료비 지원 이야기라 뺌. 11월 20일 발언은 같은 사업임"], ["약속한 내용에 답했는지 확인", "시의 예산 이야기는 있지만, 동구가 지원할 방법은 나오지 않음"], ["다음 질문 쓰기", "답이 없는 부분을 질문으로 씀"]], "head": "관련 답은 있지만, 핵심 답은 없습니다", "sum": "시가 내년부터 예산을 세우지 않을 것 같다고 했습니다. 그때 동구가 어떻게 지원할지는 말하지 않았습니다.", "state": "핵심 답 없음", "q": "시가 내년에 건강보험료 지원 예산을 세우지 않으면, 동구는 구비로 계속 지원합니까? 월 보험료 1만 원 미만인 지원 기준도 높일 계획입니까?"}, {"title": "무더위쉼터 누구나 이용", "ask": "경로당 무더위쉼터에 회원이 아니면 들어가기 어렵다고 의원이 말했습니다.", "from": {"uid": "8306", "date": "7월 15일", "mt": "기획총무위원회", "who": "주민안전담당관", "t": "그 부분은요, 노장과하고 다시 한번 저희가 권고하겠습니다. 저희도 말씀드리고 그런 부분들은 같이 한번 협의해서 할 수 있도록 조언하겠습니다.", "m": ["같이 한번 협의해서 할 수 있도록 조언하겠습니다"], "ctx": [["주민안전담당관", "위원님의 그런 제안 사항은 굉장히 정말 실행이 되면 좋죠. 그런데 이제 그 기득이라고 할까요? 좀 표현을 제가 기득이라고 하면 좀 뭐하겠지만, 일단 기득이 있으시고, 두 번째로 개방형 쉼터가 몇 개 되지 않기 때문에 좀... 제가 동장을 했을 때도 마찬가지지만 이렇게 적극적으로 개방을 하지 않습니다."], ["의원", "저도 이제 경로당의 분위기와 여러 그런 내용을 알고는 있습니다. 저희가 소통 경로당이 18개? 16개인가 지금 운영하고 있고, 소통 경로당은 누구에게나 개방한다는 의미로 저희가 조금 더 운영비도 더 드리고 있는 상황인데, 사실 그렇게 운영되고 있지 않죠. 근데 행적이 이제, 물론 알죠. 경로당 안에 기득권 분위기 있다는 거 압니다. 아는데 저는 어쨌든 냉방비가 추가로 별도로 지원되는 만큼, 정말 이 극한의 폭염 시기에 냉방시설이 없이 계시는 어르신들을 비롯해서, 이런 분들이, 어르신들이겠죠, 아무래도. 16개 소통 경로당, 개방형 경로당이라도 그런 안내판이 있으면 들어가기 쉽지 …"], ["주민안전담당관", "그 부분은요, 노장과하고 다시 한번 저희가 권고하겠습니다. 저희도 말씀드리고 그런 부분들은 같이 한번 협의해서 할 수 있도록 조언하겠습니다."], ["의원", "네, 저도 노장과 할 때 다시 한 번 말씀드리겠지만 7~8월 한시적으로라도 그런 안내판이라도 붙여놓으면 아무래도 조금 더 양해를 구하고, 좀 더위를 피할 수 있는 공간이 되지 않겠는가, 이런 말씀 제가 5분 발언에 이어서 다시 한 번 말씀을 좀 드리고요."]]}, "to": [{"uid": "8297", "date": "7월 20일", "mt": "사회도시위원회", "who": "의원", "t": "… 일단은 소통경로당을 위주로 해서 그 안내판을 붙이는 걸로 그렇게 하기로 했다고 하는데 그렇게 잘 진행해 주셔서 감사하다는 말씀드립니다. …", "m": ["그 안내판을 붙이는 걸로 그렇게 하기로 했다고 하는데"], "ctx": [["의원", "혼성하면 비율이 어떻게 됩니까? 거기는?"], ["노인장애인복지과장", "여성 비율이 높습니다."], ["의원", "그렇죠. 그런데 남성들끼리 하시는 그 시너지가 있더라고요. 사실 저는 여러 번 갔거든요. 선거운동 기간에 여러 번 가고 저도 노래도 부르고 그랬는데요. 아버지들이 다 모이셔서 아버지들끼리 내뿜는 에너지가 있으세요. 그래서 굉장히 큰 생활의 활력소가 되고 계신다는 생각이 들어서 이게 좀 잘, 모범이기 때문에 잘 확산 전파되면 좋겠다는 이런 생각을 했고요. 마지막으로 제가 5분 발언하고 나서 소통경로당에 무더위쉼터가 누구에게나 개방되서 운영될 수 있도록 힘써주시라 했는데 잘 반영해 주셔서 아침에 재난과 오셨는데요. 일단은 소통경로당을 위주로 해서 그 안내판을 붙이는 걸로 그렇게 하기로 …"], ["위원장", "박현정 위원님 수고하셨습니다. 더 질의하실 위원 계십니까? 김대성 위원님."]]}, {"uid": "8291", "date": "7월 23일", "mt": "예산결산특별위원회", "who": "주민안전담당관", "t": "그건요, 바로 할 수 있을, 바로 하도록 지금 하겠습니다. 그것은 예산이 있기 때문에.", "m": ["바로 하도록 지금 하겠습니다"], "ctx": [["주민안전담당관", "예, 알고 있습니다."], ["의원", "꾸준히 한번 그 방법을 찾아봐야 될 것 같다고 생각이 들고요. 마지막으로 무더위 쉼터 냉방비 지원사업에서 우리 지금 노장과 말고, 우리 재난과에서 시비가 내려와서 30만 원씩 별도로 냉방비 지급하는 거와 관련해서 제가 5분 발언 통해서 120, 신규 2개 빼고 126개소 경로당이 무더위 쉼터라고 되어 있긴 하지만, 실제 그렇게 다 돼 있지 않잖아요. 누구나 무더위를 피할 수 있는 곳이 아니어서. 일단은 18개 소통 경로당 앞에 안내판은 언제 정도 부착할 계획이십니까?"], ["주민안전담당관", "그건요, 바로 할 수 있을, 바로 하도록 지금 하겠습니다. 그것은 예산이 있기 때문에."], ["의원", "예. 지금 오늘이 7월 24일이니까요. 8월 한 달 반도 안 남았잖아요. 사실은 폭염이라고 하는 시기 자체가 그래서, 좀 시급히 진행이 돼서, 그 주변에 평상에서 어디도 들어가지도 못하시는 어르신들, 그다음에 너무 더운데 가실 곳이 없는 분들 실제 많으시거든요, 골목 골목마다. 그런 분들에게도 잘 안내해 주시고, 또 평소에는 당신들끼리만 계셨던 그 공간에 다른 분이 들어오시는 것이 조금 또 불편하실 수도 있을 건데 잘 배려 해달라 이렇게 양해 구해 주시고 그렇게 하면 좋을 것 같습니다. 노장과랑 같이 협업해서 진행해 주십시오."]]}], "steps": [["약속한 내용 읽기", "노인장애인복지과와 협의해 쉼터를 누구나 쓰게 하겠다는 약속"], ["회의록 찾기: 무더위쉼터, 소통경로당", "7월 16일 이후 회의에서 9개 발언을 찾음"], ["같은 건인지 확인", "다른 부서인 노인장애인복지과 질의 시간에 같은 건이 나옴"], ["약속한 내용에 답했는지 확인", "안내판을 붙이기로 함. 실제로 붙였는지는 나오지 않음"], ["다음 질문 쓰기", "실제로 붙였는지 묻는 질문을 씀"]], "head": "안내판을 붙이기로 했습니다", "sum": "7월 23일에 바로 하겠다고 답했습니다. 실제로 붙였는지는 회의록에서 찾지 못했습니다.", "state": "하기로 정함", "q": "소통경로당 18곳의 무더위쉼터 안내판은 언제, 몇 곳에 붙였습니까? 회원이 아닌 주민도 실제로 이용하고 있습니까?"}, {"title": "보훈회관 어두운 전등", "ask": "보훈회관 전등이 너무 어둡다며 교체 검토가 어떻게 됐는지 의원이 물었습니다.", "from": {"uid": "8297", "date": "7월 20일", "mt": "사회도시위원회", "who": "복지정책과장", "t": "저희가 시설 유지비가 조금 남아 있어요. 그래서 저희가 인사도 있고 해서 현장 한번 둘러보고 그 부분을 한 번 더 검토하겠습니다.", "m": ["현장 한번 둘러보고 그 부분을 한 번 더 검토하겠습니다"], "ctx": [["복지정책과장", "그래서 매칭된 데는 한, 두 군데 있습니다."], ["의원", "동구 보훈회관 전등 너무 어두워서 기후환경과 제가 이따 물어... 융복합 사업으로 해서 전등 가는 거 한번 검토하신다고 했는데 그건 어떻게 진행됐습니까?"], ["복지정책과장", "저희가 시설 유지비가 조금 남아 있어요. 그래서 저희가 인사도 있고 해서 현장 한번 둘러보고 그 부분을 한 번 더 검토하겠습니다."], ["의원", "네, 좀 신경 써 주시기 바랍니다. 마지막 질문드리겠습니다. 페이지 90페이지 마지막 이후계획에 보면 국토부 청년월세 지원 대상자 2,010건 하셨다고 나왔습니다. 그런데 인구청년정책과 보고 자료를 보니까 청년월세 지원 사업으로 1,283건이 접수된 게 나와 있더라고요. 이거하고 어떻게 다른 건지 설명을 좀 부탁드립니다."]]}, "to": [], "steps": [["약속한 내용 읽기", "보훈회관을 둘러보고 전등을 검토하겠다는 약속"], ["회의록 찾기: 보훈회관", "7월 21일 이후 회의에서 0개 발언을 찾음"], ["다른 말로 다시 찾기: 조명, 전등, LED, 보훈단체", "23개 발언을 찾았지만 모두 다른 건"], ["한 번 더 찾기: 융복합, 전구, 어둡다", "10개 발언을 찾았지만 모두 다른 건"], ["다음 질문 쓰기", "결과를 묻는 질문을 씀"]], "head": "회의록에서 찾지 못했습니다", "sum": "세 번 찾았지만 뒤 회의에 같은 이야기가 없습니다. 자료나 전화로 따로 답했을 수 있습니다.", "state": "회의록에서 못 찾음", "q": "보훈회관 전등은 현장을 본 뒤 교체했습니까? 아직이라면 언제, 어떤 예산으로 교체합니까?"}, {"title": "다회용 공유컵 사업", "ask": "카페 공유컵 사업을 전면 재검토해야 한다고 의원이 말했습니다.", "from": {"uid": "8297", "date": "7월 20일", "mt": "사회도시위원회", "who": "자원순환과장", "t": "… 과감하게 하반기에는 다회용 공유컵 KT 이쪽에 있는 주변을 전면 검토하겠습니다.", "m": ["전면 검토하겠습니다"], "ctx": [["자원순환과장", "저희가 그거하고 있습니다."], ["의원", "이걸 확산해야죠. 환경부에서 지원하고 있고 이미 우리는 지금 이거 100% 구비로 진행하고 있는 사업인데 국가에서 이미 지원해 주는 사업도 있는 거고, 환경부에서. 하고 있는 거고 그 텀블러 가지고 가서 오히려 그런 협업카페를 늘려서 300포인트 더 지원받을 수 있게끔 하는 게 맞다고 봅니다. 이 사업 저는 로봇 회수함으로 뭐죠? 다회용컵 해서 넣고 이런, 이렇게 해서 세척하고 이거 초반에는 맞았죠. 맞았는데 지금은 아닌 것 같아요. 이거 정말 전면 재검토해야 합니다."], ["자원순환과장", "상반기 때 위원님의 지적도 있고 해서 저희가 발버둥 치고 열심히 했는데 협업카페를 늘린다고 해서 늘릴 상황이 아니고, 또 다회용기는 방금 말한 다회용기 사업도 있고 비슷한, 그다음에 방금 말한 텀블러로 해서 탄소포인트를 생활 실천으로 해서 분할해서 주기 때문에 과감하게 하반기에는 다회용 공유컵 KT 이쪽에 있는 주변을 전면 검토하겠습니다."], ["의원", "전면 검토해서 우리 공공기관에서부터 텀블러 세척기를 다 층마다 놓고 텀블러 들고 다니는 문화를 만들었으면 좋겠습니다."]]}, "to": [{"uid": "8393", "date": "11월 20일", "mt": "예산결산특별위원회", "who": "자원순환과장", "t": "예. 왜냐하면 협업카페가 사실 구청 주변에 KT하고 동구청 1층, 그 정도 수준. 13개가 협업이 되어 있는데 사실상 확장성이 없고 그래서 올해까지만 이 사업을 유지하고.", "m": ["올해까지만 이 사업을 유지하고"], "ctx": [["자원순환과장", "지금 다회용컵 말씀하는 저희가 공유컵이라고 해서 그 사업은 사실상 저희가 실효성에 좀 한계가 있어서 텀블러 사용을 더 권장하는 쪽으로."], ["의원", "아, 그렇게 좀 바뀌었습니까?"], ["자원순환과장", "예. 왜냐하면 협업카페가 사실 구청 주변에 KT하고 동구청 1층, 그 정도 수준. 13개가 협업이 되어 있는데 사실상 확장성이 없고 그래서 올해까지만 이 사업을 유지하고."], ["의원", "컵이요?"]]}], "steps": [["약속한 내용 읽기", "구청 주변 공유컵 사업을 전면 검토하겠다는 약속"], ["회의록 찾기: 공유컵, 다회용컵, 회수함", "7월 21일 이후 회의에서 5개 발언을 찾음"], ["같은 건인지 확인", "11월 20일 발언이 같은 사업임"], ["약속한 내용에 답했는지 확인", "사업을 올해까지만 하고 텀블러 쪽으로 바꾼다고 답함"], ["다음 질문 쓰기", "남은 컵 처리와 새 계획을 묻는 질문을 씀"]], "head": "방식을 바꾸기로 했습니다", "sum": "공유컵은 올해까지만 하고, 텀블러 사용을 늘리는 쪽으로 바꾼다고 답했습니다.", "state": "방식을 바꿈", "q": "공유컵 사업이 끝나면 남은 컵과 회수함은 어떻게 처리합니까? 텀블러 협업 카페는 몇 곳까지 늘립니까?"}, {"title": "재생에너지 예산 이월", "ask": "해마다 예산이 다음 해로 넘어간다며 일정을 앞당겨 달라고 의원이 말했습니다.", "from": {"uid": "8335", "date": "9월 7일", "mt": "예산결산특별위원회", "who": "기후환경과장", "t": "예, 조금 더 일찍 서둘러서 저희가 진행을 하도록 하겠습니다.", "m": ["조금 더 일찍 서둘러서 저희가 진행을 하도록 하겠습니다"], "ctx": [["기후환경과장", "저희가 재생에너지 사업이 25년도에 66개소가 이루어졌는데요. 하반기에 태양열 쪽에 5개 업체 가구를 추가 선정을 했었어요. 그런데 실제 사업을 추진하는 업체가 전체적인 사업이 완료가 돼야 저희가 나머지 자금이 집행이 될 텐데 이게 12월까지 진행이 되고 정산하는 과정에서 1～2월, 3월 정도? 3～4월이 돼야 사실은 되는 것 같더라고요. 그런데 올해는 지금 81가구가 진행이 되고 있는데 올해 같은 경우는 진행률이 95% 정도는 돼서 잘하면 연말에 되기는 할 것 같아요. 그런데 가구 수가 많다 보니까 직접 주민들의 가구의 사정도 있고, 그다음에 기초 작업을 하고 재생에너지를 해야 …"], ["의원", "과에서 이걸 좀 기간을 앞으로 당겨서 우리도 명시이월이 안 되게끔 올해 예산을 그대로 집행할 수 있게끔 좀 업체하고 협의해서 이렇게 하면 좀 더 편하지 않을까 그런 생각이 듭니다."], ["기후환경과장", "예, 조금 더 일찍 서둘러서 저희가 진행을 하도록 하겠습니다."], ["의원", "네, 이상입니다."]]}, "to": [{"uid": "8393", "date": "11월 20일", "mt": "예산결산특별위원회", "who": "기후환경과장", "t": "… 설치는 연말까지는 다 완료가 될 거예요. 그런데 저희가 이 잔금을 다 주기 위해서는 에너지공단에서 주택을 다 방문해서 설치가 제대로 됐는가 확인 작업을 해야 되는데 이 융복합 사업은 전국 시군구가 다 진행하다 보니까 에너지공단에서 이걸 확인하는 데 시일이 좀 많이 걸리더라고요. 그러다 보니 이 사업 자체가 항상 이렇게 이월이 되고, 전국이 다 동일하게 이월되고 확인을 거친 다음에 저희가 준공금이 나가야 되는...", "m": ["이 사업 자체가 항상 이렇게 이월이 되고"], "ctx": [["위원장", "김대성 위원님 수고하셨습니다. 또 다른 위원님 질의하여 주시기 바랍니다. 홍두석 위원님 질의하여 주시기 바랍니다."], ["의원", "과장님 수고하시고요. 명시이월에 41쪽 보겠습니다. 기후환경 신재생에너지 보급 융복합 지원 사업에 대해서 질의 좀 하겠습니다. 간단히 하겠습니다. 보면 이월 내역을 보면 지금 26년도에 예산이 5억 3,000이고, 연내에 지출예상액이 3억 6,000이고, 27년도 이월 금액이 1억 6,000입니다. 그런데 여기서 태양광 81개소 설치하는 사업이고 현재 공정률이 96%인데도 불구하고 완료하지 못했단 말입니다."], ["기후환경과장", "설치... 서류 제출할 때는 그 정도였고요. 지금 확인한 바로는 두 가구 정도 설치가 지금 안 된 상태인데, 설치는 연말까지는 다 완료가 될 거예요. 그런데 저희가 이 잔금을 다 주기 위해서는 에너지공단에서 주택을 다 방문해서 설치가 제대로 됐는가 확인 작업을 해야 되는데 이 융복합 사업은 전국 시군구가 다 진행하다 보니까 에너지공단에서 이걸 확인하는 데 시일이 좀 많이 걸리더라고요. 그러다 보니 이 사업 자체가 항상 이렇게 이월이 되고, 전국이 다 동일하게 이월되고 확인을 거친 다음에 저희가 준공금이 나가야 되는..."], ["의원", "지금 설치 뭐냐면 완료 확인서를 말씀드리는 거예요?"]]}], "steps": [["약속한 내용 읽기", "사업을 서둘러 예산이 넘어가지 않게 하겠다는 약속"], ["회의록 찾기: 재생에너지, 태양열, 태양광 보급", "9월 8일 이후 회의에서 3개 발언을 찾음"], ["같은 건인지 확인", "11월 20일 발언이 같은 사업임"], ["약속한 내용에 답했는지 확인", "올해도 예산이 넘어감. 에너지공단 확인이 늦기 때문이라고 설명함"], ["다음 질문 쓰기", "내년 일정을 묻는 질문을 씀"]], "head": "올해도 예산이 넘어갑니다", "sum": "에너지공단이 설치를 확인하는 데 시간이 걸리기 때문이라고 설명했습니다.", "state": "지켜지지 않음", "q": "재생에너지 지원 사업 예산이 해마다 넘어가지 않도록, 내년에는 시작과 확인 신청을 언제로 앞당깁니까?"}];
+const ST=['진행 중','하기로 정함','끝남','방식을 바꿈','지켜지지 않음','핵심 답 없음','회의록에서 못 찾음'];
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let cur=0,S={},list=[],timer=0;
+const fresh=()=>{S={};D.forEach((d,i)=>S[i]={step:-1,state:d.state,ok:false,q:d.q});list=[];cur=0;clearTimeout(timer)};
+const done=i=>S[i].step>=D[i].steps.length;
+const url=u=>'https://gjdc-assem.donggu.kr/viewer/minutes.do?uid='+u;
+const say=(x,h)=>{let t=esc(x.t);for(const m of x.m)t=t.replace(esc(m),'<mark>'+esc(m)+'</mark>');
+ return `<div class="say"><h3>${h}</h3><p class="who">${esc(x.date)} ${esc(x.mt)}, ${esc(x.who)}</p><blockquote>${t}</blockquote><a href="${url(x.uid)}" target="_blank" rel="noopener">회의록 원문 열기</a><details><summary>앞뒤 발언 보기</summary>${x.ctx.map(c=>`<p><b>${esc(c[0])}</b> ${esc(c[1])}</p>`).join('')}</details></div>`};
+function side(){
+ $('#list').innerHTML=D.map((d,i)=>`<button data-i="${i}" aria-current="${i===cur}"><strong>${esc(d.title)}</strong><small>${esc(d.from.date)} 답변, ${done(i)?esc(S[i].state):'확인 전'}</small></button>`).join('');
+ $('#q').innerHTML='<h2>다음 회의 질문 '+list.length+'개</h2>'+(list.length?list.map(i=>`<div class="it"><p>${esc(S[i].q)}</p><button data-del="${i}">빼기</button></div>`).join('')+'<button class="copy" id="copy" style="margin-top:12px">질문 모두 복사</button>':'<p>질문을 담으면 여기에 모입니다.</p>');
+}
+function draw(){
+ const d=D[cur],s=S[cur],fin=done(cur),run=s.step>=0;
+ let h=`<h1>${esc(d.title)}</h1><p class="meta">${esc(d.ask)}</p>`;
+ if(!fin){h+=`<div class="pair one">${say(d.from,'그때 한 답변')}</div><div class="act"><button class="go" id="run" ${run?'disabled':''}>${run?'찾는 중':'뒤에 나온 답변 찾기'}</button></div>`;
+  if(run)h+=`<ol>${d.steps.slice(0,s.step+1).map((x,i)=>`<li class="${i===s.step?'now':''}"><div>${esc(x[0])}${i<s.step?`<small>${esc(x[1])}</small>`:''}</div></li>`).join('')}</ol>`;
+ }else{
+  h+=`<section class="res" aria-live="polite"><h2>${esc(d.head)}</h2><p>${esc(d.sum)}</p><div class="row"><label for="st">지금 상태</label><select id="st">${ST.map(x=>`<option ${x===s.state?'selected':''}>${x}</option>`).join('')}</select><button id="ok">${s.ok?'확인했습니다':'이 상태가 맞아요'}</button></div></section>`;
+  h+=`<div class="pair ${d.to.length?'':'one'}">${say(d.from,'그때 한 답변')}${d.to.length?'<div>'+d.to.map((x,i)=>say(x,i?'그다음 발언':'뒤에 나온 발언')).join('<br>')+'</div>':''}</div>`;
+  h+=`<details><summary>AI가 찾은 과정 보기</summary><ol style="margin:0">${d.steps.map(x=>`<li><div>${esc(x[0])}<small>${esc(x[1])}</small></div></li>`).join('')}</ol></details>`;
+  h+=`<h2 class="s"><label for="qt">다음 회의에서 물어볼 질문</label></h2><p class="why">AI가 쓴 초안입니다. 고쳐서 쓰세요.</p><textarea id="qt">${esc(s.q)}</textarea><div class="row"><button class="go" id="add">${list.includes(cur)?'질문 목록에 담았습니다':'질문 목록에 담기'}</button></div>`;
+ }
+ h+=`<p class="note">시연용 화면입니다. AI에 연결하지 않고, 12월 27일에 한 AI 시험을 바탕으로 정리한 내용을 보여 줍니다. 발언은 광주 동구의회 회의록 원문이며 일부만 옮긴 곳은 …로 표시했습니다. 11월 회의록은 임시본입니다. 회의록에 없다고 해서 일을 하지 않았다는 뜻은 아닙니다.</p>`;
+ $('#main').innerHTML=h;side();
+}
+function step(i){S[i].step++;if(cur===i){draw();const l=$('li.now');if(l)l.scrollIntoView({block:'nearest'});else if(innerWidth<=820)$('#main').scrollIntoView();else scrollTo(0,0)}else side();if(!done(i))timer=setTimeout(()=>step(i),1300)}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.i){clearTimeout(timer);if(!done(cur))S[cur].step=-1;cur=+b.dataset.i;draw();scrollTo(0,0);if(innerWidth<=820)$('#main').scrollIntoView()}
+ else if(b.dataset.del){list=list.filter(x=>x!==+b.dataset.del);draw()}
+ else if(b.id==='run')step(cur);
+ else if(b.id==='ok'){S[cur].ok=true;b.textContent='확인했습니다'}
+ else if(b.id==='add'){if(!list.includes(cur))list.push(cur);b.textContent='질문 목록에 담았습니다';side()}
+ else if(b.id==='reset'){fresh();draw();scrollTo(0,0)}
+ else if(b.id==='copy'){const t=list.map((i,n)=>`${n+1}. ${D[i].title}\n${S[i].q}\n근거: ${D[i].from.date} ${D[i].from.mt} ${url(D[i].from.uid)}`).join('\n\n');
+  const ok=()=>{b.textContent='복사했습니다'},old=()=>{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy')?ok():b.textContent='복사하지 못했습니다';a.remove()};
+  navigator.clipboard?navigator.clipboard.writeText(t).then(ok,old):old()}
+});
+document.addEventListener('change',e=>{if(e.target.id==='st'){S[cur].state=e.target.value;S[cur].ok=true;$('#ok').textContent='확인했습니다';side()}});
+document.addEventListener('input',e=>{if(e.target.id==='qt'){S[cur].q=e.target.value;if(list.includes(cur))side()}});
+fresh();draw();
+}
+</script></body></html>
