@@ -81,6 +81,7 @@ def test_full_day_that_reopens(tmp_path):
     path.write_text(HEAD + full, encoding="utf-8-sig")
     out = screen.build(tmp_path, [], [], datetime(2026, 12, 25, 23, 5))
     assert [(s["venue"], s["start"]) for s in out["full"]] == [("city_hall", "")] and not out["slots"]
+    assert out["venues"]["kiumtteul"]["ages"] == [2, 5] and all(out["full"][0][k] == v for k, v in out["venues"]["city_hall"].items())
     again = "\n2026-12-25 23:34,city_hall,2027-01-09,,,,열림,3\n2026-12-25 23:34,city_hall,2027-01-09,2,14:00,15:00,열림,3"
     path.write_text(HEAD + full + again, encoding="utf-8-sig")
     out = screen.build(tmp_path, [], [], datetime(2026, 12, 25, 23, 35))
