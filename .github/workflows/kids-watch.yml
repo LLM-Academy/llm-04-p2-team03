@@ -6,8 +6,6 @@ on:
   schedule:
     - cron: "7,37 * * * *" # 정각은 붐벼서 비켜 간다. 늦거나 건너뛸 수 있다
   workflow_dispatch:
-  push:
-    branches: [feat/kids-cloud-watch] # main에 합치기 전 시험용
 
 permissions:
   contents: write
