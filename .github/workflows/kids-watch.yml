@@ -1,0 +1,62 @@
+# 광주 아이 나들이: 30분마다 빈자리를 확인한다 (정선아/agent/watcher).
+# 기록과 화면 자료(data.json)는 main이 아니라 kids-data 브랜치에 둔다. 그 브랜치는 매번 새 커밋 하나로 덮어쓴다.
+name: 아이 나들이 빈자리 확인
+
+on:
+  schedule:
+    - cron: "7,37 * * * *" # 정각은 붐벼서 비켜 간다. 늦거나 건너뛸 수 있다
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kids-watch # 앞 확인이 안 끝났으면 겹쳐 돌지 않는다
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      TZ: Asia/Seoul
+      PYTHONIOENCODING: utf-8
+      STATE: ${{ github.workspace }}/kids-data
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r 정선아/agent/watcher/requirements.txt
+
+      - name: 지난 기록 가져오기
+        id: restore
+        run: |
+          url="https://github.com/$GITHUB_REPOSITORY"
+          # 브랜치가 없을 때(2)만 새로 시작한다. 다른 오류면 멈춰서 기록을 덮어쓰지 않는다.
+          code=0; git ls-remote --exit-code --heads "$url" kids-data > /dev/null || code=$?
+          if [ "$code" = 0 ]; then git clone -q --depth 1 --branch kids-data "$url" "$STATE"
+          elif [ "$code" = 2 ]; then mkdir -p "$STATE"
+          else exit "$code"; fi
+
+      - name: 한 번 확인하기
+        working-directory: 정선아/agent
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: python -u -m watcher log --once --data "$STATE" --out "$STATE/data.json"
+
+      - name: 기록 저장하기
+        if: ${{ !cancelled() && steps.restore.outcome == 'success' }}
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd "$STATE"
+          rm -rf .git
+          git init -q -b kids-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "빈자리 기록 $(date '+%Y-%m-%d %H:%M')"
+          git push -q --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" kids-data
