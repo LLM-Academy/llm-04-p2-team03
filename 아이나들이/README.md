@@ -119,7 +119,7 @@ node --env-file=.env supabase/local.mjs
 | `DATA_GO_KR_KEY` | 축제·행사 |
 | `KOPIS_KEY` | 어린이 공연 (아직 작동하지 않아 화면에 쓰지 않음) |
 
-**컴퓨터 없이 돌리기:** [깃허브 자동 실행](../.github/workflows/kids-watch.yml)을 두 번 시험해 모두 돌았습니다. 국립광주과학관만 두 번 다 응답이 없었습니다. 약 30분마다 돌고, 가끔 늦거나 건너뛸 수 있습니다.
+**컴퓨터 없이 돌리기:** [깃허브 자동 실행](../.github/workflows/kids-watch.yml)을 두 번 시험해 모두 돌았습니다. 국립광주과학관만 두 번 다 응답이 없었습니다. 깃허브 예약이 스스로 돌지 않아, 확인이 끝나면 [30분 뒤 다음 확인](../.github/workflows/kids-next.yml)을 이어서 시작합니다. 끊기면 Actions에서 "아이 나들이 빈자리 확인"을 한 번 돌리면 다시 이어집니다.
 
 ## 배포
 

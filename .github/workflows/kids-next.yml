@@ -1,0 +1,32 @@
+# 광주 아이 나들이: 깃허브 예약(schedule)이 스스로 돌지 않아(2026-12-28), 확인이 끝나면 30분 뒤 다음 확인을 시작한다.
+# 기다리는 시간은 저장소 설정의 Environments > kids-30min에 있다. 멈추려면 이 작업을 Disable 한다.
+# 이어지다 끊기면 "아이 나들이 빈자리 확인"을 손으로 한 번 돌리면 다시 이어진다.
+name: 아이 나들이 다음 확인 예약
+
+on:
+  workflow_run: # 실패하거나 취소돼도 다음 확인은 이어 간다
+    workflows: ["아이 나들이 빈자리 확인"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: write
+
+concurrency:
+  group: kids-next # 기다리는 것은 하나만 둔다. 그사이 확인이 또 끝나면 그때부터 다시 30분을 센다
+  cancel-in-progress: true
+
+jobs:
+  next:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: kids-30min
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in 1 2 3; do
+            gh workflow run kids-watch.yml --ref main -R "$GITHUB_REPOSITORY" && exit 0
+            sleep 20
+          done
+          exit 1
