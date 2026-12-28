@@ -1,4 +1,4 @@
-"""바로예약, 키움뜰, 과학관 화면을 열어 읽는다. 달·쪽 넘기기와 날짜 누르기만 하고 예약, 로그인은 하지 않는다."""
+"""바로예약, 키움뜰, 목재놀이터, 과학관 화면을 열어 읽는다. 달·쪽 넘기기와 날짜 누르기만 하고 예약, 로그인은 하지 않는다."""
 import re
 from contextlib import contextmanager
 
@@ -11,8 +11,9 @@ BASE = "https://www.gwangju.go.kr"
 USER_AGENT = "gwangju-kids-watch/0.1 (student project; every 30 min)"
 MAX_DAY_CLICKS = 40  # 한 장소에서 한 번에 회차까지 열어 볼 날짜 수
 # 예약 신청, 로그인, 찜으로 가는 요청은 코드 실수로도 나가지 않게 막는다.
-FORBIDDEN = re.compile(r"/reserve/(booking|safety)\.do|/login|/reserve/set|/play_reservation")
+FORBIDDEN = re.compile(r"/reserve/(booking|safety)\.do|/login|/reserve/set|/play_reservation|frm_ty=step[2-9]")
 PLAY = "https://www.gjicare.or.kr/page/playground/play_list"
+WOOD = "http://www.dgwoodculture.kr/bbs/content.php?co_id=fn_playground&frm_ty=step1"  # https는 없다
 SCIENCE = "https://www.sciencecenter.or.kr"
 
 # rules: 우리 집 조건과 맞춰 볼 규정. per_adult 보호자 1명이 맡을 수 있는 아이 수, home 광주에 사는 아이만, age_basis 만 나이인지 적혀 있지 않음, ask 안내에서 확인 못 해 물어봐야 하는 것.
@@ -49,6 +50,12 @@ VENUES["kiumtteul"] = {
     "notes": ["보호자 1명이 아이 2명까지", "보호자도 인원에 넣는지 문의", "시작 20분 안에 안 오면 이용 불가", "예약하려면 회원 가입 필요",
               "광주(통합시 관내) 아이만 이용"],
     "rules": [{"kind": "per_adult", "n": 2}, {"kind": "home"}],
+}
+# 나이, 정원, 요금, 준비 사항은 예약 안내 화면에서 확인했다 (2026-12-28).
+VENUES["wood_playground"] = {
+    "kind": "wood", "name": "동구 상상목재놀이터", "target": "만 8세 이하", "age": (0, 8), "fee": "6,000원 (보호자 1명 포함)",
+    "guardian": True, "place": "동구 경양로 310 동구목재문화센터", "phone": "062-223-2381",
+    "notes": ["정원 20명에 보호자도 포함", "보호자 동의서 작성", "아이나 보호자가 여럿이면 요금 문의", "감기나 고열이 있으면 이용 불가"],
 }
 
 
@@ -120,6 +127,8 @@ def read(page, venue, wanted, months):
         return read_city(page, wanted, months)
     if venue["kind"] == "play":
         return read_play(page, wanted, months)
+    if venue["kind"] == "wood":
+        return read_wood(page, wanted, months)
     return read_safety(page, venue["category"], wanted, months)
 
 
@@ -145,6 +154,60 @@ def read_play(page, wanted, months):
         raise SiteError("키움뜰 달력이 비어 있음")
     return [{"url": PLAY, "slots": [s for s in slots if wanted(s)], "seen": [d.date for d in days if wanted(d)],
              "skipped": [], "days": days, "births": [], "deadline": None}]
+
+
+def read_wood(page, wanted, months):
+    """목재놀이터. 달력에는 열린 날인지만 나와서, 열린 날을 하나씩 눌러 회차별 남은 자리를 읽는다.
+
+    달력은 쉬는 공휴일과 몇 달 뒤 토요일까지 '예약마감'으로 표시한다. 정말 다 찬 날인지 알 수 없어 예약불가로 둔다.
+    """
+    days, slots, seen, skipped = [], [], [], []
+    clicks = 0
+    try:
+        for y, m in months:
+            res = page.goto(f"{WOOD}&param_ym={y}-{m:02d}")
+            if res.status >= 400:
+                raise SiteError(f"화면 응답 {res.status}")
+            cells = page.eval_on_selector_all("#calendar-area .date-item", """els => els.map(e => ({date: e.dataset.ymd,
+                open: !e.disabled, full: e.classList.contains('btn-outline-danger')}))""")
+            if not cells or any(not c["date"].startswith(f"{y}-{m:02d}-") for c in cells):
+                raise SiteError("목재놀이터 달력이 비었거나 다른 달이 나옴")
+            for c in cells:
+                day = parse.Day(c["date"], 0, "예약불가")
+                if not c["open"]:
+                    days.append(day)
+                    if c["full"] and wanted(day):
+                        seen.append(day.date)
+                    continue
+                if not wanted(day):
+                    continue
+                if clicks == MAX_DAY_CLICKS:
+                    skipped.append(day.date)
+                    continue
+                clicks += 1
+                found = parse.wood_slots(day.date, _wood_day(page, day.date))
+                slots += found
+                seen.append(day.date)
+                days += parse.play_days(found) or [parse.Day(day.date, 0, "휴무")]
+    except PlaywrightError as e:
+        raise SiteError(f"목재놀이터 달력 읽기 실패: {str(e).splitlines()[0]}") from e
+    if clicks and not slots:
+        raise SiteError("목재놀이터 회차를 하나도 읽지 못함")
+    return [{"url": WOOD, "slots": slots, "seen": seen, "skipped": skipped, "days": days, "births": [], "deadline": None}]
+
+
+def _wood_day(page, day):
+    """날짜를 눌러 화면이 받는 회차 응답을 읽는다."""
+    with page.expect_response(lambda r: "/fn_playground/ajax.timesolt.php" in r.url and day in r.url) as info:
+        page.click(f'#calendar-area .date-item[data-ymd="{day}"]')
+    try:
+        data = info.value.json() if info.value.status == 200 else {}
+    except ValueError:
+        data = {}
+    if data.get("error") or not data.get("html"):
+        raise SiteError(f"목재놀이터 {day} 회차 응답 오류")
+    page.wait_for_timeout(400)  # 요청 간격을 둔다
+    return data["html"]
 
 
 def science_pages(limit=10):
