@@ -121,6 +121,8 @@ node --env-file=.env supabase/local.mjs
 
 **컴퓨터 없이 돌리기:** [깃허브 자동 실행](../.github/workflows/kids-watch.yml)을 두 번 시험해 모두 돌았습니다. 국립광주과학관만 두 번 다 응답이 없었습니다. 약 30분마다 돌고, 가끔 늦거나 건너뛸 수 있습니다.
 
+**사이트에 올리기:** `main`의 `web` 폴더가 바뀌면 [자동 배포](../.github/workflows/kids-deploy.yml)가 <https://gwangju-kids.vercel.app>에 올립니다. 저장소 Secrets에 `VERCEL_TOKEN`이 있어야 합니다. `data.json`은 `kids-data` 브랜치와 지금 사이트 중 더 새것을 씁니다.
+
 ## 폴더
 
 | 위치 | 내용 |

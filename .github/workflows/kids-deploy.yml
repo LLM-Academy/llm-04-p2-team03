@@ -1,0 +1,88 @@
+# 광주 아이 나들이: main의 화면이 바뀌면 https://gwangju-kids.vercel.app 에 다시 올린다.
+# Vercel과 저장소를 연결하지 않고 토큰으로 올린다. Secrets에 VERCEL_TOKEN이 있어야 한다.
+# main에 없는 data.json은 kids-data 브랜치와 지금 사이트 중 더 새것을 쓴다.
+name: 아이 나들이 사이트 배포
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "*/web/**" # 아이나들이/web
+      - ".github/workflows/kids-deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kids-deploy # 앞 배포가 끝난 뒤 가장 최신 것만 올린다
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SITE: https://gwangju-kids.vercel.app
+      OUT: /tmp/site # 저장소 밖에 모아 화면 파일만 올린다
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: 화면과 자료 모으기
+        run: |
+          cp -r 아이나들이/web "$OUT"
+          python3 - "$OUT/data.json" <<'PY'
+          import json, os, sys, urllib.request
+          repo = os.environ["GITHUB_REPOSITORY"]
+          sources = {
+              "kids-data 브랜치": f"https://raw.githubusercontent.com/{repo}/kids-data/data.json",
+              "지금 사이트": os.environ["SITE"] + "/data.json",
+          }
+          best = None
+          for name, url in sources.items():
+              try:
+                  raw = urllib.request.urlopen(url, timeout=30).read()
+                  data = json.loads(raw)
+                  made = data["made"]
+                  if not (data["days"] and data["venues"] and "slots" in data):
+                      raise ValueError("빠진 항목이 있음")
+              except Exception as e:
+                  print(f"::warning::{name}의 data.json을 쓸 수 없음: {e}")
+                  continue
+              print(f"{name}: {made}")
+              if best is None or made > best[0]:
+                  best = (made, name, raw)
+          if best is None:
+              sys.exit("::error::쓸 수 있는 data.json이 없어 올리지 않는다. 지금 사이트는 그대로다.")
+          open(sys.argv[1], "wb").write(best[2])
+          print(f"사용: {best[1]} ({best[0]})")
+          PY
+
+      - name: Vercel에 올리기
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          # 어느 프로젝트에 올릴지 정하는 번호. 비밀이 아니다
+          VERCEL_ORG_ID: team_9cxJgrWEHYE2RerbyuJCFUw9
+          VERCEL_PROJECT_ID: prj_hErhRUdWxSMjdXPe72y7odIZdLg7
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::error::Secrets에 VERCEL_TOKEN이 없다. 지금 사이트는 그대로다."
+            exit 1
+          fi
+          cd "$OUT"
+          npx --yes vercel@69.10.0 deploy --prod --yes --non-interactive
+
+      - name: 사이트가 바뀌었는지 확인
+        run: |
+          for try in 1 2 3 4 5 6; do
+            same=yes
+            for f in index.html style.css app.js plan.js talk.js voice.js data.json; do
+              curl -fsS -m 20 "$SITE/$f" | cmp -s - "$OUT/$f" || { same=no; echo "아직 다름: $f"; }
+            done
+            [ "$same" = yes ] && { echo "사이트가 main과 같다: $SITE"; exit 0; }
+            sleep 10
+          done
+          echo "::error::올렸지만 사이트가 main과 다르다."
+          exit 1
