@@ -84,9 +84,12 @@ async function safety(venue: string, today: string, open_: Open): Promise<Row[]>
       const noTerms = "cyclExclGnrlPsncpaCnt" in d && num(d.cyclExclGnrlPsncpaCnt) + num(d.cyclExclGnrlHoliyPsncpaCnt) === 0;
       rows.push({ venue, date, term: null, start: "", end: "", remaining: left, status: noTerms && !left ? "예약불가" : off ? "휴무" : able ? state(left, true) : "예약대기" });
       if (!left || !open_(date, left)) continue;
-      for (const s of (await ask("/getSafetyCalendarCyclList.do", { safetySn, dday: date })).list as Item[]) {
+      const weekday = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][new Date(date + "T00:00:00Z").getUTCDay()];
+      for (const [i, s] of ((await ask("/getSafetyCalendarCyclList.do", { safetySn, dday: date })).list as Item[]).entries()) {
+        // 사회적 배려 대상자용 회차. 예약 화면은 그 요일(목요일)의 4번째까지를 일반 예약에서 숨기지만 응답에는 자리가 남은 것처럼 온다.
+        const reserved = word(s.socCndrtTrprDayYn) === "Y" && word(s.socCndrtTrprDay).includes(weekday) && i < 4;
         // 휴관 회차이거나 학교 예약이 들어온 회차는 자리가 남아도 일반 예약을 받지 않는다.
-        const ok = word(s.timeYn) === "Y" && word(s.addHolyday) !== "H" && num(s.schlBookCnt) === 0;
+        const ok = word(s.timeYn) === "Y" && word(s.addHolyday) !== "H" && num(s.schlBookCnt) === 0 && !reserved;
         const n = ok ? Math.max(num(s.psncpaCnt) - num(s.applicntCnt), 0) : 0;
         rows.push({ venue, date, term: num(s.cycl), start: word(s.bgngHr), end: word(s.endHr), remaining: n, status: state(n, ok) });
       }

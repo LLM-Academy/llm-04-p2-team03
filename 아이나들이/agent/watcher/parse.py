@@ -56,11 +56,17 @@ def city_slots(date, rows):
     return slots
 
 
+def _reserved(date, r, order):
+    """사회적 배려 대상자용 회차. 예약 화면은 그 요일(목요일)의 4번째까지를 일반 예약에서 숨기지만 응답에는 자리가 남은 것처럼 온다."""
+    day = ("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")[_date.fromisoformat(date).weekday()]
+    return r.get("socCndrtTrprDayYn") == "Y" and day in (r.get("socCndrtTrprDay") or "") and order <= 4
+
+
 def safety_slots(date, rows):
     slots = []
-    for r in rows:
+    for order, r in enumerate(rows, 1):
         # 휴관 회차이거나 학교 예약이 들어온 회차는 자리가 남아도 일반 예약을 받지 않는다.
-        closed = r.get("timeYn") != "Y" or r.get("addHolyday") == "H" or _int(r.get("schlBookCnt")) > 0
+        closed = r.get("timeYn") != "Y" or r.get("addHolyday") == "H" or _int(r.get("schlBookCnt")) > 0 or _reserved(date, r, order)
         left = 0 if closed else max(_int(r["psncpaCnt"]) - _int(r["applicntCnt"]), 0)
         slots.append(Slot(date, _int(r["cycl"]), r["bgngHr"], r["endHr"], left, _status(left, not closed)))
     return slots

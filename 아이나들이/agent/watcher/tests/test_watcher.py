@@ -194,3 +194,10 @@ def test_once_runs_ai_only_when_due(tmp_path, monkeypatch):
     for hours in (0, 1, 25):
         app.once(tmp_path / "slots.csv", tmp_path / "data.json", start + app.timedelta(hours=hours))
     assert len(seen) == 2
+
+
+def test_seats_for_social_care_are_not_open():
+    row = {"bgngHr": "10:00", "endHr": "11:00", "psncpaCnt": 20, "applicntCnt": 0, "schlBookCnt": 0, "timeYn": "Y", "socCndrtTrprDay": "THU"}
+    rows = [{**row, "cycl": n, "socCndrtTrprDayYn": "Y" if n < 4 else "N"} for n in range(1, 6)]
+    assert [s.remaining for s in parse.safety_slots("2027-01-07", rows)] == [0, 0, 0, 20, 20]  # 목요일
+    assert [s.remaining for s in parse.safety_slots("2027-01-08", rows)] == [20] * 5
