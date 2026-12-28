@@ -8,68 +8,43 @@
 <link rel="stylesheet" href="style.css">
 <script>try{var l=JSON.parse(localStorage.getItem("gwangju-kids-look"))||{},r=document.documentElement;if(l.theme==="dark"||l.theme==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches)r.dataset.look="dark";if(l.size==="big")r.dataset.size="big"}catch(e){}</script>
 </head>
-<body>
+<body data-tab="pick">
 <main>
   <header class="top"><strong>자리나들이</strong><button type="button" class="gear" id="gear" aria-label="설정"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
+  <p class="net" id="net" role="status" hidden></p>
 
   <div id="tab-pick">
     <h1 id="ask"></h1>
-    <section class="hero need" id="hero" aria-labelledby="talk-title">
-      <div class="hero-top"><p class="kicker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg>AI가 찾아 드려요</p><button type="button" id="talk-home" hidden>처음으로</button></div>
-      <h2 id="talk-title">어디 가고 싶으세요?</h2>
-      <p class="desc">말하면 자리를 확인하고, 마감이면 대신 갈 곳까지 찾아요.</p>
-      <form id="talk-form">
-        <textarea id="talk-text" rows="1" maxlength="200" aria-labelledby="talk-title" placeholder="토요일에 갈 곳 있어?"></textarea>
-        <span class="mic"><button id="talk-mic" type="button">마이크로 말하기</button><i></i></span>
-        <button id="talk-go" type="submit">찾기</button>
-      </form>
-      <p class="sub" id="talk-mic-note" role="status"></p>
-      <div class="picks" id="talk-quick" role="group" aria-label="한 번 누르면 바로 찾는 말"></div>
-      <div class="who" id="who">
-        <p id="ages-label" hidden></p>
-        <div class="days ages" id="ages" role="group" aria-labelledby="ages-label" hidden></div>
-        <button class="line family" id="family" type="button"></button>
+    <section class="asking need" id="hero" aria-labelledby="talk-title">
+      <p class="kicker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg>AI가 찾아 드려요</p>
+      <h2 class="big" id="talk-title">누구랑 언제 <br>가고 싶으세요?</h2>
+      <div id="talk-box">
+        <form id="talk-form">
+          <textarea id="talk-text" rows="3" maxlength="200" aria-labelledby="talk-title" placeholder="토요일에 초1이랑 갈 곳 있어?"></textarea>
+          <span class="mic"><button id="talk-mic" type="button">마이크로 말하기</button><i></i></span>
+          <button class="send" type="submit" aria-label="보내기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+        </form>
+        <p class="sub" id="talk-mic-note" role="status"></p>
       </div>
+      <p class="sub" id="privacy">적은 말은 구글 AI로 보내요. 이름과 연락처는 적지 마세요.</p>
+      <div class="picks" id="talk-quick" role="group" aria-label="한 번 누르면 바로 찾는 말"></div>
+      <button class="cond" id="family" type="button"></button>
     </section>
-    <p class="said" id="talk-said" hidden></p>
-    <details class="privacy need" id="privacy"><summary>적은 말은 구글 AI로 보내요 · 자세히</summary>
-      <p class="sub">이름이나 연락처는 적지 마세요. 저장해 둔 아이 정보는 보내지 않아요. 마이크를 쓰면 목소리가 브라우저 회사로 갈 수 있고, 저희는 녹음을 저장하지 않아요. 전체 안내는 설정에 있어요.</p></details>
-    <div class="need" id="talk-out" aria-live="polite"></div>
-    <div class="agent need" id="agent"></div>
-    <button class="line need" id="direct-toggle" type="button" aria-expanded="false" aria-controls="direct" hidden><span>지금 갈 수 있는 곳 · 직접 고르기</span><u></u></button>
-    <div id="direct">
-    <h2 class="sec need" id="direct-title">지금 갈 수 있는 곳</h2>
-    <div class="days need" id="days" role="group" aria-label="날짜 고르기"></div>
-    <section id="want" class="need" aria-labelledby="want-title" hidden></section>
-    <section id="pick" class="pick" aria-live="polite"></section>
-    <section id="shut" class="block need" aria-labelledby="shut-title" hidden>
-      <h2 id="shut-title"></h2>
-      <ul class="open" id="shut-list"></ul>
-      <button class="more" id="shut-more" type="button" data-go="alert"></button>
-    </section>
-    <section id="more" class="block need" aria-labelledby="more-title">
-      <h2 id="more-title"></h2>
-      <ul class="open" id="open"></ul>
-      <details id="rest" class="rest"><summary></summary><ul class="open"></ul></details>
-    </section>
+    <div class="home-mid">
+      <div class="need" id="kept" aria-live="polite"></div>
+      <section id="pick" class="pick" aria-live="polite"></section>
     </div>
+    <button class="go need" id="talk-go" type="submit" form="talk-form">찾아보기</button>
   </div>
 
   <div id="tab-find" hidden>
     <section class="pick lost"></section>
-    <section class="block need" aria-labelledby="other-title">
-      <div class="block-head">
-        <h2 id="other-title">다른 선택</h2>
-        <div class="arrows"><button type="button" id="prev" aria-label="이전 선택 보기">←</button><button type="button" id="next" aria-label="다음 선택 보기">→</button></div>
-      </div>
-      <p class="lead">빈자리는 알 수 없어요. 공연은 예매처에서, 키즈카페는 전화로 확인해 주세요.</p>
-      <ul class="slider" id="slider" tabindex="0" aria-label="다른 선택, 좌우로 넘기기"></ul>
-    </section>
-
-    <section class="block need" aria-labelledby="now-title">
-      <h2 id="now-title">다른 날 프로그램, 지금 신청 중</h2>
-      <ul class="early" id="now"></ul>
-    </section>
+    <div class="bar2 need">
+      <div class="days" id="days" role="group" aria-label="날짜 고르기"></div>
+      <div class="kinds" id="kinds" role="group" aria-label="종류 고르기"></div>
+    </div>
+    <p class="sub need" id="day-note" aria-live="polite"></p>
+    <ul class="rows need" id="list"></ul>
   </div>
 
   <div id="tab-alert" hidden>
@@ -118,14 +93,38 @@
   </div>
 
   <footer id="foot"></footer>
+
+  <section class="scr" id="scr-talk" aria-label="AI로 찾기" hidden>
+    <button type="button" class="bk" data-back aria-label="뒤로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+    <p class="said" id="talk-said"></p>
+    <div id="talk-out" aria-live="polite"></div>
+    <div id="talk-dock"></div>
+    <div class="foot" id="talk-foot"></div>
+  </section>
+  <section class="scr" id="scr-detail" aria-label="자세히 보기" hidden>
+    <button type="button" class="bk" data-back aria-label="뒤로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+    <div id="detail"></div>
+    <div class="foot" id="detail-foot"></div>
+  </section>
+  <section class="scr" id="scr-wait" aria-label="자리 나면 알림" hidden>
+    <button type="button" class="bk" data-back aria-label="뒤로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+    <div id="wait" aria-live="polite"></div>
+    <div class="foot" id="wait-foot"></div>
+  </section>
 </main>
 
-<div class="stick" id="stick" aria-hidden="true"></div>
 <nav id="tabs" aria-label="화면 고르기">
   <button type="button" data-tab="pick" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg>홈</button>
   <button type="button" data-tab="find"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>둘러보기</button>
   <button type="button" data-tab="alert"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>알림<b class="count" id="count" hidden></b></button>
 </nav>
+
+<dialog id="asked" aria-labelledby="asked-title">
+  <button type="button" class="grab" id="asked-grab" aria-label="닫기"></button>
+  <h2 id="asked-title"></h2>
+  <p>답은 이 기기에만 남겨요.</p>
+  <div class="picks big"><button type="button" data-did="done">했어요</button><button type="button" data-did="full">자리가 없었어요</button><button type="button" data-did="later">아직이에요</button></div>
+</dialog>
 
 <dialog id="sheet" aria-labelledby="sheet-title">
   <form method="dialog" id="form">
