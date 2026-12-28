@@ -27,7 +27,7 @@ h2{font-size:20px;font-weight:900}
 .hero-face{height:118px;margin-top:-66px;overflow:hidden;pointer-events:none}
 .hero-face svg{display:block;width:130px;height:130px;margin:0 0 0 auto}
 
-.pick{background:#fff;border-radius:var(--r);margin:-28px var(--gap) 0;padding:var(--gap);position:relative}
+.pick{background:#fff;border-radius:var(--r);margin:16px var(--gap) 0;padding:var(--gap);position:relative}
 .tag{display:inline-block;font-size:14px;font-weight:700;border-radius:14px;padding:3px 12px;background:var(--ink);color:#fff}
 .pick h2{font-size:24px;line-height:1.3;margin:12px 0 4px}
 .tag.now{background:var(--green);color:var(--ink)}
@@ -40,7 +40,7 @@ details{margin-top:12px;font-size:14px}
 summary{min-height:32px;font-weight:700}
 .pick details li{margin-left:18px;list-style:disc}
 
-.fresh{background:var(--yellow);border-radius:var(--r);margin:-28px var(--gap) 40px;padding:var(--gap) 0 8px;position:relative}
+.fresh{background:var(--yellow);border-radius:var(--r);margin:16px var(--gap) 0;padding:var(--gap) 0 8px;position:relative}
 .fresh h2{padding:0 var(--gap)}
 .open{padding:12px var(--gap);display:grid;gap:8px}
 .open a{display:flex;align-items:center;gap:12px;background:#fff;border-radius:16px;padding:12px;color:inherit;text-decoration:none}
@@ -66,6 +66,21 @@ summary{min-height:32px;font-weight:700}
 .fit .ok{background:#137A45}.fit .no{background:#C5221F}
 .fit .part,.fit .ask{background:var(--yellow);color:var(--ink)}
 .pick h3{font-size:16px;font-weight:700;margin-top:16px}
+.talk{background:#fff;border-radius:var(--r);margin:-28px var(--gap) 0;padding:var(--gap);position:relative}
+.talk form{display:flex;gap:8px;margin-top:12px}
+.talk textarea{flex:1;min-width:0;padding:10px 14px;border:2px solid var(--ink);border-radius:14px;background:#fff;font:inherit;color:inherit;resize:none}
+.talk form button{flex:none;padding:0 18px;border:0;border-radius:14px;background:var(--ink);color:#fff;font-weight:700}
+.talk form button:disabled{opacity:.4}
+.picks{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.picks button{min-height:44px;padding:0 14px;border:2px solid var(--ink);border-radius:22px;background:none;font-size:14px;font-weight:700}
+.talk h3{font-size:18px;font-weight:900;margin-top:16px}
+.steps{margin-top:16px;padding-left:20px;font-size:14px}
+.steps li:last-child{font-weight:700}
+.plans{display:grid;gap:8px;margin-top:8px}
+.plans a{display:flex;align-items:center;gap:12px;background:var(--paper);border-radius:16px;padding:12px;color:inherit;text-decoration:none}
+.plans .split{font-size:14px}.plans .split ul{display:grid;gap:8px;margin-top:8px}
+.why{display:block;color:var(--ink);font-weight:700}
+.alts ul+p{margin-top:12px}
 .lead{padding:4px var(--gap) 0;font-size:14px;color:var(--soft)}
 .block{padding:36px 0 0}
 .block>h2,.block-head{padding:0 var(--gap)}

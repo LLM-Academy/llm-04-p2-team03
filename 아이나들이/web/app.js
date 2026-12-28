@@ -181,11 +181,12 @@ function instead({ src, date: d }) {
 const NO_AGE = '<span class="fit"><b class="ask">나이 확인 필요</b></span>';
 function insteadRows(i) {
   const list = instead(i);
-  if (!list.length) return '<p class="alts">이날 우리 아이에게 맞는 다른 곳을 찾지 못했어요.</p>';
+  const same = samePlaceHtml(i.src, i.date);
+  if (!list.length) return `<div class="alts"><p>이날 우리 아이에게 맞는 다른 곳을 찾지 못했어요.</p>${same}</div>`;
   const seats = list[0].x.status || list[0].x.venue;
   const fit = ({ x }) => (x.ages ? "" : NO_AGE) + (seats ? x.ages ? verdict(x) : checks(x).filter((c) => c.state === "ask" && c.text !== "대상 나이").map((c) => chip("ask", c.text)).join("") : "") + (x.poster ? POSTER : "");
   return `<div class="alts"><p>${seats ? "같은 날 신청할 수 있는 곳이에요." : "이날 신청할 수 있는 체험이 없어 다른 선택을 보여 드려요. 남은 자리는 알 수 없어요."}</p>
-    <ul>${list.map((o) => row(o.big, o.unit, o.title, o.why.filter(Boolean).join(" · "), o.url, o.action, fit(o))).join("")}</ul></div>`;
+    <ul>${list.map((o) => row(o.big, o.unit, o.title, o.why.filter(Boolean).join(" · "), o.url, o.action, fit(o))).join("")}</ul>${same}</div>`;
 }
 let looking = "";  // 대안을 펼쳐 둔 마감 자리
 
@@ -345,6 +346,7 @@ function showPick(best) {
   $("pick").innerHTML = `<span class="tag">${some ? "함께는 어려워요" : "빈자리 없음"}</span>
     <h2>${some ? "이날은 아이 모두 함께 들어갈 체험이 없어요" : "이날은 조건에 맞는 체험 자리가 없어요"}</h2>
     <p class="sub">${some ? "나이마다 대상이 달라요. 아래에서 누가 갈 수 있는지 보세요. 나눠서 들어가면 보호자가 더 필요할 수 있어요." : "날짜나 시간을 바꾸거나 아래 다른 선택을 보세요."}</p>
+    ${plansHtml(day)}
     ${next ? `<button class="go" type="button" id="jump">${esc(short(next))} 빈자리 보기</button>` : ""}`;
   if (next) $("jump").onclick = () => { day = next; render(); $("ask").scrollIntoView({ block: "center" }); };
 }
