@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: "7,37 * * * *" # 정각은 붐벼서 비켜 간다. 늦거나 건너뛸 수 있다
   workflow_dispatch:
+  push: # 화면이 바뀌면 자료도 새로 받는다. 끝나면 kids-deploy.yml이 다시 배포한다
+    branches: [main]
+    paths:
+      - "아이나들이/web/**"
+      - ".github/workflows/kids-deploy.yml"
 
 permissions:
   contents: write
