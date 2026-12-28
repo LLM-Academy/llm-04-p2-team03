@@ -9,6 +9,11 @@ const MIC_FAIL = {
   network: "음성 인식에 연결하지 못했어요. 인터넷을 확인하거나 글자로 적어 주세요.",
 };
 let mic = null;
+// 아이폰은 크롬이나 카카오톡 같은 다른 앱 안에서 이 음성 인식을 쓸 수 없다. 대신 어디서나 되는 키보드의 받아쓰기로 이어 준다.
+const APPLE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const SAFARI = /Version\/[\d.]+.* Safari\//.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|KAKAOTALK|NAVER|Instagram|FBA[NV]|Line\//i.test(navigator.userAgent);
+const KEYBOARD = "키보드에 있는 마이크를 누르고 말해 주세요. 마이크가 안 보이면 아이폰 설정 > 일반 > 키보드에서 받아쓰기를 켜 주세요.";
+let useKeyboard = APPLE && (!Speech || !SAFARI);
 
 const micSays = (text) => { $("talk-mic-note").textContent = text; };
 function micOff(note = "") {
@@ -20,6 +25,7 @@ function micOff(note = "") {
   micSays(note);
 }
 function micOn() {
+  if (useKeyboard) { $("talk-text").focus(); return micSays(KEYBOARD); }  // 누른 순간에 불러야 키보드가 올라온다
   if (!Speech) return micSays(MIC_FAIL["service-not-allowed"]);
   const box = $("talk-text"), before = box.value.trim(), me = new Speech();
   let heard = "", fail = "";
@@ -31,7 +37,10 @@ function micOn() {
     heard = [...e.results].map((r) => r[0].transcript).join("").trim();
     box.value = `${before} ${heard}`.trim().slice(0, box.maxLength);
   };
-  me.onerror = (e) => { fail = MIC_FAIL[e.error] || "음성 입력이 멈췄어요. 다시 누르거나 글자로 적어 주세요."; };
+  me.onerror = (e) => {
+    if (APPLE && ["service-not-allowed", "language-not-supported"].includes(e.error)) { useKeyboard = true; fail = "여기서는 바로 듣지 못해요. 입력칸을 누르고 " + KEYBOARD; return; }
+    fail = MIC_FAIL[e.error] || "음성 입력이 멈췄어요. 다시 누르거나 글자로 적어 주세요.";
+  };
   me.onend = () => { if (mic === me) micOff(fail || (heard ? "맞게 적혔는지 보고 찾기를 눌러 주세요." : MIC_FAIL["no-speech"])); };
   mic = me;
   $("talk-mic").textContent = "그만 듣기";
