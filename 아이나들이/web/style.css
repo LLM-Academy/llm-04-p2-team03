@@ -67,10 +67,13 @@ summary{min-height:32px;font-weight:700}
 .fit .part,.fit .ask{background:var(--yellow);color:var(--ink)}
 .pick h3{font-size:16px;font-weight:700;margin-top:16px}
 .talk{background:#fff;border-radius:var(--r);margin:-28px var(--gap) 0;padding:var(--gap);position:relative}
-.talk form{display:flex;gap:8px;margin-top:12px}
+.talk form{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .talk textarea{flex:1;min-width:0;padding:10px 14px;border:2px solid var(--ink);border-radius:14px;background:#fff;font:inherit;color:inherit;resize:none}
 .talk form button{flex:none;padding:0 18px;border:0;border-radius:14px;background:var(--ink);color:#fff;font-weight:700}
 .talk form button:disabled{opacity:.4}
+.talk form #talk-mic{flex:1 0 100%;min-height:44px;border:2px solid var(--ink);background:#fff;color:var(--ink)}
+.talk form #talk-mic.on{background:var(--yellow)}
+#talk-mic-note:not(:empty){margin-top:8px;color:var(--ink);font-weight:700}
 .picks{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .picks button{min-height:44px;padding:0 14px;border:2px solid var(--ink);border-radius:22px;background:none;font-size:14px;font-weight:700}
 .talk h3{font-size:18px;font-weight:900;margin-top:16px}
