@@ -8,11 +8,7 @@ on:
     paths:
       - "아이나들이/web/**"
       - ".github/workflows/kids-deploy.yml"
-  workflow_run:
-    workflows: ["아이 나들이 빈자리 확인"]
-    types: [completed]
-    branches: [main]
-  workflow_dispatch:
+  workflow_dispatch: # kids-watch.yml이 끝날 때마다 부른다
 
 permissions:
   contents: read
@@ -23,7 +19,7 @@ concurrency:
 jobs:
   deploy:
     # 토큰은 main 코드에만 쓴다
-    if: ${{ github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'cancelled') }}
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
