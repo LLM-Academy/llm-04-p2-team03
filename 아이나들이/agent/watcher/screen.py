@@ -10,6 +10,7 @@ DAYS = 35
 SAFETY = "/reserve/safetyCalendar.do?ctgryCd={}&typeCd=GNRL&pageId=reserve45"
 CITY = "/reserve/bookingList.do?pageId=reserve44&searchCate1=B"
 STALE = timedelta(hours=3)  # 이보다 오래 새로 읽지 못한 곳은 "지금 가능"이라고 하지 않는다
+KEEP = timedelta(days=7)  # 못 읽는 도서관과 과학관도 이만큼은 목록에 남긴다. 상태는 unsure가 바꾼다
 clock = lambda s: datetime.strptime(s, "%Y-%m-%d %H:%M")
 
 
@@ -21,15 +22,26 @@ def load(path):
 
 
 def latest(path, group):
-    """CSV에서 묶음(도서관이나 과학관)마다 마지막으로 조회한 줄만 고른다. 오래 못 읽은 묶음은 뺀다."""
+    """CSV에서 묶음(도서관이나 과학관)마다 마지막으로 조회한 줄만 고른다. KEEP보다 오래 못 읽은 묶음은 뺀다."""
     rows = load(path)
     last = {}
     for r in rows:
         last[group(r)] = max(last.get(group(r), ""), r["조회시각"])
     if not last:
         return []
-    limit = clock(max(last.values())) - STALE
-    return [r for r in rows if r["조회시각"] == last[group(r)] and clock(r["조회시각"]) >= limit]
+    newest = clock(max(last.values()))
+    return [unsure(r, newest) for r in rows if r["조회시각"] == last[group(r)] and clock(r["조회시각"]) >= newest - KEEP]
+
+
+def unsure(r, newest):
+    """STALE보다 오래된 줄은 자리를 모른다고 하고 마지막 확인 시각을 적는다. 아직 접수 전인 것이 분명하면 그대로 둔다."""
+    if clock(r["조회시각"]) >= newest - STALE:
+        return r
+    begin = re.match(r"\d{4}\.\d\d\.\d\d", r["접수기간"])
+    if r["상태"] == "접수예정" and begin and begin[0] > newest.strftime("%Y.%m.%d"):
+        return r
+    m, d, at = int(r["조회시각"][5:7]), int(r["조회시각"][8:10]), r["조회시각"][11:]
+    return {**r, "상태": f"신청 가능한지 누리집에서 확인 ({m}/{d} {at}에 마지막으로 읽음)", "남은자리": "", "남은대기": ""}
 
 
 def last_opened(rows):
