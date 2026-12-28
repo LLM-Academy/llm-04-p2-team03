@@ -65,3 +65,21 @@ jobs:
           git add -A
           git commit -q -m "빈자리 기록 $(date '+%Y-%m-%d %H:%M')"
           git push -q --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" kids-data
+
+  # 깃허브가 스스로 시작한 확인은 끝나도 다른 작업을 깨우지 못해서(workflow_run) 여기서 직접 부른다. 확인이 실패해도 이어 간다.
+  after:
+    needs: watch
+    if: ${{ always() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          call() { for i in 1 2 3; do gh workflow run "$1" --ref main -R "$GITHUB_REPOSITORY" && return; sleep 20; done; return 1; }
+          code=0
+          call kids-next.yml || code=1   # 30분 뒤 다음 확인
+          call kids-deploy.yml || code=1 # 새 자료로 다시 배포
+          exit "$code"
