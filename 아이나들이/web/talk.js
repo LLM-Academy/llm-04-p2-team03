@@ -92,19 +92,37 @@ async function recheck(ids) {
   return [...new Set(ids)].map((id) => talk.seen.get(id)).filter(Boolean).map(still).filter(Boolean);
 }
 
-// 화면에 그리기. 단계는 새 줄만 덧붙여 앞줄이 다시 움직이지 않게 하고, 결과는 위에서부터 차례로 나타낸다.
+// 화면에 그리기. 찾는 중, 되묻기, 결과가 한 화면에서 통째로 바뀐다. 가장 중요한 버튼은 화면 아래쪽(talk-foot)에 둔다.
 const SPARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg>';
-const aiHead = (text) => `<h3 class="ai-head">${SPARK}${text}</h3>`;
-const paint = (html) => { $("talk-out").innerHTML = html; };
+const HINT = $("talk-text").placeholder;
+const paint = (html, foot = "") => { $("talk-out").innerHTML = html; $("talk-foot").innerHTML = foot; };
+// 입력칸, 마이크, 보내기는 한 벌뿐이다. 홈에 있다가 말을 보내면 찾는 화면 아래로 옮겨 가 "다시 말하기"가 되고, 그 화면을 떠나면 홈으로 돌아온다.
+const boxHome = () => { if ($("talk-box").parentElement !== $("hero")) { $("talk-title").after($("talk-box")); $("talk-text").placeholder = HINT; } };
+const boxDock = (hint = "다시 말하기") => { if ($("talk-box").parentElement !== $("talk-dock")) $("talk-dock").append($("talk-box")); $("talk-text").placeholder = hint; };
+// 찾는 동안에는 듣기와 적기는 되고 보내기만 기다린다.
+const busy = (on) => { $("scr-talk").classList.toggle("busy", on); const b = $("talk-form").querySelector(".send"); if (on) b.setAttribute("aria-busy", "true"); else b.removeAttribute("aria-busy"); b.setAttribute("aria-label", on ? "찾는 중" : "보내기"); };
+// 묻는 말인지 말끝과 의문사로 본다. 음성으로 들어온 글에는 물음표가 없어서다. 애매하면 붙이지 않는다.
+const ASK_END = /(있어요?|있나요?|있니|있냐|없어요?|없나요?|돼요?|되나요?|되니|되냐|인가요?|이야|나요|[가-힣]까요?|(있|없|되|하|가|오|맞|좋|거|이|많|열|받)(니|냐)|어때요?)$/;
+const ASK_WORD = /(몇|언제|어디|얼마|누구|무슨|어떤|왜|어떻게|어느|뭐|무엇)(?!든|나 )/, NOT_ASK = /(줘요?|주세요|줄래요?|싶어요?|싶다|부탁해요?|해요|할게요?|갈게요?|가자|괜찮아요?|좋아요?|[가-힣]면 돼요?|명|곳|세|살|학년|초\d)$/;
+function asksIt(text) {
+  const t = text.trim();
+  if (!t || /[?？]$/.test(t)) return !!t;
+  if (/[.!。]$/.test(t) || NOT_ASK.test(t)) return false;
+  return ASK_END.test(t) || ASK_WORD.test(t);
+}
+const asked = (text) => (asksIt(text) && !/[?？]$/.test(text.trim()) ? `${text.trim()}?` : text);
 let slowT = 0;
 const past = (s) => s.replace(/이해하는 중$/, "이해했어요").replace(/찾는 중$/, "찾았어요").replace(/ 중$/, "");
+// 단계는 새 줄만 덧붙여 앞줄이 다시 움직이지 않게 한다.
 const step = (text) => {
   talk.steps.push(text);
   let list = $("talk-out").querySelector(".steps");
   if (!list) {
-    // 되물은 뒤 다시 찾을 때는 앞 단계를 끝난 줄로 둔다. 기다리는 동안 결과가 올 자리를 표 모양으로 잡아 둔다.
-    paint(`${aiHead("AI가 찾고 있어요")}<ol class="steps">${talk.steps.slice(0, -1).map((s) => `<li class="done old"><i></i><span>${esc(past(s))}</span></li>`).join("")}</ol>
-      <div class="tk skel" aria-hidden="true"><p class="stub"></p><div class="tb"><i></i><i></i><i></i></div></div>
+    // 되물은 뒤 다시 찾을 때는 앞 단계를 끝난 줄로 둔다. 기다리는 동안 결과가 올 자리를 카드 모양으로 잡아 둔다.
+    boxDock();
+    busy(true);
+    paint(`<h2 class="big">AI가<br>찾고 있어요</h2><ol class="steps">${talk.steps.slice(0, -1).map((s) => `<li class="done old"><i></i><span>${esc(past(s))}</span></li>`).join("")}</ol>
+      <div class="skel" aria-hidden="true"><i></i><i></i><i></i></div>
       <p class="sub" id="talk-slow" hidden>조금 더 걸리고 있어요.</p>
       <p class="sub">나이, 인원, 이용 규정은 AI가 아니라 코드가 검사해요. 틀린 추천을 막기 위해서예요.</p>`);
     list = $("talk-out").querySelector(".steps");
@@ -115,16 +133,13 @@ const step = (text) => {
   if (list.lastElementChild) { list.lastElementChild.className = "done"; const s = list.lastElementChild.querySelector("span"); s.textContent = past(s.textContent); }
   list.insertAdjacentHTML("beforeend", `<li class="now new"><i></i><span>${esc(text)}</span></li>`);
 };
-const drawTalk = (html) => {
-  const out = $("talk-out");
+const drawTalk = (html, foot = "") => {
   clearTimeout(slowT);
-  // 뼈대가 있던 높이를 잠깐 지켜 아래가 튀지 않게 한다.
-  out.style.minHeight = html ? `${out.offsetHeight}px` : "";
-  setTimeout(() => { out.style.minHeight = ""; }, 400);
-  paint(html);
-  [...out.querySelectorAll(":scope > :not(.plans), :scope > .plans > li")].slice(0, 5).forEach((el, i) => { el.classList.add("in"); el.style.setProperty("--i", i); });
-  countUp(out);
-  if (html) ($("talk-said").hidden ? out : $("talk-said")).scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "start" });
+  boxDock();
+  busy(false);
+  paint(html, foot);
+  [...$("talk-out").children].slice(0, 6).forEach((el, i) => { el.classList.add("in"); el.style.setProperty("--i", i); });
+  scrollTo(0, 0);
 };
 // AI가 쓴 이유에 숫자나 자리 이야기가 있으면 코드가 확인한 값이 아니므로 빼고 보여 준다.
 const safeWhy = (why) => (why && why.length <= 80 && !/\d|자리|마감|무료|예약/.test(why) ? why : "");
@@ -132,41 +147,69 @@ function understood() {
   const c = talk.cond;
   if (!c) return "";
   const time = { any: "언제든", am: "오전", pm: "오후" }[c.family.time];
-  return `<p class="sub">이렇게 이해했어요: ${esc([c.dates.map(short).join(", "), names(c.family.kids), `어른 ${c.family.people - c.family.kids.length}명${c.guessed ? "(말하지 않아 한 명으로 봤어요)" : ""}`, time].join(" · "))}. 다르면 다시 적어 주세요.</p>`;
+  return `<p class="cond2"><span>${esc([c.dates.map(short).join(", "), names(c.family.kids), `어른 ${c.family.people - c.family.kids.length}명${c.guessed ? "(말하지 않아 한 명으로 봤어요)" : ""}`, time].join(" · "))}</span><button type="button" data-edit>바꾸기</button></p>`;
 }
 const seenAt = (list) => { const t = list.flatMap((c) => (c.split ? c.split.parts.map((p) => p.slot) : [c.slot || c.program])).map((x) => x.checked).sort()[0]; return t ? `<p class="sub">${esc(`${short(t.slice(0, 10))} ${t.slice(11)}`)} 이후에 확인한 자리예요. 그사이 찰 수 있고 예약이 보장되지는 않아요.</p>` : ""; };
-// 가장 먼저 확인할 것 하나를 배지로
-const care = (x) => { const list = checks(x).filter((c) => c.state !== "ok"); return list.length ? `<b class="tag wait">${esc(`${FIT[list[0].state]} · ${list[0].text}${list.length > 1 ? ` 외 ${list.length - 1}개` : ""}`)}</b>` : ""; };
-// 첫 추천은 표로 크게, 나머지는 한 줄로 보여 준다.
-const found = (c, why = "", first = false) => withFamily(c.family, () => {
-  const reason = safeWhy(why) ? esc(why) : "";
-  if (c.split) return `<li class="split"><p><b>${esc(short(c.date))}</b> 나눠서 가기. ${esc(splitNote(c.split))}</p>${reason && `<span class="why ai">${reason}</span>`}<ul>${splitRows(c.split)}</ul></li>`;
+// 결과 카드. 작은 꼬리표, 큰 날짜, 장소 세 줄에 남은 자리를 오른쪽에 크게 둔다. 누르면 자세히 보는 화면이 열린다.
+const found = (c, why = "", i = 0) => withFamily(c.family, () => {
+  const p = parts(c.date), on = `${p.m}월 ${p.d}일 ${p.w}`, tag = safeWhy(why) || c.change || (c.split ? "아이별로 나눠 가기" : i ? "다른 곳" : "AI 추천");
+  if (c.split) return `<li><button type="button" class="rc" data-pick="${i}"><span class="t"><small class="tg">${esc(tag)}</small><strong>${esc(on)}</strong><span class="s"><span>${esc(c.split.parts.map(({ slot }) => `${course(slot.name)[0]} ${slot.start}`).join(" + "))}</span></span></span>${CHEV}</button></li>`;
   const x = c.program || c.slot, [title, site] = c.program ? [x.title, x.library] : course(x.name);
-  if (first) return `<li class="ans"><div class="tk"><p class="stub">${seats(x.remaining)}</p><div class="tb"><span class="tag now">지금 신청 가능</span><h3>${esc(title)}</h3><p class="meta">${esc([site, x.fee].filter(Boolean).join(" · "))}</p><p class="meta">${esc(c.program ? short(c.date) : `${short(c.date)} ${x.start}~${x.end}`)}</p></div></div>
-    ${reason || care(x) ? `<p class="why ${reason ? "ai" : "bare"}">${reason} ${care(x)}</p>` : ""}
-    <div class="acts"><a class="go" href="${link(x.url)}" target="_blank" rel="noopener">${c.slot ? `${esc(x.start)} ` : ""}신청하러 가기</a>${c.slot ? '<button type="button" class="share" data-share>공유</button>' : ""}</div>
-    <p class="sub note">${c.slot ? "공식 누리집에서 날짜와 시간을 다시 골라 주세요." : "신청은 공식 누리집에서 해 주세요."} <span role="status"></span></p></li>`;
-  return row(x.remaining, "자리", c.program ? x.title : x.name, c.program ? `${short(c.date)} · ${x.library}` : `${short(c.date)} ${x.start}~${x.end} · ${x.fee}`, x.url, "신청", (reason && `<span class="why ai">${reason}</span>`) + verdict(x));
+  return `<li><button type="button" class="rc" data-pick="${i}"><span class="t"><small class="tg">${esc(tag)}</small><strong>${esc(c.slot ? `${on} ${x.start}` : on)}</strong><span class="s"><span>${esc([title, shortSite(site)].filter(Boolean).join(" · "))}</span>${flag(x)}</span></span><span class="n"><b>${x.remaining}</b><small>자리</small></span></button></li>`;
 });
-// 가고 싶다고 한 곳이 막혔으면 그곳을 먼저 보여 준다. 같은 날 그 시설의 마감 자리가 목록에 있으면 바로 알림을 켤 수 있다.
-function wantedCard() {
-  const w = talk.wanted;
-  if (!w?.why) return "";
-  const i = fullItems().find((x) => x.src?.venue && w.venues.includes(x.src.venue) && w.dates.includes(x.date));
-  return `<div class="want" id="talk-want"><div class="head"><div><b class="tag">${esc(w.why)}</b><h3>${esc(PLACES[w.place][0])}</h3><p class="meta">${esc(`${w.dates.map(short).join(", ")} · 가고 싶던 곳`)}</p></div>${i ? bell(i) : ""}</div></div>`;
-}
-// 가고 싶다고 한 곳이 막혀 다른 곳을 보여 줄 때, 그곳의 다른 날도 함께 보여 고르게 한다.
+// 가고 싶다고 한 곳이 막혔고 같은 날 그 시설의 마감 자리가 목록에 있으면 그 자리를 맡겨 둘 수 있다.
+const wantedItem = () => { const w = talk.wanted; return w?.why ? fullItems().find((x) => x.src?.venue && w.venues.includes(x.src.venue) && w.dates.includes(x.date)) : null; };
+const keepIt = () => { const i = wantedItem(); return i ? `<button type="button" class="go ghost" data-i="${ref({ wait: i.key })}">자리 나면 알림 받기</button>` : ""; };
+// 가고 싶다고 한 곳이 막혀 다른 곳을 보여 줄 때, 그곳의 다른 날도 접어서 함께 둔다.
 function wantedToo() {
   const w = talk.wanted;
   if (!w?.why) return "";
   return withFamily(w.family, () => {
     const list = relaxPlans(w.dates[0], w.venues).slice(0, 2);
-    return `<p class="sub">${esc(`${w.dates.map(short).join(", ")} ${PLACES[w.place][0]}: ${w.why}`)}${list.length ? ". 꼭 이곳이면 다른 날에 자리가 있어요." : ""}</p>${list.length ? `<ul class="plans">${list.map(relaxRow).join("")}</ul>` : ""}`;
+    return list.length ? `<details><summary>꼭 ${esc(PLACES[w.place][0].split(" ")[0])}이면 다른 날에 자리가 있어요</summary><ul class="rows">${list.map((o) => line({ slot: o.slot, date: o.date, family: w.family }, { big: `${o.slot.remaining}`, unit: "자리", name: o.say, info: [`${short(o.date)} ${o.slot.start}`], tags: flag(o.slot) })).join("")}</ul></details>` : "";
   });
 }
+// 결과 화면. 새로 찾았을 때와 기억해 둔 답을 다시 보여 줄 때 함께 쓴다.
+function showResult(note = "") {
+  const list = talk.list, live = list.filter((c) => !c.gone), w = talk.wanted?.why ? talk.wanted : null;
+  const title = !live.length ? "찾아 둔 자리가<br>모두 마감됐어요" : w ? w.why === "마감" ? `${esc(PLACES[w.place][0].split(" ")[0])}은 마감이에요.<br>대신 갈 수 있어요` : "가고 싶던 곳은 어려워요.<br>대신 갈 수 있어요" : live.some((c) => c.split) ? "나눠 가면<br>갈 수 있어요" : `${live.length}곳을 찾았어요`;
+  const card = (c, i) => (c.gone ? `<li><div class="rc gone"><span class="t"><small class="tg">마감됨</small><strong>${esc(c.gone.when)}</strong><span class="s"><span>${esc(c.gone.name)}</span></span></span></div></li>` : found(c, c.why, i));
+  drawTalk(`<h2 class="big">${title}</h2>${understood()}${note ? `<p class="sub">${esc(note)}</p>` : ""}${w && w.why !== "마감" ? `<p class="sub">${esc(`${PLACES[w.place][0]}: ${w.why}`)}</p>` : ""}<ul class="cards">${list.map(card).join("")}</ul>${wantedToo()}${seenAt(live)}`,
+    keepIt() || '<button type="button" class="txt" data-none>원하는 곳이 없어요</button>');
+}
+// 마지막 AI 답을 이 탭에만 기억한다. 그린 화면이 아니라 자리 번호를 두고, 다시 볼 때 지금 자료로 새로 그려 남은 자리가 최신이게 한다.
+const LAST = "gwangju-kids-last", LAST_FOR = 30 * 60 * 1000;
+const pack = (c) => { const p = parts(c.date), x = c.program || c.slot;
+  return { date: c.date, family: c.family, why: c.why || "", change: c.change || "", ...(c.program ? { program: x.id } : c.split ? { split: true } : { slot: slotKey(x) }),
+    label: { when: `${p.m}월 ${p.d}일 ${p.w}${c.slot ? ` ${x.start}` : ""}`, name: c.split ? "아이별로 나눠 가기" : c.program ? x.title : course(x.name)[0] } }; };
+function remember(open = true) {
+  try { sessionStorage.setItem(LAST, JSON.stringify({ at: Date.now(), open, text: talk.text, cond: talk.cond, wanted: talk.wanted, list: talk.list.filter((c) => !c.gone).map(pack) })); } catch { /* 기억 없이 계속 */ }
+}
+function lastSaved() {
+  try { const l = JSON.parse(sessionStorage.getItem(LAST)); return l && Date.now() - l.at < LAST_FOR && l.list?.length ? l : null; } catch { return null; }
+}
+const unpack = (o) => {
+  const c = { date: o.date, family: o.family, why: o.why, ...(o.change && { change: o.change }) };
+  if (o.program) { const p = data.programs.find((x) => x.id === o.program && x.status === "접수중" && x.remaining); return p && { ...c, program: p }; }
+  if (o.split) { const split = withFamily(o.family, () => splitPlan(o.date)); return split && { ...c, split }; }
+  const slot = seatsOn(o.date, [o.slot.split("|")[0]], { ...o.family, time: "any" }).find((x) => slotKey(x) === o.slot);
+  return slot && { ...c, slot };
+};
+function showLast() {
+  const l = lastSaved();
+  if (!l || !data || $("talk-go").disabled) return;
+  talk = { text: l.text, cond: l.cond, wanted: l.wanted, steps: [], seen: new Map(), old: true, list: l.list.map((o) => unpack(o) || { gone: o.label, date: o.date }) };
+  $("talk-said").textContent = l.text;
+  if (stack.at(-1)?.name !== "talk") open({ name: "talk" });
+  const m = Math.floor((Date.now() - l.at) / 60000);
+  showResult(`${m < 1 ? "방금" : `${m}분 전에`} 찾은 결과예요. 남은 자리는 지금 자료로 다시 맞췄어요.`);
+  try { sessionStorage.setItem(LAST, JSON.stringify({ ...l, open: true })); } catch { /* 기억 없이 계속 */ }
+}
+
 function showNone() {
-  const v = data.venues[venuesOf(talk.wanted?.place)[0]];
-  drawTalk(`${aiHead("조건에 맞는 곳을 찾지 못했어요")}${understood()}${wantedCard()}${talk.cond ? "" : '<p class="sub">가고 싶은 날과 아이 나이를 함께 적어 주세요.</p>'}${v ? `<a class="go ghost" href="${link(v.url)}" target="_blank" rel="noopener">공식 예약 페이지 보기</a>` : ""}<button type="button" class="go ghost" data-direct>지금 갈 수 있는 곳에서 직접 고르기</button>`);
+  const v = data.venues[venuesOf(talk.wanted?.place)[0]], w = talk.wanted?.why ? talk.wanted : null;
+  drawTalk(`${ART.find}<h2 class="big">조건에 맞는 곳을<br>찾지 못했어요</h2>${understood()}${w ? `<p class="sub">${esc(`${w.dates.map(short).join(", ")} ${PLACES[w.place][0]}: ${w.why}`)}</p>` : ""}${talk.cond ? "" : '<p class="sub">가고 싶은 날과 아이 나이를 함께 적어 주세요.</p>'}${wantedToo()}`,
+    `${keepIt()}${v ? `<a class="txt" href="${link(v.url)}" target="_blank" rel="noopener">공식 예약 페이지 보기</a>` : ""}<button type="button" class="go" data-browse>직접 둘러보기</button>`);
 }
 
 // 끝내는 도구. 화면에 냈으면 null, 다시 해야 하면 AI에 돌려줄 말.
@@ -175,7 +218,8 @@ async function finish(name, a) {
     if (talk.asked) return { error: "이미 한 번 물었음. 아는 것만으로 찾거나 answer로 끝낼 것" };
     talk.asked = true;
     talk.waiting = true;
-    drawTalk(`${aiHead("AI가 하나만 여쭤볼게요")}<p class="ask-q">${esc(a.question)}</p><div class="picks">${(a.choices || []).slice(0, 5).map((c) => `<button type="button" data-say="${esc(c)}">${esc(c)}</button>`).join("")}</div><p class="sub">누르거나 위 입력칸에 직접 적어 주세요.</p>`);
+    drawTalk(`<p class="kicker">${SPARK}AI가 하나만 여쭤볼게요</p><h2 class="big">${esc(a.question)}</h2>`, `<div class="picks big">${(a.choices || []).slice(0, 5).map((c) => `<button type="button" data-say="${esc(c)}">${esc(c)}</button>`).join("")}</div>`);
+    boxDock("직접 적기");
     $("talk-text").value = "";
     return null;
   }
@@ -189,17 +233,19 @@ async function finish(name, a) {
   else if (name === "suggest_change") {
     const [c] = list;
     talk.offer = c;
-    drawTalk(`${aiHead(`${esc(c.change)} 자리가 있어요`)}${understood()}<p class="ask-q">${esc(`${short(c.date)} ${c.slot.start} ${c.slot.name}`)}</p><div class="picks"><button type="button" data-offer="yes">좋아요</button><button type="button" data-offer="no">다른 건 싫어요</button></div>`);
+    talk.list = [c];
+    drawTalk(`<h2 class="big">${esc(c.change)}<br>자리가 있어요</h2>${understood()}<ul class="cards">${found(c)}</ul>`, '<div class="picks big"><button type="button" data-offer="yes">좋아요</button><button type="button" data-offer="no">다른 건 싫어요</button></div>');
   } else {
     const whyOf = (c) => [...why].find(([k]) => k.date === c.date && (k.slot?.venue === c.slot?.venue) && k.program?.id === c.program?.id)?.[1];
-    talk.first = list[0];
-    drawTalk(`${understood()}${wantedCard()}${aiHead(talk.wanted?.why ? "AI가 대신 찾은 곳" : `AI가 찾은 곳 ${list.length}곳`)}<ul class="plans">${list.map((c, i) => found(c, whyOf(c), !i)).join("")}</ul>${wantedToo()}${seenAt(list)}`);
+    talk.list = list.map((c) => ({ ...c, why: safeWhy(whyOf(c)) }));
+    showResult();
+    remember();
   }
   return null;
 }
 
 async function callAI() {
-  const res = await fetch(ASK, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ contents: talk.contents }), signal: AbortSignal.timeout(60000) });
+  const res = await fetch(ASK, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ contents: talk.contents }), signal: until(60000) });
   if (!res.ok) throw new Error(res.status);
   return (await res.json()).content;
 }
@@ -226,7 +272,7 @@ async function run() {
     }
     showNone();
   } catch {
-    if (talk === mine) drawTalk(`${aiHead("지금은 AI 찾기를 쓸 수 없어요")}<p class="sub">아래 '지금 갈 수 있는 곳'에서 바로 고를 수 있어요.</p><button type="button" class="go ghost" data-direct>지금 갈 수 있는 곳 보기</button>`);
+    if (talk === mine) drawTalk(ART.find + '<h2 class="big">지금은 AI 찾기를<br>쓸 수 없어요</h2><p class="sub">둘러보기에서 날짜와 종류를 골라 바로 찾을 수 있어요.</p>', '<button type="button" class="go" data-browse>직접 둘러보기</button>');
   } finally {
     if (talk === mine) $("talk-go").disabled = false;
   }
@@ -246,59 +292,48 @@ function askFor(raw) {
   step("말을 이해하는 중");
   run();
 }
-// 보낸 말은 말풍선으로 올리고 카드를 접는다. 입력칸은 다시 말하기로 남긴다.
-const grow = () => { const b = $("talk-text"); b.style.height = "auto"; b.style.height = `${Math.min(b.scrollHeight, 92)}px`; };
+// 말을 보내면 찾는 화면으로 넘어간다. 보낸 말은 그 화면 위에 한 줄로 남긴다.
 function sayIt(raw) {
-  const text = clean(raw), said = $("talk-said");
-  if (!text || !data || $("talk-go").disabled) return;
-  said.hidden = true;
-  said.textContent = text;
-  void said.offsetWidth;
-  said.hidden = false;
+  const text = asked(clean(raw)), tell = (t) => setTimeout(() => { $("talk-mic-note").textContent = t; });  // 마이크 안내가 지워진 다음에 적는다
+  if (!data) return;
+  // 인터넷이 끊긴 동안에는 AI를 부르지 않고 끊김 줄을 흔들어 알린다.
+  if (down) return nudge();
+  // 찾는 동안에 보낸 말은 지우지 않고 그대로 둔다.
+  if ($("talk-go").disabled) return tell("찾는 중이에요. 끝나면 보내기를 눌러 주세요.");
+  // 빈칸으로 누르면 무엇을 적을지 알려 준다.
+  if (!text) { $("talk-text").focus(); return tell("가고 싶은 날과 아이 나이를 적어 주세요."); }
+  $("talk-said").textContent = text;
   sawNote();
-  $("hero").classList.add("mini");
-  $("talk-home").hidden = false;
   $("talk-text").value = "";
-  $("talk-text").placeholder = "다시 말하기";
-  grow();
-  setTalking(true);
-  askFor(raw);
+  if (stack.at(-1)?.name !== "talk") open({ name: "talk" });
+  askFor(text);
 }
-$("talk-form").onsubmit = (e) => { e.preventDefault(); sayIt($("talk-text").value); };
-$("talk-text").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("talk-form").requestSubmit(); } };
-$("talk-text").addEventListener("input", grow);
-// 예문 칩은 완성된 문장이라 누르면 바로 찾는다.
-$("talk-quick").onclick = (e) => { const text = e.target.closest("[data-ask]")?.dataset.ask; if (text) sayIt(text); };
-// 처음으로. 찾던 것을 그만두고 원래 홈으로 돌아간다.
-$("talk-home").onclick = () => {
+// 찾는 화면을 떠나면 찾던 것을 그만둔다.
+function endTalk() {
   talk = null;
   clearTimeout(slowT);
+  try { const l = JSON.parse(sessionStorage.getItem(LAST)); if (l) sessionStorage.setItem(LAST, JSON.stringify({ ...l, open: false })); } catch { /* 기억 없이 계속 */ }
+  boxHome();
+  busy(false);
   paint("");
-  $("talk-out").style.minHeight = "";
-  $("talk-said").hidden = true;
-  $("hero").classList.remove("mini");
-  $("talk-home").hidden = true;
+  if (data) showQuick();
+  $("talk-text").value = "";
   $("talk-go").disabled = false;
-  $("talk-text").placeholder = "토요일에 갈 곳 있어?";
-  setTalking(false);
-  scrollTo(0, 0);
-  $("talk-text").focus({ preventScroll: true });
-};
-$("talk-out").onclick = (e) => {
+}
+$("talk-form").onsubmit = (e) => { e.preventDefault(); sayIt($("talk-text").value); };
+$("talk-text").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); const f = $("talk-form"); if (f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event("submit", { cancelable: true })); } };
+// 예문 칩은 완성된 문장이라 누르면 바로 찾는다.
+$("talk-quick").onclick = (e) => { const text = e.target.closest("[data-ask]")?.dataset.ask; if (text) sayIt(text); else if (e.target.closest("[data-last]")) showLast(); };
+$("scr-talk").addEventListener("click", (e) => {
   const b = e.target.closest("button");
-  if (!b) return;
-  const { say: text, offer } = b.dataset;
+  if (!b || !talk) return;
+  const { say: text, offer, pick } = b.dataset;
   if (text) sayIt(text);
-  if (offer === "yes") { const c = still(talk.offer); if (c) { talk.first = c; drawTalk(`${aiHead(`${esc(c.change)} 갈 수 있어요`)}<ul class="plans">${found(c, "", true)}</ul>${seenAt([c])}`); } else showNone(); }
+  if (pick !== undefined && !talk.list[pick].gone) openFrom(b, { name: "detail", ...talk.list[pick] });
+  if (offer === "yes") { const c = still(talk.offer); if (c) open({ name: "detail", ...c }); else showNone(); }
   if (offer === "no") showNone();
-  if (b.dataset.share !== undefined && talk?.first?.slot) share(talk.first.slot, b);
-  if (b.dataset.direct !== undefined) openDirect();
-  if (b.dataset.watch) {
-    watchClick(e);
-    // 알림 버튼을 켠 모습으로 다시 그리고 초점을 돌려준다.
-    $("talk-want").outerHTML = wantedCard();
-    const again = $("talk-want").querySelector("[data-watch]");
-    again?.focus({ preventScroll: true });
-    if (again?.getAttribute("aria-pressed") === "true") again.classList.add("rang");
-  }
-};
+  // 조건이 다르면 홈으로 돌아가 하던 말을 고쳐 쓴다.
+  if (b.dataset.edit !== undefined) { const said = talk.text; after = () => { $("talk-text").value = said; $("talk-text").focus(); }; back(); }
+  if (b.dataset.none !== undefined) leave(() => goTab("alert"));
+  if (b.dataset.browse !== undefined) leave(() => goTab("find"));
+});
