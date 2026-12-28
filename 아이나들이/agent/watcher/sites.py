@@ -15,7 +15,7 @@ FORBIDDEN = re.compile(r"/reserve/(booking|safety)\.do|/login|/reserve/set|/play
 PLAY = "https://www.gjicare.or.kr/page/playground/play_list"
 SCIENCE = "https://www.sciencecenter.or.kr"
 
-# rules: 우리 집 조건과 맞춰 볼 규정. per_adult 보호자 1명이 맡을 수 있는 아이 수, home 광주에 사는 아이만, age_basis 만 나이인지 적혀 있지 않음, ask 안내에서 확인 못 해 물어봐야 하는 것.
+# rules: 우리 집 조건과 맞춰 볼 규정. home 광주에 사는 아이만, age_basis 만 나이인지 적혀 있지 않음, ask 안내에서 확인 못 해 물어봐야 하는 것.
 # guardian: 예약 인원에 보호자를 넣는지. True 넣음, False 아이만 셈, None 공식 안내에서 확인 못 함.
 VENUES = {
     "city_hall": {
@@ -46,9 +46,9 @@ for _id, _category, _name in (("mountain", "B", "산악안전"), ("rain", "C", "
 VENUES["kiumtteul"] = {
     "kind": "play", "name": "키움뜰 실내놀이터", "target": "24개월~만 5세", "age": (2, 5), "fee": "아이 1명 2,000원",
     "guardian": None, "place": "광산구 첨단강변로 100 1층", "phone": "062-714-3635",
-    "notes": ["보호자 1명이 아이 2명까지", "보호자도 인원에 넣는지 문의", "시작 20분 안에 안 오면 이용 불가", "예약하려면 회원 가입 필요",
+    "notes": ["보호자도 인원에 넣는지 문의", "시작 20분 안에 안 오면 이용 불가", "예약하려면 회원 가입 필요",
               "광주(통합시 관내) 아이만 이용"],
-    "rules": [{"kind": "per_adult", "n": 2}, {"kind": "home"}],
+    "rules": [{"kind": "home"}],  # 보호자 1명이 맡는 아이 수와 예외는 house.py가 이용안내에서 읽는다
 }
 
 

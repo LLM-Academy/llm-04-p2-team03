@@ -2,5 +2,9 @@
   {"id": "gbfmc", "name": "북구시설관리공단", "start": "https://www.gbfmc.or.kr/board.es?mid=a10201000000&bid=0001"},
   {"id": "iedu", "name": "광주유아교육진흥원", "start": "https://g-iedu.jge.go.kr/home/board/1"},
   {"id": "art", "name": "광주시립미술관", "start": "https://gjartmuse.jeonnam-gwangju.go.kr/pj/pjEducate.php?action=list&pageID=artmuse0405010000"},
-  {"id": "kium", "name": "키움뜰(광주육아종합지원센터)", "start": "https://www.gjicare.or.kr/page/edu/edu_list?mode=%EC%B0%B8%EC%97%AC%ED%99%9C%EB%8F%99"}
+  {"id": "kium", "name": "키움뜰(광주육아종합지원센터)", "start": "https://www.gjicare.or.kr/page/edu/edu_list?mode=%EC%B0%B8%EC%97%AC%ED%99%9C%EB%8F%99"},
+  {"id": "ngyouth", "name": "남구청소년수련관", "start": "http://www.ngyouth.co.kr/notice"},
+  {"id": "dgyouth", "name": "동구청소년문화의집", "start": "https://xn--2e0by6evucz2ln9hq4ivoeg3gr9y.com/bbs/board.php?bo_table=w5_1"},
+  {"id": "seomun", "name": "서구문화센터", "start": "https://seomunsen.or.kr/notice"},
+  {"id": "hiyouth", "name": "광산구청소년수련관", "start": "http://hiyouth.or.kr/?sid=44"}
 ]

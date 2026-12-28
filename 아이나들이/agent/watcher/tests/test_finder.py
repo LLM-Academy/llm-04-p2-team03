@@ -46,6 +46,34 @@ def test_only_allowed_pages_are_offered_and_opened():
         site(pages={"/robots.txt": "<html>차단되었습니다</html>", "/list": ""}).open(PLACE["start"])
 
 
+def test_site_without_https_stays_on_its_own_address():
+    pages = {"http://a.kr/robots.txt": "User-agent: *\nDisallow: /adm/", "http://a.kr/list": '<a href="/view/1">방학 특강</a> <img src="/p.jpg"> <a href="https://a.kr/x">x</a>'}
+    s = finder.Site({"start": "http://a.kr/list"}, pages.__getitem__, 0)
+    page = s.open("http://a.kr/list")
+    assert page["links"] == [("http://a.kr/view/1", "방학 특강")] and page["pictures"][0]["src"] == "http://a.kr/p.jpg"
+    assert s.refuse("https://a.kr/x") and s.refuse("http://b.kr/x") and s.refuse("http://a.kr/adm/1")
+
+
+def test_every_poster_of_a_notice_is_asked_for():
+    s = site()
+    s.pages = {"https://a.kr/list": {"links": [("https://a.kr/view?n=1", "1학기 회원모집")], "thin": False, "shown": []},
+               "https://a.kr/view?n=1": {"links": [], "thin": True, "shown": [{}, {}, {}]}}
+    s.read_images = {("https://a.kr/view?n=1", 1): 9}
+    assert finder.unread(s) == ["1학기 회원모집 | https://a.kr/view?n=1 | 읽지 않은 그림 2, 3번"]
+    s.read_images |= {("https://a.kr/view?n=1", n): 9 for n in (2, 3)}
+    assert finder.unread(s) == []
+
+
+def test_preschool_seven_is_not_first_grade():
+    p = {"born_from": 0, "age_from": 7, "age_to": 0, "grade_from": 0, "grade_to": 6}
+    assert finder.scale({**p, "target_quote": "7세~초등6"}, date(2026, 12, 28)) == [6, 12]
+    assert finder.scale({**p, "age_from": 0, "grade_from": 1, "target_quote": "5세~초등"}, date(2026, 12, 28)) == [5, 12]
+    assert finder.scale({**p, "age_from": 0, "grade_from": 4, "grade_to": 4, "target_quote": "초4이상"}, date(2026, 12, 28)) == [10, 12]
+    assert finder.target("키즈 발레 | 홍길동 | 5세~초등 | 20명 | 월 3만원", "키즈 발레") == "5세~초등"
+    assert finder.target("초4이상 13:00-13:50 20명 (교재비 1만원)", "사회교실") == "초4이상" and finder.target("초등학교 4~6학년 (2015년생~2017년생)", "x") == "초등학교 4~6학년 (2015년생~2017년생)"
+    assert finder.scale({**p, "grade_from": 1, "target_quote": "초등학생 대상 수업입니다.(7살 미취학아동 수강 불가)"}, date(2026, 12, 28))[0] == 7
+
+
 def test_dates_must_be_written_in_the_quote():
     d = date
     assert finder.dated(d(2027, 1, 26), "1월 26일(화) ~ 28일(목) 10:00", False)
@@ -67,12 +95,19 @@ def test_month_written_apart_and_scattered_days():
     assert "days" in check(days="2027-01-09")
 
 
-def test_class_with_only_a_first_day(tmp_path):
+def test_weekly_classes_stay_off_the_screen(tmp_path):
+    def shown(**more):
+        (tmp_path / "found.json").write_text(json.dumps({"x": {"checked": "2027-01-04 08:00", "programs": [{**GOOD, "apply_from": "", "apply_to": "", "place": "시험", **more}]}}), encoding="utf-8")
+        return len(finder.programs(tmp_path, datetime(2027, 1, 4, 9, 0)))
+
+    assert shown(start="2027-01-05", end="2027-01-05") == shown(start="2027-01-05", end="2027-01-08") == 1  # 하루 체험과 며칠짜리 캠프
+    assert shown(start="2027-01-05", end="2027-01-26", days="2027-01-05, 2027-01-12, 2027-01-19, 2027-01-26") == 1  # 하루씩 골라 가는 체험
+    assert shown(start="2027-01-05", end="2027-02-26", when_quote="1. 5. ~ 2. 26.") == 0
+    assert shown(start="2027-01-05", end="") == shown(start="", end="", apply_to="2027-01-10") == 0  # 언제 끝나는지, 언제 하는지 모름
+
+
+def test_class_with_only_a_first_day():
     p = {**GOOD, "end": "", "when_quote": "1. 4.(월) 매주 월·수 16:00", "start": "2027-01-04", "apply_from": "", "apply_to": ""}
-    (tmp_path / "found.json").write_text(json.dumps({"x": {"checked": "2027-01-04 08:00", "programs": [{**p, "place": "시험"}]}}), encoding="utf-8")
-    [got] = finder.programs(tmp_path, datetime(2027, 1, 4, 9, 0))
-    assert got["open_end"] and got["end"] == "2027-01-04" and got["days"] is None
-    assert finder.programs(tmp_path, datetime(2027, 1, 5, 8, 0)) == []
     assert finder.meets({**p, "end": "2027-01-12"}) == ["2027-01-04", "2027-01-06", "2027-01-11"]
 
 
@@ -175,10 +210,13 @@ def test_poster_is_sent_to_ai_and_marked_on_screen(tmp_path):
     assert not failed and "1개를 찾음" in lines[0]
     assert "from_image" in ai.answers[1]  # 읽기 전에는 담지 못한다
     assert ai.answers[2][1] == {"type": "image", "mime_type": "image/png", "data": base64.b64encode(PNG).decode()}
-    [p] = finder.programs(tmp_path, NOW)
-    assert p["poster"] and (p["start"], p["end"], p["open_end"], p["days"]) == ("", "", False, None)
-    assert (p["ages"], p["status"], p["fee"], p["when"], p["url"]) == ([7, 12], "접수예정", "월 8만원", "(화.목) 1부 15:00~15:50", GOOD["url"])
+    assert finder.programs(tmp_path, NOW) == []  # 날짜 없이 요일만 적힌 강좌
     found = json.loads((tmp_path / "found.json").read_text(encoding="utf-8"))
+    [saved] = found["x"]["programs"]
+    saved |= {"start": "2027-01-09", "end": "2027-01-09"}
+    (tmp_path / "found.json").write_text(json.dumps(found), encoding="utf-8")
+    [p] = finder.programs(tmp_path, NOW)
+    assert p["poster"] and (p["ages"], p["status"], p["fee"], p["url"]) == ([7, 12], "접수예정", "월 8만원", GOOD["url"])
     found["x"]["checked"] = "2027-01-01 08:00"
     (tmp_path / "found.json").write_text(json.dumps(found), encoding="utf-8")
     assert finder.programs(tmp_path, datetime(2027, 1, 1, 9, 0)) == []  # 모집이 끝나면 뺀다

@@ -7,7 +7,7 @@ import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from . import core, culture, finder, keys, libraries, score, screen, sites, web
+from . import core, culture, finder, house, keys, libraries, score, screen, sites, web
 
 HERE = Path(__file__).parent
 INTERVAL = 30 * 60
@@ -179,6 +179,7 @@ def find_daily(data, due, now):
         if not client:
             print("GEMINI_API_KEY가 없어 AI 찾기는 건너뜁니다.", flush=True)
             return now + FIND_EVERY
+        print("\n".join(house.run(data, client, now)), flush=True)
         lines, failed = finder.run(data, client, now=now)
         print("\n".join(lines), flush=True)
     except Exception as e:  # 오류 글에 키가 섞일 수 있어 종류만 적는다
@@ -262,12 +263,12 @@ def make_screen(data, out):
     except web.FetchError as e:
         exhibitions = []
         print(f"미술관 전시 조회 실패: {e}. 전시 없이 만듭니다.")
-    cafes, manual = (json.loads((HERE / f).read_text(encoding="utf-8")) for f in ("kids_cafes.json", "manual.json"))
-    content = screen.build(data, cafes, events, exhibitions=exhibitions, manual=manual)
+    cafes, manual, spots = (json.loads((HERE / f).read_text(encoding="utf-8")) for f in ("kids_cafes.json", "manual.json", "spots.json"))
+    content = screen.build(data, cafes, events, exhibitions=exhibitions, manual=manual, places=spots)
     screen.write(out, content)
     print(f"{out} 저장: 빈자리 {len(content['slots'])}개, 프로그램 {len(content['programs'])}개, "
           f"공연 {len(content['shows'])}개, 전시 {len(content['exhibitions'])}개, "
-          f"행사 {len(content['events'])}개, 키즈카페 {len(content['cafes'])}곳, 마감 {len(content['full'])}개", flush=True)
+          f"행사 {len(content['events'])}개, 키즈카페 {len(content['cafes'])}곳, 시설 {len(content['spots'])}곳, 마감 {len(content['full'])}개", flush=True)
     return 0
 
 
