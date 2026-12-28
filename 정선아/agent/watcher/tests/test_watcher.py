@@ -161,3 +161,36 @@ def test_guardian_takes_a_seat_only_where_counted():
     cfg = {"birth_years": [2021], "people": 2, "time_from": "10:00", "time_to": "18:00"}
     assert core.fits(cfg, slot, sites.VENUES["bitgoeul_sprout"])
     assert not core.fits(cfg, slot, sites.VENUES["bitgoeul_fire"]) and not core.fits(cfg, slot, sites.VENUES["city_hall"])
+
+
+def test_once_keeps_failures_between_runs_and_rests_a_blocked_site(tmp_path, monkeypatch):
+    calls, screens = [], []
+    monkeypatch.setattr(app, "sources", lambda _: {"막힌 곳": lambda: calls.append("막힘") or (["실패"], 1),
+                                                   "되는 곳": lambda: calls.append("됨") or (["확인"], 0)})
+    monkeypatch.setattr(app, "make_screen", lambda data, out: screens.append(out) or 0)
+    monkeypatch.setattr(app.keys, "load", lambda: {"GEMINI_API_KEY": ""})
+    start = app.datetime(2026, 12, 28, 9, 0)
+    for i in range(5):
+        assert app.once(tmp_path / "slots.csv", tmp_path / "data.json", start + i * app.timedelta(minutes=30)) == 0
+    assert calls.count("막힘") == 3 and calls.count("됨") == 5 and len(screens) == 5
+    app.once(tmp_path / "slots.csv", tmp_path / "data.json", start + app.timedelta(hours=5))
+    assert calls.count("막힘") == 4
+
+
+def test_once_does_not_make_screen_when_nothing_was_read(tmp_path, monkeypatch):
+    monkeypatch.setattr(app, "sources", lambda _: {"막힌 곳": lambda: (["실패"], 1)})
+    monkeypatch.setattr(app, "make_screen", lambda *a: pytest.fail("화면 자료를 만들면 안 됨"))
+    monkeypatch.setattr(app.keys, "load", lambda: {"GEMINI_API_KEY": ""})
+    assert app.once(tmp_path / "slots.csv", tmp_path / "data.json") == 1
+
+
+def test_once_runs_ai_only_when_due(tmp_path, monkeypatch):
+    seen = []
+    monkeypatch.setattr(app, "sources", lambda _: {"되는 곳": lambda: (["확인"], 0)})
+    monkeypatch.setattr(app, "make_screen", lambda *a: 0)
+    monkeypatch.setattr(app.keys, "load", lambda: {"GEMINI_API_KEY": "x"})
+    monkeypatch.setattr(app, "find_daily", lambda data, due, now: (seen.append(now), now + app.FIND_EVERY)[1] if now >= due else due)
+    start = app.datetime(2026, 12, 28, 9, 0)
+    for hours in (0, 1, 25):
+        app.once(tmp_path / "slots.csv", tmp_path / "data.json", start + app.timedelta(hours=hours))
+    assert len(seen) == 2

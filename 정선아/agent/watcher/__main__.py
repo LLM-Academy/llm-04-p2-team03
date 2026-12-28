@@ -13,6 +13,7 @@ HERE = Path(__file__).parent
 INTERVAL = 30 * 60
 MAX_FAILURES = 3
 REREAD = timedelta(hours=2)
+REST = timedelta(hours=3)  # 한 번씩 확인할 때, 연속으로 실패한 곳을 쉬게 하는 시간
 FIND_EVERY, FIND_AGAIN = timedelta(hours=24), timedelta(hours=3)  # AI 찾기 간격과, 실패했을 때 다시 해 보는 간격
 
 
@@ -186,15 +187,48 @@ def find_daily(data, due, now):
     return now + (FIND_AGAIN if failed else FIND_EVERY)
 
 
-def log(csv_path, until, out):
+def sources(csv_path):
     data = csv_path.parent
-    runs = {
+    return {
         "바로예약": lambda: snapshot(csv_path, ("city", "safety")),
         "키움뜰": lambda: snapshot(csv_path, ("play",)),
         "도서관": lambda: library(data, ("namgu", "seogu_regular", "seogu_special")),
         "빛누리과학체험관": lambda: library(data, ("gice",)),
         "과학관": lambda: library(data, ("science",)),
     }
+
+
+def once(csv_path, out, now=None):
+    """모든 곳을 한 번만 확인하고 끝낸다. 깃허브 자동 실행처럼 매번 새로 켜지는 곳에서 쓰고, 이어 갈 값은 run.json에 둔다."""
+    now, data = now or datetime.now(), csv_path.parent
+    path = data / "run.json"
+    saved = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    fails, worked = saved.get("fails", {}), 0
+    for name, run in sources(csv_path).items():
+        count, when = fails.get(name, (0, ""))
+        if count >= MAX_FAILURES and now - datetime.fromisoformat(when) < REST:
+            print(f"{name}: {count}번 연속 실패해 쉬는 중", flush=True)
+            continue
+        *texts, failed = run()
+        print("\n".join(line for t in texts for line in t), flush=True)
+        if failed:
+            fails[name] = [count + 1, now.isoformat(timespec="minutes")]
+        else:
+            fails.pop(name, None)
+            worked += 1
+    due = datetime.fromisoformat(saved["find_due"]) if saved.get("find_due") else datetime.min
+    if keys.load()["GEMINI_API_KEY"]:  # 키가 없으면 때를 미루지 않아, 키를 넣은 다음 번에 바로 돈다
+        due = find_daily(data, due, now)
+    data.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"fails": fails, "find_due": "" if due == datetime.min else due.isoformat(timespec="minutes")},
+                               ensure_ascii=False), encoding="utf-8")
+    if not worked:
+        return 1  # 하나도 못 읽었으면 화면 자료는 그대로 둔다
+    return make_screen(data, out)
+
+
+def log(csv_path, until, out):
+    data, runs = csv_path.parent, sources(csv_path)
     failures, due = dict.fromkeys(runs, 0), datetime.min
     while date.today().isoformat() <= until:
         # 한 사이트가 막혀도 나머지 기록은 이어 간다. 3번 연속 실패한 곳만 멈춘다.
@@ -244,6 +278,7 @@ def main():
     ap.add_argument("--config", type=Path, default=HERE / "config.json")
     ap.add_argument("--data", type=Path, default=HERE / "data")
     ap.add_argument("--until", default="2027-01-05", help="log를 끝낼 날짜")
+    ap.add_argument("--once", action="store_true", help="log를 한 번만 하고 끝낸다")
     ap.add_argument("--out", type=Path, default=HERE.parent.parent / "web" / "data.json", help="screen이 만들 파일")
     args = ap.parse_args()
     if args.command == "keys":
@@ -267,6 +302,8 @@ def main():
         alerts, lines, failed = library(args.data)
         print("\n".join([*lines, "", *(alerts or ["새로 알릴 프로그램이 없습니다."])]))
         return 1 if failed else 0
+    if args.command == "log" and args.once:
+        return once(args.data / "slots.csv", args.out)
     if args.command == "log":
         return log(args.data / "slots.csv", args.until, args.out)
     if not args.config.exists():
