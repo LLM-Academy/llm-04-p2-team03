@@ -24,9 +24,11 @@
     <form id="talk-form">
       <textarea id="talk-text" rows="2" maxlength="200" aria-labelledby="talk-title" placeholder="이번 토요일에 만 4세랑 초등 3학년 데리고 갈 만한 데 있어?"></textarea>
       <button id="talk-go" type="submit">찾기</button>
+      <button id="talk-mic" type="button">마이크로 말하기</button>
     </form>
+    <p class="sub" id="talk-mic-note" role="status"></p>
     <div class="picks" id="talk-quick" role="group" aria-label="자주 쓰는 말 넣기"><button type="button" data-add="이번 토요일">이번 토요일</button><button type="button" data-add="만 5세">만 5세</button><button type="button" data-add="초등 2학년">초등 2학년</button><button type="button" data-add="어른 2명">어른 2명</button></div>
-    <p class="sub">적은 말은 구글 AI로 보내요. 이름이나 연락처는 적지 마세요. 저장해 둔 아이 정보는 보내지 않아요.</p>
+    <p class="sub">적은 말은 구글 AI로 보내요. 이름이나 연락처는 적지 마세요. 저장해 둔 아이 정보는 보내지 않아요. 마이크를 쓰면 목소리가 브라우저 회사로 전송될 수 있어요. 저희는 녹음을 저장하지 않아요.</p>
     <div id="talk-out" aria-live="polite"></div>
   </section>
   <section id="fresh" class="fresh" aria-labelledby="fresh-title" hidden></section>
@@ -83,5 +85,6 @@
 <script src="plan.js"></script>
 <script src="app.js"></script>
 <script src="talk.js"></script>
+<script src="voice.js"></script>
 </body>
 </html>
