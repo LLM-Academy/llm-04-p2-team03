@@ -1,4 +1,4 @@
-"""쌓아 둔 기록을 첫 화면(정선아/web)이 읽는 data.json 하나로 모은다. 여기서는 예약 사이트에 접속하지 않는다."""
+"""쌓아 둔 기록을 첫 화면(아이나들이/web)이 읽는 data.json 하나로 모은다. 여기서는 예약 사이트에 접속하지 않는다."""
 import csv
 import json
 import re
@@ -84,26 +84,31 @@ def reopened(rows):
     return {k: t for k, t in seen.items() if clock(newest) - clock(t) <= timedelta(days=1)}
 
 
+def venue_info(key):
+    """장소마다 바뀌지 않는 안내. 화면이 Supabase의 자리에도 같은 안내를 붙인다."""
+    v = sites.VENUES[key]
+    # 화면의 나이 눈금: 미취학은 만 나이, 초등 1학년부터 7, 8, 9...
+    low, high = v["age"]
+    if v.get("in_school") is False:
+        high = 6
+    return {"name": v["name"], "guardian": v["guardian"], "target": v["target"], "ages": [low, high], "rules": v.get("rules", []), "fee": v["fee"],
+            "place": v["place"], "phone": v["phone"], "notes": v["notes"],
+            "url": sites.PLAY if v["kind"] == "play" else sites.BASE + (SAFETY.format(v["category"]) if v["kind"] == "safety" else CITY)}
+
+
 def slots(rows, first, last, fresh=None, full=False):
     """신청할 수 있는 회차. full이면 꽉 찬 회차이고, 회차를 모르는 날은 시작 시각이 빈 하루 한 줄이다."""
     out, known = [], {(r["장소"], r["날짜"]) for r in rows if r["회차"]}
     for r in rows:
-        v = sites.VENUES.get(r["장소"])
-        if not v or not first <= r["날짜"] <= last:
+        if r["장소"] not in sites.VENUES or not first <= r["날짜"] <= last:
             continue
         if full:
             if r["상태"] != "마감" or not r["회차"] and (r["장소"], r["날짜"]) in known:
                 continue
         elif not r["회차"] or r["상태"] != "열림" or int(r["남은자리"] or 0) < 1:
             continue
-        # 화면의 나이 눈금: 미취학은 만 나이, 초등 1학년부터 7, 8, 9...
-        low, high = v["age"]
-        if v.get("in_school") is False:
-            high = 6
-        out.append({"venue": r["장소"], "name": v["name"], "reopened": (fresh or {}).get((r["장소"], r["날짜"], r["회차"]), ""), "date": r["날짜"], "start": r["시작"], "end": r["끝"],
-                    "remaining": int(r["남은자리"] or 0), "guardian": v["guardian"], "target": v["target"], "ages": [low, high], "rules": v.get("rules", []), "fee": v["fee"],
-                    "place": v["place"], "phone": v["phone"], "notes": v["notes"], "checked": r["조회시각"],
-                    "url": sites.PLAY if v["kind"] == "play" else sites.BASE + (SAFETY.format(v["category"]) if v["kind"] == "safety" else CITY)})
+        out.append({"venue": r["장소"], **venue_info(r["장소"]), "reopened": (fresh or {}).get((r["장소"], r["날짜"], r["회차"]), ""), "date": r["날짜"], "start": r["시작"], "end": r["끝"],
+                    "remaining": int(r["남은자리"] or 0), "checked": r["조회시각"]})
     return sorted(out, key=lambda s: (s["date"], s["start"], s["name"]))
 
 
@@ -198,6 +203,7 @@ def build(data, cafes, events, now=None, exhibitions=(), manual=None):
     return {
         "made": now.strftime("%Y-%m-%d %H:%M"),
         "days": days,
+        "venues": {key: venue_info(key) for key in sites.VENUES},
         "slots": slots(current(rows), first, last, reopened(rows)),
         "full": slots(current(rows), first, last, full=True),
         "programs": programs(latest(data / "programs.csv", lambda r: r["번호"].split(":")[0]), today.isoformat(), urls)

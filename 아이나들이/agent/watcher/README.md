@@ -17,9 +17,9 @@
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\python -m pip install -r 정선아\agent\watcher\requirements.txt
-copy 정선아\agent\watcher\config.example.json 정선아\agent\watcher\config.json
-cd 정선아\agent
+.venv\Scripts\python -m pip install -r 아이나들이\agent\watcher\requirements.txt
+copy 아이나들이\agent\watcher\config.example.json 아이나들이\agent\watcher\config.json
+cd 아이나들이\agent
 ..\..\.venv\Scripts\python -m watcher check
 ..\..\.venv\Scripts\python -m watcher watch
 ```
@@ -27,14 +27,14 @@ cd 정선아\agent
 - `config.json`에 아이 출생연도, 인원(보호자 포함), 날짜, 요일, 시간, 원하는 장소 순서를 적는다.
 - `check`는 한 번만, `watch`는 30분마다 확인한다. `Ctrl+C`로 끝낸다. 컴퓨터가 켜져 있어야 한다.
 - `library`는 도서관, 빛누리과학체험관, 과학관의 어린이 프로그램을 한 번 읽어 접수 시작과 빈자리를 알린다. 도서관은 목록 첫 화면만 본다.
-- `keys`는 공연(KOPIS)과 축제(한국관광공사) API 키가 되는지 확인한다. `정선아/agent/.env.example`을 `정선아/agent/.env`로 복사해 키를 넣는다.
+- `keys`는 공연(KOPIS)과 축제(한국관광공사) API 키가 되는지 확인한다. `아이나들이/agent/.env.example`을 `아이나들이/agent/.env`로 복사해 키를 넣는다.
 - `log`는 가족 조건과 상관없이 체험관과 키움뜰의 날짜별 상태(열림, 마감, 휴무 등)와 회차를 30분마다 `data/slots.csv`에, 도서관·과학관 프로그램을 `data/programs.csv`에 쌓는다. 매진율 계산용이며 `--until`(기본 2027-01-05)까지 돈다.
 - 주말은 매번 회차까지 연다. 빛고을·시청의 평일은 그날 남은 자리 합계가 바뀌었거나 2시간이 지났을 때만 회차를 다시 연다. 취소와 신청이 동시에 생겨 합계가 같으면 최대 2시간 늦게 알 수 있다.
 - 빛고을 달력은 모든 회차가 휴관인 날도 '마감'으로 표시한다. 이런 날은 `예약불가`로 적는다. 2026-12-25 23:35까지의 기록에는 '마감'으로 남아 있으니 매진율을 셀 때 뺀다.
 - 필요한 자리 수는 장소마다 다르다(`guardian`). 새싹안전은 아이만 예약하고, 빛고을의 초등 이상 체험은 보호자도 인원에 넣는다. 시청과 키움뜰은 공식 안내에서 확인하지 못해 보호자까지 넣어 계산한다. 2026-12-25 확인: [새싹안전](https://www.gwangju.go.kr/gjsafe119/contentsView.do?pageId=gjsafe18), [생활안전](https://www.gwangju.go.kr/gjsafe119/contentsView.do?pageId=gjsafe15).
 - 결과는 화면과 `data/history.md`에 남는다. `config.json`과 `data/`는 저장소에 올라가지 않는다.
 
-테스트(`정선아/agent` 폴더에서): `..\..\.venv\Scripts\python -m pytest watcher/tests`
+테스트(`아이나들이/agent` 폴더에서): `..\..\.venv\Scripts\python -m pytest watcher/tests`
 
 ## 알림 기준
 
@@ -46,7 +46,7 @@ cd 정선아\agent
 
 ## 첫 화면
 
-휴대폰에서 볼 화면은 `정선아/web`에 있다. 화면은 `web/data.json` 하나만 읽으므로 예약 사이트에 접속하지 않는다. `정선아/agent` 폴더에서 아래를 실행한 뒤 브라우저로 `http://127.0.0.1:8787`을 연다.
+휴대폰에서 볼 화면은 `아이나들이/web`에 있다. 화면은 `web/data.json`과 [Supabase](../supabase/README.md)의 빈자리만 읽으므로 예약 사이트에 접속하지 않는다. `아이나들이/agent` 폴더에서 아래를 실행한 뒤 브라우저로 `http://127.0.0.1:8787`을 연다.
 
 ```powershell
 ..\..\.venv\Scripts\python -m watcher screen
@@ -64,7 +64,7 @@ cd 정선아\agent
 
 ## 민간 키즈카페
 
-`kids_cafes.json`에 10곳의 주말 시간, 요금, 출처, 확인일이 있다. 손으로 정리한 자료이고 실시간 빈자리는 아니다. 첫 화면의 '다른 선택'에 나온다. 표로 보기: [research/children/kids_cafes.md](../../research/children/kids_cafes.md)
+`kids_cafes.json`에 10곳의 주말 시간, 요금, 출처, 확인일이 있다. 손으로 정리한 자료이고 실시간 빈자리는 아니다. 첫 화면의 '다른 선택'에 나온다. 표로 보기: [research/kids_cafes.md](../../research/children/kids_cafes.md)
 
 ## 지키는 선
 

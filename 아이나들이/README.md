@@ -26,7 +26,7 @@ flowchart TD
 
 | 기능 | 하는 일 | 방식 |
 |---|---|---|
-| 빈자리 확인 | 체험 예약처를 약 30분마다 확인 | 자동 확인 |
+| 빈자리 확인 | 시청·빛고을·키움뜰은 약 10분마다, 나머지는 약 30분마다 확인 | 자동 확인 |
 | 마감 자리 지켜보기 | 골라 둔 자리가 다시 나면 알림 | 규칙 |
 | 접수 시작 알림 | 접수 전날과 시작할 때 알림 | 규칙 |
 | 조건·규정 대조 | 나이, 인원, 보호자 규정, 사는 곳, 휴관일을 맞춰 보고 안 맞는 이유 표시 | 규칙 |
@@ -42,9 +42,9 @@ flowchart TD
 
 | 데이터 | 출처 | 가져오는 내용 | 주기 |
 |---|---|---|---|
-| 시청 어린이 안전체험관 | [광주시 바로예약](https://www.gwangju.go.kr/reserve/bookingList.do?pageId=reserve44&searchCate1=B) | 날짜·회차별 남은 자리 | 약 30분 |
-| 빛고을국민안전체험관 8종 | [광주시 바로예약](https://www.gwangju.go.kr/reserve/safetyCalendar.do?ctgryCd=A&typeCd=GNRL&pageId=reserve45) | 날짜·회차별 남은 자리 | 약 30분 |
-| 키움뜰 실내놀이터 | [광주육아종합지원센터](https://www.gjicare.or.kr/page/playground/play_list) | 날짜·회차별 남은 자리 | 약 30분 |
+| 시청 어린이 안전체험관 | [광주시 바로예약](https://www.gwangju.go.kr/reserve/bookingList.do?pageId=reserve44&searchCate1=B) | 날짜·회차별 남은 자리 | 약 10분 |
+| 빛고을국민안전체험관 8종 | [광주시 바로예약](https://www.gwangju.go.kr/reserve/safetyCalendar.do?ctgryCd=A&typeCd=GNRL&pageId=reserve45) | 날짜·회차별 남은 자리 | 약 10분 |
+| 키움뜰 실내놀이터 | [광주육아종합지원센터](https://www.gjicare.or.kr/page/playground/play_list) | 날짜·회차별 남은 자리 | 약 10분 |
 | 도서관 어린이 프로그램 | [남구](https://lib.namgu.gwangju.kr/main/clturReq), [서구](https://library.seogu.gwangju.kr/course/18788668475.kb) 도서관 | 대상, 일정, 접수 기간, 남은 자리 | 약 30분 |
 | 빛누리과학체험관 | [빛누리과학체험관](https://gice.jge.go.kr/apply.es?mid=a10310030300&pid=PROG041) | 대상, 일정, 접수 상태, 남은 자리 | 약 30분 |
 | 국립광주과학관 교육 | [국립광주과학관](https://www.sciencecenter.or.kr) | 대상, 일정, 접수 상태 (남은 자리는 공개하지 않음) | 약 30분 |
@@ -73,7 +73,8 @@ flowchart TD
 |---|---|---|
 | `slots.csv`, `programs.csv` | 확인할 때마다 쌓는 자리와 접수 기록 | main에는 올리지 않음 |
 | `found.json` | AI가 찾은 프로그램 | main에는 올리지 않음 |
-| `data.json` | 화면이 읽는 파일 하나 | main에는 올리지 않음 |
+| `data.json` | 화면이 읽는 파일 | main에는 올리지 않음 |
+| Supabase `kids_slots` | 시청·빛고을·키움뜰 빈자리. 화면이 `data.json`과 함께 읽고, 응답이 없으면 `data.json`만 씀 | Supabase에 7일 보관 |
 | 아이 정보, 지켜보기 목록 | 사용자가 넣은 조건 | 사용자 브라우저에만 저장. AI에도 보내지 않음 |
 
 자동 실행을 시험하면서 쌓은 기록과 `data.json`은 `kids-data` 브랜치에 있습니다.
@@ -84,12 +85,12 @@ flowchart TD
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\python -m pip install -r 정선아\agent\watcher\requirements.txt
-cd 정선아\agent
+.venv\Scripts\python -m pip install -r 아이나들이\agent\watcher\requirements.txt
+cd 아이나들이\agent
 ..\..\.venv\Scripts\python -m watcher log
 ```
 
-첫 확인에 몇 분 걸립니다. `data.json 저장`이 나오면 새 창을 열고 `정선아\agent` 폴더에서 화면을 켭니다.
+첫 확인에 몇 분 걸립니다. `data.json 저장`이 나오면 새 창을 열고 `아이나들이\agent` 폴더에서 화면을 켭니다.
 
 ```powershell
 ..\..\.venv\Scripts\python -m http.server 8787 --bind 127.0.0.1 --directory ..\web
@@ -97,7 +98,7 @@ cd 정선아\agent
 
 브라우저에서 `http://127.0.0.1:8787`을 엽니다. 컴퓨터가 절전되거나 꺼지면 확인도 멈춥니다.
 
-키는 `정선아/agent/.env`에 넣고 저장소에 올리지 않습니다. 없으면 그 기능만 건너뜁니다.
+키는 `아이나들이/agent/.env`에 넣고 저장소에 올리지 않습니다. 없으면 그 기능만 건너뜁니다.
 
 | 키 | 쓰는 곳 |
 |---|---|
@@ -111,6 +112,7 @@ cd 정선아\agent
 
 | 위치 | 내용 |
 |---|---|
-| [정선아/web](../정선아/web) | 화면 |
-| [정선아/agent/watcher](../정선아/agent/watcher/README.md) | 빈자리 확인, AI 찾기, 채점 (자세한 설명서) |
-| [정선아/research/children](../정선아/research/children) | 조사 자료와 출처 |
+| [web](web) | 화면 |
+| [agent/watcher](agent/watcher/README.md) | 빈자리 확인, AI 찾기, 채점 (자세한 설명서) |
+| [agent/supabase](agent/supabase/README.md) | 10분마다 빈자리 확인 (Supabase) |
+| [research](research) | 조사 자료와 출처 |

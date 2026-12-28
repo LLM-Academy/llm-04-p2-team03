@@ -198,7 +198,7 @@ function showWatch() {
     ${i.src && data.days.includes(i.date) ? `<button type="button" class="what" data-alt="${esc(i.key)}" aria-expanded="${looking === i.key}">` : '<span class="what">'}<strong>${esc(i.name)}</strong><span>${esc([i.when, i.only].filter(Boolean).join(" · "))}</span>${i.src && data.days.includes(i.date) ? `<u>${looking === i.key ? "닫기" : "이날 다른 곳 보기"}</u></button>` : "</span>"}
     <button type="button" data-watch="${esc(i.key)}" aria-pressed="${on}" aria-label="${esc(`${i.name} ${i.when} ${on ? "지켜보기 끄기" : "자리 나면 알림"}`)}">${on ? "지켜보는 중" : "자리 나면 알림"}</button>${looking === i.key ? insteadRows(i) : ""}</li>`; });
   const count = Object.keys(watching).length;
-  $("watch-note").textContent = !items.length ? "이 조건에서는 마감된 자리가 없어요." : count ? `${count}개를 지켜보고 있어요. 이 화면을 켜 두면 자리가 났을 때 알려드려요.` : "가고 싶은 자리를 골라 두세요. 약 30분마다 취소 자리를 확인해요.";
+  $("watch-note").textContent = !items.length ? "이 조건에서는 마감된 자리가 없어요." : count ? `${count}개를 지켜보고 있어요. 이 화면을 켜 두면 자리가 났을 때 알려드려요.` : `가고 싶은 자리를 골라 두세요. 약 ${data.live ? 10 : 30}분마다 취소 자리를 확인해요.`;
   $("to-watch").textContent = count ? `마감된 자리 ${count}개 지켜보는 중` : items.length ? `마감된 자리 ${items.length}개, 나면 알림 받기` : "마감된 자리 없음";
   $("full").innerHTML = html.slice(0, SHOWN).join("");
   const rest = $("full-rest");
@@ -501,8 +501,22 @@ $("form").onsubmit = () => {
   render();
 };
 
-const load = () => fetch("data.json", { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => {
-  if (data && (d.made === data.made || $("sheet").open)) return;
+// 빈자리는 10분마다 확인하는 Supabase에서 받고, 못 받거나 data.json이 더 새것이면 그 장소는 data.json을 그대로 쓴다. 누구나 읽는 주소라 키가 없다.
+const LIVE = "https://yvpyfujsgappkvtyyvnq.supabase.co/functions/v1/kids-watch";
+const getJson = (url, wait) => fetch(url, { cache: "no-cache", signal: AbortSignal.timeout(wait) }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+function withLive(d, live) {
+  const old = [...d.slots, ...d.full], newest = {}, back = {};
+  for (const s of old) { if (s.checked > (newest[s.venue] || "")) newest[s.venue] = s.checked; back[slotKey(s)] = s.reopened; }
+  const use = new Set(Object.keys(live.checked).filter((v) => d.venues?.[v] && live.checked[v] >= (newest[v] || "")));
+  const rows = live.rows.map(([venue, date, start, end, status, remaining, checked, reopened]) => ({ venue, date, start, end, status, remaining, checked, reopened }))
+    .filter((s) => use.has(s.venue) && d.days.includes(s.date)).map((s) => ({ ...d.venues[s.venue], ...s, reopened: s.reopened || (s.status === "열림" && back[slotKey(s)]) || "" }));
+  const pick = (list, status) => [...list.filter((s) => !use.has(s.venue)), ...rows.filter((s) => s.status === status)]
+    .sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start) || a.name.localeCompare(b.name));
+  return { ...d, slots: pick(d.slots, "열림"), full: pick(d.full, "마감"), live: use.size ? Object.values(live.checked).sort().at(-1) : "" };
+}
+const load = () => Promise.all([getJson("data.json", 20000), getJson(LIVE, 8000).catch(() => null)]).then(([d, live]) => {
+  if (live?.rows) d = withLive(d, live);
+  if (data && (d.made === data.made && d.live === data.live || $("sheet").open)) return;
   data = d;
   const now = new Date(), today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   data.days = data.days.filter((x) => x > today);
