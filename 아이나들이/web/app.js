@@ -182,10 +182,13 @@ const NO_AGE = '<span class="fit"><b class="ask">나이 확인 필요</b></span>
 function insteadRows(i) {
   const list = instead(i);
   const same = samePlaceHtml(i.src, i.date);
-  if (!list.length) return `<div class="alts"><p>이날 우리 아이에게 맞는 다른 곳을 찾지 못했어요.</p>${same}</div>`;
-  const seats = list[0].x.status || list[0].x.venue;
+  const seats = list.length && (list[0].x.status || list[0].x.venue);
+  // 신청할 수 있는 다른 곳이 없으면 아이들을 나눠서 갈 자리가 있는지 먼저 본다.
+  const split = seats ? null : splitPlan(i.date);
+  const apart = split ? `<p>모두 함께 신청할 다른 체험은 없지만, 나눠서 가면 자리가 있어요. ${esc(splitNote(split))}</p><ul>${splitRows(split)}</ul>` : "";
+  if (!list.length) return `<div class="alts">${apart || "<p>이날 우리 아이에게 맞는 다른 곳을 찾지 못했어요.</p>"}${same}</div>`;
   const fit = ({ x }) => (x.ages ? "" : NO_AGE) + (seats ? x.ages ? verdict(x) : checks(x).filter((c) => c.state === "ask" && c.text !== "대상 나이").map((c) => chip("ask", c.text)).join("") : "") + (x.poster ? POSTER : "");
-  return `<div class="alts"><p>${seats ? "같은 날 신청할 수 있는 곳이에요." : "이날 신청할 수 있는 체험이 없어 다른 선택을 보여 드려요. 남은 자리는 알 수 없어요."}</p>
+  return `<div class="alts">${apart}<p>${seats ? "같은 날 신청할 수 있는 곳이에요." : apart ? "함께 가려면 이런 선택도 있어요. 남은 자리는 알 수 없어요." : "이날 신청할 수 있는 체험이 없어 다른 선택을 보여 드려요. 남은 자리는 알 수 없어요."}</p>
     <ul>${list.map((o) => row(o.big, o.unit, o.title, o.why.filter(Boolean).join(" · "), o.url, o.action, fit(o))).join("")}</ul>${same}</div>`;
 }
 let looking = "";  // 대안을 펼쳐 둔 마감 자리
@@ -194,12 +197,13 @@ function showWatch() {
   const items = fullItems(), listed = new Set(items.map((i) => i.key));
   // 조건을 바꿨거나 그 사이트를 못 읽은 동안에도 지켜보던 것은 목록에 남긴다.
   for (const [key, w] of Object.entries(watching)) if (!listed.has(key) && !hit(key)) items.push({ key, date: w.date, left: data.full.some((s) => key.startsWith(`${s.venue}|${s.date}|`)) ? 0 : null, name: w.name, when: w.when, only: "" });
-  items.sort((a, b) => !!watching[b.key] - !!watching[a.key]);
+  // 지켜보는 것, 고른 날짜, 나머지 날짜 순서로 보여 준다.
+  items.sort((a, b) => !!watching[b.key] - !!watching[a.key] || (b.date === day) - (a.date === day));
   const html = items.map((i) => { const on = !!watching[i.key]; return `<li class="item"><span class="left">${i.left === null ? "확인 중" : i.left ? `<b>${i.left}</b>자리뿐` : "마감"}</span>
     ${i.src && data.days.includes(i.date) ? `<button type="button" class="what" data-alt="${esc(i.key)}" aria-expanded="${looking === i.key}">` : '<span class="what">'}<strong>${esc(i.name)}</strong><span>${esc([i.when, i.only].filter(Boolean).join(" · "))}</span>${i.src && data.days.includes(i.date) ? `<u>${looking === i.key ? "닫기" : "이날 다른 곳 보기"}</u></button>` : "</span>"}
     <button type="button" data-watch="${esc(i.key)}" aria-pressed="${on}" aria-label="${esc(`${i.name} ${i.when} ${on ? "지켜보기 끄기" : "자리 나면 알림"}`)}">${on ? "지켜보는 중" : "자리 나면 알림"}</button>${looking === i.key ? insteadRows(i) : ""}</li>`; });
   const count = Object.keys(watching).length;
-  $("watch-note").textContent = !items.length ? "이 조건에서는 마감된 자리가 없어요." : count ? `${count}개를 지켜보고 있어요. 이 화면을 켜 두면 자리가 났을 때 알려드려요.` : `가고 싶은 자리를 골라 두세요. 약 ${data.live ? 10 : 30}분마다 취소 자리를 확인해요.`;
+  $("watch-note").textContent = !items.length ? "이 조건에서는 마감된 자리가 없어요." : count ? `${count}개를 지켜보고 있어요. 이 화면을 켜 두면 자리가 났을 때 알려드려요.` : `가고 싶은 자리를 골라 두세요. 약 ${data.live ? 10 : 30}분마다 취소 자리를 확인해요. ${KEEP_OPEN}`;
   $("to-watch").textContent = count ? `마감된 자리 ${count}개 지켜보는 중` : items.length ? `마감된 자리 ${items.length}개, 나면 알림 받기` : "마감된 자리 없음";
   $("full").innerHTML = html.slice(0, SHOWN).join("");
   const rest = $("full-rest");
@@ -242,6 +246,7 @@ const OPENS = "gwangju-kids-opens";
 let opening = {};
 try { const o = JSON.parse(localStorage.getItem(OPENS)); if (o && typeof o === "object" && !Array.isArray(o)) opening = o; } catch { /* 저장소를 못 쓰면 이번 화면에서만 */ }
 const saveOpening = () => { try { localStorage.setItem(OPENS, JSON.stringify(opening)); } catch { /* 저장 없이 계속 */ } };
+const KEEP_OPEN = "이 화면을 켜 둬야 알려드릴 수 있어요. 휴대폰에서는 알림 창 없이 화면 맨 위에만 나올 수 있어요.";
 const askNotice = () => { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); };
 // 휴대폰 크롬은 이 방식의 알림을 막는다. 그때는 화면 맨 위 안내만 나온다.
 const notice = (title, body, tag) => { try { if (Notification.permission === "granted") new Notification(title, { body, tag }); } catch { /* 화면 안내로 대신 */ } };
@@ -319,15 +324,19 @@ function openOn(d) {
   for (const s of [...matches(d), ...partly(d)]) groups.set(s.venue, [...(groups.get(s.venue) || []), s]);
   const plays = [...groups.values()].map((list) => {
     const [s] = list, [title, site] = course(s.name);
-    return { slot: s, html: row(s.remaining, "자리", title, [list.map((x) => x.start).join(", "), site].filter(Boolean).join(" · "), s.url, "신청", verdict(s)) };
+    return { slot: s, all: who(s).length === family.kids.length, html: row(s.remaining, "자리", title, [list.map((x) => x.start).join(", "), site].filter(Boolean).join(" · "), s.url, "신청", verdict(s)) };
   });
   const books = data.programs.filter((p) => runs(p, d) && p.status === "접수중" && p.remaining !== 0 && who(p).length)
-    .map((p) => ({ html: row(p.remaining ?? "?", p.remaining === null ? "자리 미확인" : "자리", p.title, [p.library, p.target, p.open_end && "이날 개강", p.ai && "AI가 찾음"].filter(Boolean).join(" · "), p.url, p.poster ? "원문" : "신청", verdict(p) + (p.poster ? POSTER : "")) }));
+    .map((p) => ({ bad: clash(p), all: who(p).length === family.kids.length && (p.remaining === null || p.remaining >= family.kids.length), html: row(p.remaining ?? "?", p.remaining === null ? "자리 미확인" : "자리", p.title, [p.library, p.target, p.open_end && "이날 개강", p.ai && "AI가 찾음"].filter(Boolean).join(" · "), p.url, p.poster ? "원문" : "신청", verdict(p) + (p.poster ? POSTER : "")) }));
   const no = blocked(d).map((s) => ({ slot: s, bad: true, html: row(s.remaining, "자리", course(s.name)[0], s.start, s.url, "보기", verdict(s)) }));
   return [...plays, ...books, ...no];
 }
 
-const canGo = (d) => openOn(d).filter((o) => !o.bad).length;
+// 모두 함께 갈 수 있는 것과 아이 일부만 갈 수 있는 것을 나눠 센다.
+function canGo(d) {
+  const list = openOn(d).filter((o) => !o.bad), all = list.filter((o) => o.all).length;
+  return { n: list.length, all, some: list.length - all };
+}
 
 function showPick(best) {
   $("hero-face").innerHTML = best ? face("cloud", "#FFC933", "open") : face("cloud", "#FFC933", "oh", -3);
@@ -341,7 +350,8 @@ function showPick(best) {
       <details><summary>가기 전에 볼 것</summary><ul>${best.notes.map((n) => `<li>${esc(n)}</li>`).join("")}<li>문의 ${esc(best.phone)}</li></ul></details>`;
     return;
   }
-  const next = data.days.find((d) => d > day && matches(d).length);
+  // 단추는 바로 위에서 제안한 날짜로 간다.
+  const next = relaxPlans(day).find((o) => o.date !== day)?.date;
   const some = partly(day).length > 0;
   $("pick").innerHTML = `<span class="tag">${some ? "함께는 어려워요" : "빈자리 없음"}</span>
     <h2>${some ? "이날은 아이 모두 함께 들어갈 체험이 없어요" : "이날은 조건에 맞는 체험 자리가 없어요"}</h2>
@@ -409,13 +419,13 @@ function showPrograms() {
   $("early").innerHTML = programRows(fit.filter((p) => p.status !== "접수중").sort((a, b) => (a.status !== "접수예정") - (b.status !== "접수예정") || a.apply.localeCompare(b.apply)), "이 나이에 맞는 예정 프로그램이 아직 없어요.");
   const soon = new Set(fit.filter((p) => p.status === "접수예정" && openKey(p)).map(openKey)), on = Object.keys(opening).length;
   $("to-early").textContent = on ? `접수 시작 알림 ${on}개 켜짐` : soon.size ? `곧 열리는 신청 ${fit.filter((p) => p.status === "접수예정").length}개 알림 받기` : "";
-  $("early-note").textContent = on ? `${on}곳의 접수 시작을 기다리고 있어요. 이 화면을 켜 두면 전날과 시작할 때 알려드려요.` : "가고 싶은 곳을 골라 두면 접수 전날과 시작할 때 알려드려요.";
+  $("early-note").textContent = on ? `${on}곳의 접수 시작을 기다리고 있어요. 이 화면을 켜 두면 전날과 시작할 때 알려드려요.` : "가고 싶은 곳을 골라 두면 접수 전날과 시작할 때 알려드려요. " + KEEP_OPEN;
 }
 
 function render() {
-  const p = parts(day), best = matches(day)[0], count = canGo(day);
-  $("ask").innerHTML = `${p.m}월 ${p.d}일 ${p.w}요일<br>${count ? `<b>${count}개</b> 신청 가능` : "빈자리가 없어요"}`;
-  $("days").innerHTML = data.days.map((d) => { const n = canGo(d); return `<button type="button" data-day="${d}" aria-pressed="${d === day}">${short(d)}<small>${n ? `${n}개` : "없음"}</small></button>`; }).join("");
+  const p = parts(day), best = matches(day)[0], count = canGo(day), several = family.kids.length > 1;
+  $("ask").innerHTML = `${p.m}월 ${p.d}일 ${p.w}요일<br>${!count.n ? "빈자리가 없어요" : several ? `함께 <b>${count.all}개</b>, 따로 <b>${count.some}개</b>` : `<b>${count.n}개</b> 신청 가능`}`;
+  $("days").innerHTML = data.days.map((d) => { const n = canGo(d); return `<button type="button" data-day="${d}" aria-pressed="${d === day}">${short(d)}<small>${!n.n ? "없음" : several ? `함께 ${n.all}<br>따로 ${n.some}` : `${n.n}개`}</small></button>`; }).join("");
   const time = { any: "언제든", am: "오전", pm: "오후" }[family.time];
   const kids = family.kids.map((k) => (k.name ? `${k.name}(${grade(k)})` : grade(k))).join(", "), ask = example || family.kids.some((k) => !k.year);
   $("family").innerHTML = `${esc(`${example ? "예시 " : ""}${kids} · ${family.people}명 · ${time}`)}<u>${example ? "우리 아이 넣기" : ask ? "태어난 해 넣기" : "바꾸기"}</u>`;
