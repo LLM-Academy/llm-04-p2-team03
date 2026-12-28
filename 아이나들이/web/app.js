@@ -524,7 +524,7 @@ const load = () => Promise.all([getJson("data.json", 20000), getJson(LIVE, 8000)
   data.days = data.days.filter((x) => x > today);
   if (!data.days.length) throw new Error("old");
   if (!data.days.includes(day)) day = data.days.find((x) => matches(x).length) || data.days[0];
-  const checks = [...data.slots, ...data.full, ...data.programs.filter((p) => p.checked.length > 10)].map((x) => x.checked).sort(), oldest = checks[0] || data.made, newest = checks.at(-1) || data.made;
+  const checks = [...data.slots, ...data.full, ...data.programs.filter((p) => p.checked.length > 10 && p.remaining !== null)].map((x) => x.checked).sort(), oldest = checks[0] || data.made, newest = checks.at(-1) || data.made;
   $("checked").textContent = `${short(newest.slice(0, 10))} ${newest.slice(11)} 확인`;
   $("foot").textContent = `자리는 ${oldest}부터 ${newest.slice(11)} 사이에 확인한 값이라 그사이 찰 수 있어요. 신청은 각 누리집에서 직접 해 주세요. 공연, 국립아시아문화전당, 키즈카페 정보는 2026-12-25에 손으로 모았어요.`;
   tell();

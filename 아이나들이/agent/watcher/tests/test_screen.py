@@ -120,3 +120,21 @@ def test_rules_say_ask_when_the_notice_is_unclear():
     assert kinds("6~8세 아동") == ["age_basis"] and kinds("6~8세 (2020~2022년생)") == [] and kinds("만 4~6세 미취학") == []
     assert kinds("초등 저학년 A반") == ["ask"] and kinds("초등 1~3학년") == []
     assert screen.rules("초등1~4학년 자녀와 부모님(2인 1팀)") == [{"kind": "team", "n": 2}]
+
+
+def test_unread_programs_stay_without_seats(tmp_path):
+    head = "조회시각,번호,도서관,제목,대상,일정,접수기간,상태,남은자리,남은대기\n"
+    row = lambda at, i, apply, state, left: f"{at},{i},곳,제목,초등,2027.01.20,{apply},{state},{left},\n"
+    path = tmp_path / "programs.csv"
+    path.write_text(head + row("2026-12-28 10:00", "science:1", "2026.12.05 ~ 2027.01.03", "접수중", 4)
+                    + row("2026-12-28 10:00", "science:2", "2027.01.05 ~ 2027.01.08", "접수예정", "")
+                    + row("2026-12-28 10:00", "science:3", "2026.12.28 ~ 2027.01.08", "접수예정", "")
+                    + row("2026-12-28 13:00", "seogu:1", "", "접수중", 2)
+                    + row("2026-12-20 10:00", "old:1", "", "접수중", 2)
+                    + row("2026-12-28 15:00", "gice:1", "", "접수중", 3), encoding="utf-8")
+    got = {r["번호"]: r for r in screen.latest(path, lambda r: r["번호"].split(":")[0])}
+    assert set(got) == {"science:1", "science:2", "science:3", "seogu:1", "gice:1"}  # 7일 넘은 곳만 뺀다
+    assert got["science:1"]["상태"] == "신청 가능한지 누리집에서 확인 (12/28 10:00에 마지막으로 읽음)" and got["science:1"]["남은자리"] == ""
+    assert got["science:2"]["상태"] == "접수예정"  # 접수가 아직 남은 것은 그대로
+    assert got["science:3"]["상태"].startswith("신청 가능한지")  # 그사이 접수가 시작됐을 수 있다
+    assert (got["seogu:1"]["상태"], got["seogu:1"]["남은자리"]) == ("접수중", "2")  # 3시간 안
