@@ -216,11 +216,28 @@ def test_wood_slots():
     assert parse.wood_slots("2027-01-01", '<p class="text-danger">해당 일자는 영업휴일입니다.</p>') == []
 
 
+KIT_HTML = """<label><input name="tm_id" data-available="0" data-tmname="1회차 : 10:00 ~ 12:00" disabled> 교실A <span>영업휴일</span></label>
+<label><input name="tm_id" data-available="8" data-tmname="2회차 : 13:00 ~ 15:00"> 교실A 예약 가능</label>
+<label><input name="tm_id" data-available="3" data-tmname="1회차 : 10:00 ~ 12:00"> 교실B 예약 가능</label>
+<label><input name="tm_id" data-available="0" data-tmname="2회차 : 13:00 ~ 15:00" disabled> 교실B <span>정원 마감</span></label>
+<label><input name="tm_id" data-available="0" data-tmname="3회차 : 15:00 ~ 17:00" disabled> 교실B <span>영업휴일</span></label>"""
+
+
+def test_kit_uses_the_room_with_most_seats_and_knows_holidays():
+    assert [(s.start, s.remaining, s.status) for s in parse.wood_slots("2027-01-16", KIT_HTML)] == [
+        ("10:00", 3, "열림"), ("13:00", 8, "열림"), ("15:00", 0, "예약불가")]
+
+
+def test_play_hours_change_in_2027():
+    cell = lambda d: {"date": d, "term": "2", "text": "2회차(0명 / 20명)", "open": True}
+    assert [(s.start, s.end) for s in parse.play_slots([cell("2026-12-31"), cell("2027-01-08")])] == [("13:30", "15:00"), ("13:00", "15:00")]
+
+
 def test_wood_full_mark_counts_as_full_only_after_it_was_open(monkeypatch, tmp_path):
     """달력의 예약마감은 휴일에도 붙는다. 열린 것을 본 날만 마감으로 적고, 다시 열리면 새 자리로 본다."""
     path, state = tmp_path / "slots.csv", {"open": True}
 
-    def read(page, wanted, months):
+    def read(page, venue, wanted, months):
         slots = [Slot("2027-01-09", 1, "10:00", "11:30", 4, "열림")] if state["open"] else []
         days = parse.play_days(slots) or [Day("2027-01-09", 0, "예약불가")]
         return [{"slots": slots, "days": [*days, Day("2027-01-23", 0, "예약불가")]}]
@@ -236,7 +253,7 @@ def test_wood_full_mark_counts_as_full_only_after_it_was_open(monkeypatch, tmp_p
     for minute, open_ in ((0, True), (30, False), (59, True)):
         state.update(now=Clock(2026, 12, 25, 9, minute), open=open_)
         assert app.snapshot(path, ("wood",), today=TODAY)[1] == 0
-    rows = app.screen.load(path)
+    rows = [r for r in app.screen.load(path) if r["장소"] == "wood_playground"]
     assert [r["상태"] for r in rows if r["날짜"] == "2027-01-09" and not r["회차"]] == ["열림", "마감", "열림"]
     assert {r["상태"] for r in rows if r["날짜"] == "2027-01-23"} == {"예약불가"}
     assert ("wood_playground", "2027-01-09", "1") in app.screen.reopened(rows)

@@ -72,8 +72,10 @@ def safety_slots(date, rows):
     return slots
 
 
-# 키움뜰 이용안내에 적힌 회차 시간 (2026-12-25 확인). 평일과 토요일이 같다.
-PLAY_HOURS = {1: ("10:00", "11:30"), 2: ("13:30", "15:00"), 3: ("15:30", "17:00")}
+# 키움뜰 회차 시간. 달력에는 회차 번호만 나온다. 2027년 1월부터 120분으로 늘었다 (2026-12-29 공지 https://www.gjicare.or.kr/notice/150).
+# 시간이 또 바뀌면 여기와 supabase/functions/kids-watch/read.ts를 함께 고친다.
+PLAY_HOURS = {1: ("09:30", "11:30"), 2: ("13:00", "15:00"), 3: ("15:30", "17:30")}
+PLAY_HOURS_2026 = {1: ("10:00", "11:30"), 2: ("13:30", "15:00"), 3: ("15:30", "17:00")}
 
 
 def play_slots(cells):
@@ -86,7 +88,7 @@ def play_slots(cells):
         # 평일 1회차는 단체용이다. 예약마감 표시는 숫자보다 우선한다.
         group = term == 1 and _date.fromisoformat(c["date"]).weekday() != 5
         open_ = not group and (c["open"] or not left)
-        slots.append(Slot(c["date"], term, *PLAY_HOURS[term], left if open_ else 0, _status(left, open_)))
+        slots.append(Slot(c["date"], term, *(PLAY_HOURS if c["date"] >= "2027" else PLAY_HOURS_2026)[term], left if open_ else 0, _status(left, open_)))
     return slots
 
 
@@ -98,16 +100,23 @@ def play_days(slots):
 
 
 def wood_slots(date, html):
-    """목재놀이터 날짜를 눌렀을 때 오는 회차 버튼. 쉬는 날은 버튼 없이 안내 글만 온다."""
-    slots = []
-    for tag in re.findall(r"<input\b[^>]*>", html):
+    """목재놀이터와 나무 키트 날짜를 눌렀을 때 오는 회차 버튼. 쉬는 날은 버튼 없이 안내 글만 오거나 '영업휴일'이라고 적혀 온다.
+
+    키트는 같은 시간에 교실이 둘 이상이다. 한 가족은 한 교실에 들어가므로 더하지 않고 가장 많이 남은 교실을 쓴다.
+    """
+    slots = {}
+    for tag, label in re.findall(r"(<input\b[^>]*>)([^\x00]*?)(?=<input\b|$)", html):
         left = re.search(r'data-available="(\d+)"', tag)
         name = re.search(r'data-tmname="(\d+)회차\s*:\s*(\d\d:\d\d)\s*~\s*(\d\d:\d\d)"', tag)
         if left and name:
             n = int(left[1])
-            open_ = not n or not re.search(r"\sdisabled\b", tag)  # 자리가 남았는데 누를 수 없으면 예약을 받지 않는 회차다
-            slots.append(Slot(date, int(name[1]), name[2], name[3], n if open_ else 0, _status(n, open_)))
-    return slots
+            # 자리가 남았는데 누를 수 없으면 예약을 받지 않는 회차다
+            open_ = "영업휴일" not in label and (not n or not re.search(r"\sdisabled\b", tag))
+            slot = Slot(date, int(name[1]), name[2], name[3], n if open_ else 0, _status(n, open_))
+            old = slots.get(slot.start)
+            if not old or (slot.remaining, slot.status == "마감") > (old.remaining, old.status == "마감"):
+                slots[slot.start] = slot
+    return [slots[k] for k in sorted(slots)]
 
 
 def closed_days(rows):

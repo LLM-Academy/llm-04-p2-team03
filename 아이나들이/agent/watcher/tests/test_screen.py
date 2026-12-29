@@ -124,6 +124,20 @@ def test_rules_say_ask_when_the_notice_is_unclear():
     assert screen.rules("초등1~4학년 자녀와 부모님(2인 1팀)") == [{"kind": "team", "n": 2}]
 
 
+def test_kinds_from_titles():
+    assert screen.kinds("도란도란 새해 달력") == ["만들기"]
+    assert screen.kinds("골 때리는 과학 독서 교실") == ["과학", "교육"]
+    assert screen.kinds("토요가족체험") == []
+
+
+def test_spots_say_what_to_ask_on_that_day():
+    saved = json.loads((Path(screen.__file__).parent / "spots.json").read_text(encoding="utf-8"))
+    got = {s["name"]: s for s in screen.spots(saved, ["2027-01-08", "2027-01-09"])}
+    assert list(got["꿈나무사회복지관 실내놀이터"]["ask"]) == ["2027-01-09"] and list(got["광주솔로몬로파크 법놀이터"]["ask"]) == ["2027-01-08"]
+    assert all(s["kinds"] and set(s["kinds"]) <= set(screen.KINDS) for s in got.values())
+    assert all(set(v["kinds"]) <= set(screen.KINDS) for v in screen.sites.VENUES.values())
+
+
 def test_spots_know_their_closed_days():
     saved = json.loads((Path(screen.__file__).parent / "spots.json").read_text(encoding="utf-8"))
     got = {s["name"]: s["closed"] for s in screen.spots(saved, ["2026-12-31", "2027-01-01", "2027-01-03", "2027-01-04"])}

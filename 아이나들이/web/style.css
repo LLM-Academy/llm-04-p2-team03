@@ -336,6 +336,7 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--bar) - env
 .cards{display:grid;gap:8px}
 .rc{display:flex;align-items:center;gap:12px;width:100%;min-height:calc(var(--tap) + 44px);padding:8px 12px 8px 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);box-shadow:var(--lift);text-align:left}
 .rc strong{font-size:var(--t2);font-weight:900}
+.rc .s .tag{flex:none;margin-right:6px}
 .rc .n{flex:none;align-self:center;padding-left:8px;background:none;border:0}
 .picks.big{display:grid;gap:8px;margin:0}
 .picks.big button{min-height:var(--tap-l);border-color:var(--link);border-radius:var(--r-s);color:var(--link);font-size:var(--t3)}
