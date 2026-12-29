@@ -1,6 +1,6 @@
 # 어린이 체험 빈자리 감시
 
-광주의 어린이 체험 예약처를 30분마다 확인한다. 광주시 [바로예약](https://www.gwangju.go.kr/reserve/bookingList.do?pageId=reserve44&searchCate1=B)과 [키움뜰 실내놀이터](https://www.gjicare.or.kr/page/playground/play_list)에서 가족 조건에 맞는 자리가 새로 생기면 알리고 예약 전에 볼 정보를 정리한다. **예약 확정은 사람이 직접 한다.**
+광주의 어린이 체험 예약처를 30분마다 확인한다. 광주시 [바로예약](https://www.gwangju.go.kr/reserve/bookingList.do?pageId=reserve44&searchCate1=B), [키움뜰 실내놀이터](https://www.gjicare.or.kr/page/playground/play_list), [동구 상상목재놀이터](http://www.dgwoodculture.kr/bbs/content.php?co_id=fn_playground)에서 가족 조건에 맞는 자리가 새로 생기면 알리고 예약 전에 볼 정보를 정리한다. **예약 확정은 사람이 직접 한다.**
 
 | 장소 | 대상 | 설정 이름 |
 |---|---|---|
@@ -8,6 +8,8 @@
 | 빛고을국민안전체험관 새싹안전 | 만 4~6세 미취학 | `bitgoeul_sprout` |
 | 빛고을국민안전체험관 지진·산악·호우·생활·화재·응급·보건안전 | 초등학생 이상 | `bitgoeul_quake`, `_mountain`, `_rain`, `_living`, `_fire`, `_first_aid`, `_health` |
 | 키움뜰 실내놀이터 | 24개월~만 5세 | `kiumtteul` |
+| 동구 상상목재놀이터 | 만 8세 이하 | `wood_playground` |
+| 동구목재문화센터 나무 키트 만들기 | 만 3세부터 (키트마다 다름) | `wood_kit` |
 
 프로그램 접수는 남구·서구 도서관, 빛누리과학체험관, 국립광주과학관 교육 목록에서 읽는다. 과학관은 남은 자리를 보여 주지 않아 '미확인'으로 적는다.
 
@@ -31,6 +33,10 @@ cd 아이나들이\agent
 - `log`는 가족 조건과 상관없이 체험관과 키움뜰의 날짜별 상태(열림, 마감, 휴무 등)와 회차를 30분마다 `data/slots.csv`에, 도서관·과학관 프로그램을 `data/programs.csv`에 쌓는다. 매진율 계산용이며 `--until`(기본 2027-01-05)까지 돈다.
 - 주말은 매번 회차까지 연다. 빛고을·시청의 평일은 그날 남은 자리 합계가 바뀌었거나 2시간이 지났을 때만 회차를 다시 연다. 취소와 신청이 동시에 생겨 합계가 같으면 최대 2시간 늦게 알 수 있다.
 - 빛고을 달력은 모든 회차가 휴관인 날도 '마감'으로 표시한다. 이런 날은 `예약불가`로 적는다. 2026-12-25 23:35까지의 기록에는 '마감'으로 남아 있으니 매진율을 셀 때 뺀다.
+- 목재놀이터 달력에는 남은 수가 없어 열린 날을 매번 모두 누른다(30분에 30번 안팎). 달력은 쉬는 공휴일과 몇 달 뒤 토요일까지 `예약마감`으로 표시하므로, 전에 회차가 열린 것을 본 날만 `마감`으로 적고 나머지는 `예약불가`로 적는다. 처음부터 다 차 있던 날은 `예약불가`로 남으니 매진율이 실제보다 낮게 나올 수 있다.
+- 나무 키트는 교실마다 자리가 하나로 묶여 있어 키트 하나의 달력만 연다. 같은 시간에 교실이 여럿이면 가장 많이 남은 교실을 쓴다. (2026-12-29 확인)
+- 키움뜰 회차 시간은 `parse.py`와 `../supabase/functions/kids-watch/read.ts`에 적어 두었다. 2027년 1월부터 09:30, 13:00, 15:30에 시작한다([공지](https://www.gjicare.or.kr/notice/150)). 시간이 또 바뀌면 두 곳을 함께 고친다.
+- 체험 종류(`kinds`)는 장소와 시설에는 손으로, 프로그램에는 제목의 낱말로 붙인다(`screen.py`의 `KINDS`).
 - 필요한 자리 수는 장소마다 다르다(`guardian`). 새싹안전은 아이만 예약하고, 빛고을의 초등 이상 체험은 보호자도 인원에 넣는다. 시청과 키움뜰은 공식 안내에서 확인하지 못해 보호자까지 넣어 계산한다. 2026-12-25 확인: [새싹안전](https://www.gwangju.go.kr/gjsafe119/contentsView.do?pageId=gjsafe18), [생활안전](https://www.gwangju.go.kr/gjsafe119/contentsView.do?pageId=gjsafe15).
 - 결과는 화면과 `data/history.md`에 남는다. `config.json`과 `data/`는 저장소에 올라가지 않는다.
 

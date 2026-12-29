@@ -9,6 +9,11 @@ from . import sites
 DAYS = 35
 SAFETY = "/reserve/safetyCalendar.do?ctgryCd={}&typeCd=GNRL&pageId=reserve45"
 CITY = "/reserve/bookingList.do?pageId=reserve44&searchCate1=B"
+# 부모가 종류로 찾을 때 쓰는 말. AI(supabase/functions/kids-ask)와 화면(web/talk.js)도 같은 말을 쓴다.
+# 프로그램은 제목에 적힌 낱말로 붙인다. 하나가 여러 종류일 수 있고, 어느 것도 아니면 비워 둔다.
+KINDS = {"만들기": r"만들|공예|목공|도자|도예|달력|키트|미술|그리기|요리|쿠킹|베이킹|쿠키|케이크", "놀이": r"놀이", "안전체험": r"안전|소방|지진",
+         "과학": r"과학|인공지능|\bAI\b|코딩|로봇|생태|우주|천문|메이커|드론", "동물": r"동물|곤충|\b새\b|물고기", "전시공연": r"공연|전시|뮤지컬|인형극|연극|음악회|영화",
+         "교육": r"독서|교실|캠프|책|영어|역사|강좌|특강"}
 STALE = timedelta(hours=3)  # 이보다 오래 새로 읽지 못한 곳은 "지금 가능"이라고 하지 않는다
 LONGEST = 7  # 이보다 여러 날 이어지는 것은 나들이가 아니라 강좌로 보고 목록에서 뺀다
 KEEP = timedelta(days=7)  # 못 읽는 도서관과 과학관도 이만큼은 목록에 남긴다. 상태는 unsure가 바꾼다
@@ -97,6 +102,11 @@ def reopened(rows):
     return {k: t for k, t in seen.items() if clock(newest) - clock(t) <= timedelta(days=1)}
 
 
+def kinds(text):
+    """제목과 여는 곳 이름에서 읽은 체험 종류."""
+    return [k for k, words in KINDS.items() if re.search(words, text)]
+
+
 def venue_info(key, read=None):
     """장소마다 바뀌지 않는 안내. 화면이 Supabase의 자리에도 같은 안내를 붙인다."""
     from . import house  # house도 이 파일을 쓰는 finder를 부르므로 여기서 부른다
@@ -106,9 +116,9 @@ def venue_info(key, read=None):
     low, high = v["age"]
     if v.get("in_school") is False:
         high = 6
-    return {"name": v["name"], "guardian": v["guardian"], "target": v["target"], "ages": [low, high], "rules": v.get("rules", []) + house.rules(key, read), "fee": v["fee"],
+    return {"name": v["name"], "kinds": v["kinds"], "guardian": v["guardian"], "target": v["target"], "ages": [low, high], "rules": v.get("rules", []) + house.rules(key, read), "fee": v["fee"],
             "place": v["place"], "phone": v["phone"], "notes": v["notes"],
-            "url": sites.PLAY if v["kind"] == "play" else sites.BASE + (SAFETY.format(v["category"]) if v["kind"] == "safety" else CITY)}
+            "url": v["url"] if "url" in v else sites.PLAY if v["kind"] == "play" else sites.BASE + (SAFETY.format(v["category"]) if v["kind"] == "safety" else CITY)}
 
 
 def slots(rows, first, last, fresh=None, full=False, read=None):
@@ -216,7 +226,10 @@ def spots(saved, days):
             return "이날 휴관"
         return f"{w}요일 휴관" if w in s["closed_weekdays"] else ""
 
-    return [{**{k: s[k] for k in ("name", "gu", "how", "target", "ages", "fee", "hours", "tip", "url")}, "checked": saved["checked"],
+    def ask(s):
+        return {d: why for d in days for week, why in s.get("ask", {}).items() if "월화수목금토일"[date.fromisoformat(d).weekday()] in week}
+
+    return [{**{k: s[k] for k in ("name", "kinds", "gu", "how", "target", "ages", "fee", "hours", "tip", "url")}, "phone": s.get("phone", ""), "ask": ask(s), "checked": saved["checked"],
              "closed": {d: why for d in days if (why := shut(s, d))}} for s in saved["spots"]]
 
 
@@ -240,14 +253,14 @@ def build(data, cafes, events, now=None, exhibitions=(), manual=None, places=Non
     rows, saved, read = load(data / "slots.csv"), data / "libraries.json", house.load(data)
     urls = {i: p["url"] for lib in json.loads(saved.read_text(encoding="utf-8")).values() for i, p in lib.items()} if saved.exists() else {}
     iso = lambda s: f"{s[:4]}-{s[4:6]}-{s[6:]}"
+    listed = once(programs(latest(data / "programs.csv", lambda r: r["번호"].split(":")[0]), today.isoformat(), urls) + by_hand(manual, now), finder.programs(data, now))
     return {
         "made": now.strftime("%Y-%m-%d %H:%M"),
         "days": days,
         "venues": {key: venue_info(key, read) for key in sites.VENUES},
         "slots": slots(current(rows), first, last, reopened(rows), read=read),
         "full": slots(current(rows), first, last, full=True, read=read),
-        "programs": once(programs(latest(data / "programs.csv", lambda r: r["번호"].split(":")[0]), today.isoformat(), urls)
-        + by_hand(manual, now), finder.programs(data, now)),
+        "programs": [{**p, "kinds": kinds(f"{p['title']} {p['library']}")} for p in listed],
         "shows": merge(shows, manual, first, last),
         "exhibitions": [e for e in exhibitions if e["end"] >= first and e["start"] <= last],
         "events": [{"title": e["title"], "place": e.get("addr1", ""), "phone": e.get("tel", ""), "start": iso(e["eventstartdate"]),

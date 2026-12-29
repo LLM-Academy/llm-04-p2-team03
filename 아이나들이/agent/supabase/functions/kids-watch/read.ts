@@ -124,7 +124,10 @@ async function city(venue: string, today: string, open_: Open): Promise<Row[]> {
   return rows;
 }
 
-const HOURS: Record<number, [string, string]> = { 1: ["10:00", "11:30"], 2: ["13:30", "15:00"], 3: ["15:30", "17:00"] };
+// 달력에는 회차 번호만 나온다. 2027년 1월부터 120분으로 늘었다 (2026-12-29 공지). 또 바뀌면 watcher/parse.py와 함께 고친다.
+type Hours = Record<number, [string, string]>;
+const HOURS: Hours = { 1: ["09:30", "11:30"], 2: ["13:00", "15:00"], 3: ["15:30", "17:30"] };
+const HOURS_2026: Hours = { 1: ["10:00", "11:30"], 2: ["13:30", "15:00"], 3: ["15:30", "17:00"] };
 
 async function play(venue: string, today: string): Promise<Row[]> {
   const site = new Site(), last = plus(today, DAYS_AHEAD), rows: Row[] = [], totals = new Map<string, number>();
@@ -140,8 +143,8 @@ async function play(venue: string, today: string): Promise<Row[]> {
       if (date <= today || date > last) continue;
       // 평일 1회차는 단체용이다. 예약마감 표시는 숫자보다 우선한다.
       const n = Math.max(+seat[2] - +seat[1], 0), group = term === 1 && new Date(date + "T00:00:00Z").getUTCDay() !== 6;
-      const ok = !group && (/\brs_ing\b/.test(body) || !n), left = ok ? n : 0;
-      rows.push({ venue, date, term, start: HOURS[term][0], end: HOURS[term][1], remaining: left, status: state(left, ok) });
+      const ok = !group && (/\brs_ing\b/.test(body) || !n), left = ok ? n : 0, hours = (date >= "2027" ? HOURS : HOURS_2026)[term];
+      rows.push({ venue, date, term, start: hours[0], end: hours[1], remaining: left, status: state(left, ok) });
       totals.set(date, (totals.get(date) ?? 0) + left);
     }
   }

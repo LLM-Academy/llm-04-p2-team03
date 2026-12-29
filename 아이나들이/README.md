@@ -35,7 +35,7 @@ flowchart TD
 | 조건·규정 대조 | 나이, 인원, 보호자 규정, 사는 곳, 휴관일을 맞춰 보고 안 맞는 이유 표시 | 규칙 |
 | 대안 추천 | 마감된 자리 대신 같은 날 갈 만한 곳을 최대 2곳 추천 | 규칙 |
 | 다시 찾기 | 모두 함께 갈 자리가 없으면 아이들을 나눠 가는 방법, 시간이나 날짜 하나만 바꾸면 되는 자리를 보여 줌 | 규칙 |
-| 말로 찾기 | 글자로 적거나 마이크로 말하면 부모의 말을 이해하고, 빠진 것을 한 번 되묻고, 막히면 방법을 바꿔 세 번까지 찾음. 자리·나이·규정은 코드가 확인 (배포 주소에서 작동) | AI + 규칙 |
+| 말로 찾기 | 글자로 적거나 마이크로 말하면 부모의 말을 이해하고, 빠진 것을 한 번 되묻고, 막히면 방법을 바꿔 세 번까지 찾음. "만들기"처럼 종류로도 찾고, 답은 예약 가능·바로 방문·자리는 직접 확인·조건 확인필요 네 가지로 나눠 보여 줌. 자리·나이·규정은 코드가 확인 (배포 주소에서 작동) | AI + 규칙 |
 | 새 프로그램 찾기 | 누리집 공지와 포스터를 읽고 어린이용을 골라 담음 (하루 한 번) | AI |
 | 다른 선택 | 공연, 전시, 키즈카페를 좌우로 넘겨 보기 | 규칙 |
 
@@ -50,6 +50,7 @@ flowchart TD
 | 시청 어린이 안전체험관 | [광주시 바로예약](https://www.gwangju.go.kr/reserve/bookingList.do?pageId=reserve44&searchCate1=B) | 날짜·회차별 남은 자리 | 약 10분 |
 | 빛고을국민안전체험관 8종 | [광주시 바로예약](https://www.gwangju.go.kr/reserve/safetyCalendar.do?ctgryCd=A&typeCd=GNRL&pageId=reserve45) | 날짜·회차별 남은 자리 | 약 10분 |
 | 키움뜰 실내놀이터 | [광주육아종합지원센터](https://www.gjicare.or.kr/page/playground/play_list) | 날짜·회차별 남은 자리 | 약 10분 |
+| 동구 상상목재놀이터, 나무 키트 만들기 | [동구목재문화센터](http://www.dgwoodculture.kr/bbs/content.php?co_id=fn_kit) | 날짜·회차별 남은 자리 | 약 30분 |
 | 도서관 어린이 프로그램 | [남구](https://lib.namgu.gwangju.kr/main/clturReq), [서구](https://library.seogu.gwangju.kr/course/18788668475.kb) 도서관 | 대상, 일정, 접수 기간, 남은 자리 | 약 30분 |
 | 빛누리과학체험관 | [빛누리과학체험관](https://gice.jge.go.kr/apply.es?mid=a10310030300&pid=PROG041) | 대상, 일정, 접수 상태, 남은 자리 | 약 30분 |
 | 국립광주과학관 교육 | [국립광주과학관](https://www.sciencecenter.or.kr) | 대상, 일정, 접수 상태 (남은 자리는 공개하지 않음) | 약 30분 |

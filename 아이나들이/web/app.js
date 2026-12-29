@@ -69,26 +69,30 @@ const need = (s) => (s.guardian === false ? who(s).length : family.people);
 
 // 우리 집 조건과 안내에 적힌 규정을 하나씩 맞춰 본다. 안내에 없거나 우리가 모르는 것은 짐작하지 않고 ask(확인 필요)로 둔다.
 function checks(x) {
-  const kids = who(x), adults = family.people - family.kids.length, out = [], add = (state, text, brief) => out.push({ state, text, brief });
+  const kids = who(x), adults = family.people - family.kids.length, out = [], add = (state, text, brief, small = false) => out.push({ state, text, brief, small });  // small: 확인하면 좋지만 갈 수 있는지를 가르지는 않는 것
   const more = (x.rules || []).find((r) => r.kind === "per_adult_more");  // 조건이 맞으면 더 데려갈 수 있는 예외. 신청한 보호자 한 명에게만 쓴다
   if (!x.ages) add("ask", "대상 나이");
   else if (kids.length < family.kids.length) add("part", `${names(kids)}만 대상`);
   else add("ok", "나이");
-  if (x.venue) x.guardian === null ? add("ask", "보호자도 인원에 넣는지") : add("ok", x.guardian ? `보호자까지 ${family.people}명 예약` : `아이만 ${kids.length}명 예약`);
+  if (x.venue) x.guardian === null ? add("ask", "보호자도 인원에 넣는지", "", true) : add("ok", x.guardian ? `보호자까지 ${family.people}명 예약` : `아이만 ${kids.length}명 예약`);
   for (const r of x.rules || []) {
-    if (r.kind === "ask") add("ask", r.text);
+    if (r.kind === "ask") add("ask", r.text, "", !!r.small);
     // 만 나이로도 세는 나이로도 대상이면 물어볼 것이 없다.
     if (r.kind === "age_basis" && x.ages && kids.some((k) => { const n = k.year && new Date().getFullYear() - k.year + 1; return !n || n < x.ages[0] || n > x.ages[1]; })) add("ask", "적힌 나이가 만 나이인지");
     if (r.kind === "per_adult") kids.length <= adults * r.n ? add("ok", `보호자 1명이 아이 ${r.n}명까지`)
       : more && kids.length <= more.n + (adults - 1) * r.n ? add("if", `${more.who}라면 보호자 1명이 아이 ${more.n}명까지 돼요.${more.papers.length ? ` ${more.papers.join(", ")}를 꼭 챙기세요.` : ""}`, `${more.who}만${more.papers.length ? ", 서류 필요" : ""}`)
       : add("no", `보호자 1명이 아이 ${r.n}명까지라 보호자가 ${Math.ceil(kids.length / r.n)}명 필요`);
     if (r.kind === "age_only" && x.ages && kids.length && kids.length < family.kids.length) add("part", `${names(family.kids.filter((k) => !kids.includes(k)))}는 함께 들어갈 수 없음`);
-    if (r.kind === "home") family.home === "gwangju" ? add("ok", "광주 아이만") : family.home === "other" ? add("no", "광주 아이만 이용") : add("ask", family.home ? "전남에 사는 아이도 되는지" : "광주 아이만 이용, 사는 곳을 골라 주세요");
+    if (r.kind === "home") family.home === "gwangju" ? add("ok", "광주 아이만") : family.home === "other" ? add("no", "광주 아이만 이용") : add("ask", family.home ? "전남에 사는 아이도 되는지" : "광주 아이만 이용, 사는 곳을 골라 주세요", "", !family.home);
     if (r.kind === "team") family.people === r.n ? add("ok", `${r.n}명 한 팀`) : add("ask", `${r.n}명이 한 팀인데 ${family.people}명도 되는지`);
   }
   return out;
 }
 const FIT = { no: "안 맞음", part: "일부만 맞음", if: "조건부 가능", ask: "확인 필요", ok: "맞음" };
+// 답의 상태 네 가지. 갈 수 있는지 모르는 것이 하나라도 있으면 자리가 있어도 "조건 확인필요"다.
+const STATE = { ready: ["예약 가능", "now"], visit: ["바로 방문", "now"], seat: ["자리는 직접 확인", "wait"], ask: ["조건 확인필요", "wait"] };
+const stateOf = (x) => (!x.ages || checks(x).some((c) => c.state === "if" || c.state === "ask" && !c.small) ? "ask" : x.how === "현장" ? "visit" : x.how || x.remaining === null ? "seat" : "ready");
+const stateTag = (x) => { const [text, color] = STATE[stateOf(x)]; return `<b class="tag ${color}">${text}</b>`; };
 const clash = (x) => checks(x).some((c) => c.state === "no");
 const chip = (state, text) => `<span class="fit"><b class="${state}">${FIT[state]}</b> ${esc(text)}</span>`;
 // 포스터 그림에서 읽은 것은 누리집 글과 맞춰 보지 못했으므로 원문을 보게 한다. 줄 전체가 원문 링크다.
@@ -115,12 +119,17 @@ const call = (phone) => (phone ? `<a href="tel:${esc(phone.replace(/~.*/, ""))}"
 // 그날 하는 프로그램인지. 제목에 토요일반처럼 요일이 있으면 그 요일만 본다.
 const runs = (p, d) => { if (p.days) return p.days.includes(d); const w = [...p.title.matchAll(/([월화수목금토일])요일/g)].map((m) => m[1]); return !!p.start && p.start <= d && d <= p.end && (!w.length || w.includes(parts(d).w)); };
 const weekend = (d) => "토일".includes(parts(d).w);
-const course = (name) => { const m = name.match(/^(빛고을국민안전체험관) (.+)$/); return m ? [m[2], m[1]] : [name, ""]; };
+const course = (name) => { const m = name.match(/^(빛고을국민안전체험관|동구목재문화센터) (.+)$/); return m ? [m[2], m[1]] : [name, ""]; };
 
 // 지켜보기. 마감됐거나 우리 가족에게 자리가 모자란 것을 골라 두면, 새 자료를 받을 때마다 자리가 났는지 본다.
 const WATCH = "gwangju-kids-watch", REFRESH = 5 * 60 * 1000;
 let watching = {};
 try { const w = JSON.parse(localStorage.getItem(WATCH)); if (w && typeof w === "object" && !Array.isArray(w)) watching = w; } catch { /* 저장소를 못 쓰면 이번 화면에서만 */ }
+// 키움뜰은 2027년 1월부터 회차 시간이 바뀌었다. 옛 시간으로 켜 둔 알림이 끊기지 않게 새 시간으로 옮긴다.
+for (const [key, w] of Object.entries(watching)) {
+  const m = /^(kiumtteul\|2027-\d\d-\d\d\|)(10:00|13:30)$/.exec(key), to = m && { "10:00": "09:30", "13:30": "13:00" }[m[2]];
+  if (to) { delete watching[key]; watching[m[1] + to] = { ...w, when: w.when.replace(m[2], to) }; }
+}
 const saveWatch = () => { try { localStorage.setItem(WATCH, JSON.stringify(watching)); } catch { /* 저장 없이 계속 */ } };
 const slotKey = (s) => `${s.venue}|${s.date}|${s.start}`;
 
@@ -156,9 +165,25 @@ function ageLimit(text) {
 }
 // 남은 자리를 읽지 않는 시설. 그날 여는 곳만 쓰고, 예매가 필요한지 그냥 가도 되는지를 먼저 말한다.
 const SPOT = { 예매: "신청처에서 확인", 현장: "예약 없이 가요" };
-const spotsOn = (d) => (data.spots || []).filter((s) => !s.closed[d] && who(s).length);
-const spotView = (s) => ({ other: { kind: SPOT[s.how], title: s.name, lines: [s.gu, s.target, s.hours, s.fee, s.tip, only(s), `${short(s.checked)} 공식 안내에서 확인`], url: s.url, action: "공식 안내 보기",
+const spotsOn = (d) => (data.spots || []).filter((s) => !s.closed[d] && who(s).length).map((s) => (s.ask?.[d] ? { ...s, rules: [{ kind: "ask", text: s.ask[d] }] } : s));
+const spotView = (s) => ({ other: { kind: s.rules ? STATE.ask[0] : SPOT[s.how], ask: s.rules?.map((r) => r.text).join(", "), phone: s.rules && s.phone, title: s.name, lines: [s.gu, s.target, s.hours, s.fee, s.tip, only(s), `${short(s.checked)} 공식 안내에서 확인`], url: s.url, action: s.how === "예매" && !s.rules ? "예매 화면에서 자리 보기" : "이용 안내 보기",
   sub: s.how === "예매" ? "남은 자리는 신청처에서 확인해 주세요." : "붐비면 기다릴 수 있어요. 갑자기 쉬는 날도 있으니 가기 전에 공식 안내를 봐 주세요." } });
+const showView = (s) => ({ other: { kind: "공연", title: s.title, lines: [s.times, s.place, s.fee, s.target], url: s.url, action: "예매 안내" } });
+const exhibitionView = (e) => ({ other: { kind: "전시", title: e.title, lines: [e.place, `${e.fee} · ${short(e.end)}까지`, /어린이/.test(e.title) ? "" : "아이가 볼 만한지는 확인 못 함"], url: e.url, action: "전시 안내" } });
+// 안내에 적힌 시간으로 오전이나 오후에 여는지 본다. "평일 …, 토요일 …"이면 그 요일 것만, "10:00~17:00"이면 그 사이를 모두 여는 것으로 본다.
+function openAt(hours, d, time) {
+  if (time === "any") return true;
+  const sat = weekend(d), day = [...hours.matchAll(/(평일|토요일)([^가-힣]*(?:\([^)]*\))?[^가-힣]*)/g)].filter((m) => (m[1] === "토요일") === sat).map((m) => m[2]).join(" ");
+  const list = (day || hours).replace(/\([^)]*\)/g, "").match(/\d\d:\d\d(?:~\d\d:\d\d)?/g) || [];
+  return !list.length || list.some((t) => { const [from, to = from] = t.split("~"); return time === "am" ? from < "12:00" : from >= "12:00" || to > "13:00"; });
+}
+// 자리를 읽지 않지만 갈 수 있는 곳. 공연과 전시는 부모가 찾을 때만 넣는다.
+const visitsOn = (d, kind = "") => [
+  ...spotsOn(d).map((s) => ({ ...s, ...spotView(s) })),
+  ...(kind !== "전시공연" ? [] : [
+    ...data.shows.filter((s) => s.days.includes(d)).map((s) => ({ name: s.title, gu: s.place, hours: s.times, how: "예매", ages: ageLimit(s.target), kinds: [kind], ...showView(s) })),
+    ...data.exhibitions.filter((e) => showing(e, d)).map((e) => ({ name: e.title, gu: e.place, hours: "", how: "현장", ages: null, kinds: [kind], ...exhibitionView(e) }))]),
+].filter((x) => who(x).length === family.kids.length && openAt(x.hours, d, family.time) && (!kind || x.kinds?.includes(kind)));
 function instead({ src, date: d }) {
   if (!src || !data.days.includes(d)) return [];
   const kids = who(src), fits = (x) => kids.every((k) => who(x).includes(k)), whom = names(kids);
@@ -210,7 +235,7 @@ function showWatch() {
     return `<li class="place"><h3>${esc(name)}</h3><p class="sub">날짜·시간 ${list.length}개${on ? ` · 알림 ${on}개 켜짐` : ""}</p><ul>${rows.slice(0, ROUNDS).join("")}</ul>${more > 0 ? `<details data-more="${esc(name)}"${opened.has(name) ? " open" : ""}><summary>${more}개 더 보기</summary><ul>${rows.slice(ROUNDS).join("")}</ul></details>` : ""}</li>`;
   });
   const count = Object.keys(watching).length;
-  $("watch-note").textContent = !items.length ? "이 조건에서는 마감된 자리가 없어요." : count ? `${count}개를 지켜보고 있어요. 이 화면을 켜 두면 자리가 났을 때 알려드려요.` : `가고 싶은 자리를 골라 두세요. 약 ${data.live ? 10 : 30}분마다 취소 자리를 확인해요. ${KEEP_OPEN}`;
+  $("watch-note").textContent = !items.length ? "이 조건에서는 마감된 자리가 없어요." : count ? `${count}개를 지켜보고 있어요. 이 화면을 켜 두면 자리가 났을 때 알려드려요.` : `가고 싶은 자리를 골라 두세요. 약 ${data.live ? "10~30" : 30}분마다 취소 자리를 확인해요. ${KEEP_OPEN}`;
   $("watch-note").classList.toggle("lone", !count);
   $("full").innerHTML = html.slice(0, PLACES_SHOWN).join("");
   const rest = $("full-rest");
@@ -446,8 +471,8 @@ function listOf(d) {
   }
   // 마감됐거나 자리가 모자란 것은 흐리게 두고, 종으로 맡겨 둘 수 있게 한다.
   for (const i of fullItems().filter((x) => x.date === d)) add(i.src.venue ? "play" : "book", { wait: i.key }, { big: i.left ? `${i.left}뿐` : "마감", name: course(i.name)[0], info: [i.src.venue ? i.src.start || "하루 전체" : i.src.library, shortSite(course(i.name)[1]), i.only], dim: true, watch: i });
-  for (const s of data.shows.filter((x) => x.days.includes(d))) add("show", { other: { kind: "공연", title: s.title, lines: [s.times, s.place, s.fee, s.target], url: s.url, action: "예매 안내" } }, { big: "공연", name: s.title, info: [s.times, s.place] });
-  for (const e of data.exhibitions.filter((x) => showing(x, d))) add("show", { other: { kind: "전시", title: e.title, lines: [e.place, `${e.fee} · ${short(e.end)}까지`, /어린이/.test(e.title) ? "" : "아이가 볼 만한지는 확인 못 함"], url: e.url, action: "전시 안내" } }, { big: "전시", name: e.title, info: [e.place, e.fee] });
+  for (const s of data.shows.filter((x) => x.days.includes(d))) add("show", showView(s), { big: "공연", name: s.title, info: [s.times, s.place] });
+  for (const e of data.exhibitions.filter((x) => showing(x, d))) add("show", exhibitionView(e), { big: "전시", name: e.title, info: [e.place, e.fee] });
   for (const e of data.events.filter((x) => x.start <= d && d <= x.end)) add("show", { other: { kind: "행사", title: e.title, lines: [e.place.replace("전남광주통합특별시 ", ""), `${short(e.end)}까지`, "아이가 볼 만한지는 확인 못 함"], phone: e.phone } }, { big: "행사", name: e.title, info: [`${short(e.end)}까지`] });
   for (const s of spotsOn(d)) add("play", spotView(s), { big: s.how, name: s.name, info: [SPOT[s.how], s.fee.length < 9 ? s.fee : s.gu], tags: flag(s) });
   for (const c of data.cafes) {
@@ -595,8 +620,8 @@ function programView(it) {
     ${it.why ? `<p class="why ai">${esc(it.why)}</p>` : ""}${before(p)}`,
   `${applyTo(p.url, p.poster ? "원문 보기" : "신청하러 가기", it.bad, { key: `program|${p.id}`, name: p.title, date: d || "9999-12-31" })}<p class="sub note">신청은 공식 누리집에서 해 주세요.</p>`];
 }
-const otherView = ({ other: o }) => [`<p class="kicker">${esc(o.kind)}</p><h2 class="big">${esc(o.title)}</h2>${o.lines.filter(Boolean).map((l) => `<p class="meta">${esc(l)}</p>`).join("")}<p class="sub">${esc(o.sub || "빈자리는 알 수 없어요. 공연은 예매처에서, 키즈카페는 전화로 확인해 주세요.")}</p>`,
-  o.phone ? `<a class="go ghost" href="tel:${esc(o.phone.replace(/~.*/, ""))}">${esc(o.phone)} 전화</a>` : applyTo(o.url, o.action || "안내 보기", true)];
+const otherView = ({ other: o, why, date }) => [`<p class="kicker">${esc([o.kind, why !== undefined && date && dayTitle(date)].filter(Boolean).join(" · "))}</p><h2 class="big">${esc(o.title)}</h2>${o.ask ? `<div class="warn"><b>가기 전에 전화로 확인하세요</b><p>${esc(o.ask)}</p></div>` : ""}${why ? `<p class="why ai">${esc(why)}</p>` : ""}${o.lines.filter(Boolean).map((l) => `<p class="meta">${esc(l)}</p>`).join("")}<p class="sub">${esc(o.sub || "빈자리는 알 수 없어요. 공연은 예매처에서, 키즈카페는 전화로 확인해 주세요.")}</p>`,
+  (o.phone ? `<a class="go ghost" href="tel:${esc(o.phone.replace(/~.*/, ""))}">${esc(o.phone)} 전화</a>` : "") + (o.phone && !o.url ? "" : applyTo(o.url, o.action || "안내 보기", true))];
 function drawDetail() {
   const it = stack.at(-1), [html, foot] = withFamily(it.family || family, () => (it.split ? splitView(it) : it.slot ? slotView(it) : it.program ? programView(it) : otherView(it)));
   $("detail").innerHTML = html;
@@ -774,7 +799,7 @@ let quick = "";
 function showQuick() {
   const now = new Date(), near = (d, n) => (Date.parse(d) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000 <= n;
   const sat = data.days.find((d) => parts(d).w === "토" && near(d, 7)), full = fullItems().find((i) => i.src?.venue && data.days.includes(i.date) && near(i.date, 14) && matches(i.date).length);  // 대신 갈 자리가 있는 날로
-  const list = [sat && "이번 토요일 갈 곳", near(data.days[0], 1) && "내일 갈 곳", full && `${parts(full.date).m}월 ${parts(full.date).d}일 ${full.name.split(" ")[0]} 가고 싶어`].filter(Boolean);
+  const list = [sat && "이번 토요일 갈 곳", sat && "이번 토요일 만들기 할 곳", near(data.days[0], 1) && "내일 갈 곳", full && `${parts(full.date).m}월 ${parts(full.date).d}일 ${full.name.replace(/^동구 ?/, "").split(" ")[0]} 가고 싶어`].filter(Boolean);
   const last = lastSaved() ? '<button type="button" class="last" data-last>방금 찾은 결과 보기</button>' : "";
   if (list.join("|") + last === quick) return;
   quick = list.join("|") + last;
@@ -859,7 +884,7 @@ function showSet() {
   $("set-family").innerHTML = `<p>${example ? "아직 넣지 않았어요. 지금은 예시로 보여 드려요." : esc(familyLine())}</p><button type="button" class="btn" id="set-kids">바꾸기</button>`;
   for (const b of $("tab-more").querySelectorAll("[data-size]")) b.setAttribute("aria-pressed", b.dataset.size === look.size);
   for (const b of $("tab-more").querySelectorAll("[data-theme]")) b.setAttribute("aria-pressed", b.dataset.theme === look.theme);
-  $("every").textContent = data ? `약 ${data.live ? 10 : 30}분마다 빈자리를 다시 확인해요.` : "지금은 자료를 받지 못했어요.";
+  $("every").textContent = data ? data.live ? "약 10분마다 빈자리를 다시 확인해요. 동구목재문화센터와 도서관은 약 30분마다예요." : "약 30분마다 빈자리를 다시 확인해요." : "지금은 자료를 받지 못했어요.";
   $("set-wipe").innerHTML = `${wiped ? '<p role="status"><b>이 기기에 저장한 정보를 모두 지웠어요.</b></p>' : ""}${sure === "wipe" ? sureRow("wipe", "아이 정보, 켜 둔 알림, 화면 설정을 모두 지워요. 되돌릴 수 없어요.", "모두 지우기") : '<button type="button" class="btn" data-sure="wipe">내 정보 모두 지우기</button>'}`;
   $("set-report").innerHTML = `<p class="sub">자리 수나 시간이 다르면 각 시설 전화로 확인해 주세요.</p>${link(REPORT_URL) ? `<a class="btn" href="${link(REPORT_URL)}" target="_blank" rel="noopener">틀린 정보 알리기</a>` : ""}`;
 }
