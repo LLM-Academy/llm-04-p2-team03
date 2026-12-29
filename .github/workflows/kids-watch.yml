@@ -50,6 +50,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          KOPIS_KEY: ${{ secrets.KOPIS_KEY }}
         run: python -u -m watcher log --once --data "$STATE" --out "$STATE/data.json"
 
       - name: 기록 저장하기

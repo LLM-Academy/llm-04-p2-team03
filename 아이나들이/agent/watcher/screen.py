@@ -228,9 +228,10 @@ def by_hand(manual, now):
             for p in manual["programs"] if p["end"] >= now.date().isoformat()]
 
 
-def build(data, cafes, events, now=None, exhibitions=(), manual=None, places=None):
+def build(data, cafes, events, now=None, exhibitions=(), manual=None, places=None, shows=None):
     now = now or datetime.now()
     from . import finder, house  # 둘 다 이 파일을 쓰므로 여기서 부른다
+    from .shows import merge
 
     manual = manual or {"programs": [], "shows": [], "checked": ""}
     today = now.date()
@@ -247,8 +248,7 @@ def build(data, cafes, events, now=None, exhibitions=(), manual=None, places=Non
         "full": slots(current(rows), first, last, full=True, read=read),
         "programs": once(programs(latest(data / "programs.csv", lambda r: r["번호"].split(":")[0]), today.isoformat(), urls)
         + by_hand(manual, now), finder.programs(data, now)),
-        "shows": [{**{k: s[k] for k in ("title", "place", "times", "fee", "target", "url")}, "days": s["days"], "checked": manual["checked"]}
-                  for s in manual["shows"] if max(s["days"]) >= first],
+        "shows": merge(shows, manual, first, last),
         "exhibitions": [e for e in exhibitions if e["end"] >= first and e["start"] <= last],
         "events": [{"title": e["title"], "place": e.get("addr1", ""), "phone": e.get("tel", ""), "start": iso(e["eventstartdate"]),
                     "end": iso(e["eventenddate"])} for e in events if iso(e["eventenddate"]) >= first and iso(e["eventstartdate"]) <= last],

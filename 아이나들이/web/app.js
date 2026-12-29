@@ -1012,7 +1012,7 @@ const load = () => Promise.all([getJson("data.json", 20000), getJson(LIVE, 8000)
   $("checked").textContent = `${short(newest.slice(0, 10))} ${newest.slice(11)}`;
   lastSeen = Date.parse(`${newest.replace(" ", "T")}:00+09:00`);
   $("foot").textContent = "자리는 그사이 찰 수 있어요. 신청은 각 누리집에서 직접 해 주세요. 자료 출처와 확인 시각은 설정에 있어요.";
-  $("source").textContent = `자리는 ${oldest}부터 ${newest.slice(11)} 사이에 확인한 값이라 그사이 찰 수 있어요. 신청은 각 누리집에서 직접 해 주세요. 공연, 국립아시아문화전당, 키즈카페 정보는 2026-12-25에 손으로 모았어요.`;
+  $("source").textContent = `자리는 ${oldest}부터 ${newest.slice(11)} 사이에 확인한 값이라 그사이 찰 수 있어요. 신청은 각 누리집에서 직접 해 주세요. ${data.shows.some((s) => s.kopis) ? "공연은 공연예술통합전산망(KOPIS, 예술경영지원센터)에서 받고, 거기에 없는 공연과 " : "공연, "}국립아시아문화전당, 키즈카페 정보는 2026-12-25에 손으로 모았어요.`;
   tell();
   tellOpening();
   render();
