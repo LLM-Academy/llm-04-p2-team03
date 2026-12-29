@@ -10,6 +10,7 @@ DAYS = 35
 SAFETY = "/reserve/safetyCalendar.do?ctgryCd={}&typeCd=GNRL&pageId=reserve45"
 CITY = "/reserve/bookingList.do?pageId=reserve44&searchCate1=B"
 STALE = timedelta(hours=3)  # 이보다 오래 새로 읽지 못한 곳은 "지금 가능"이라고 하지 않는다
+LONGEST = 7  # 이보다 여러 날 이어지는 것은 나들이가 아니라 강좌로 보고 목록에서 뺀다
 KEEP = timedelta(days=7)  # 못 읽는 도서관과 과학관도 이만큼은 목록에 남긴다. 상태는 unsure가 바꾼다
 clock = lambda s: datetime.strptime(s, "%Y-%m-%d %H:%M")
 
@@ -96,19 +97,21 @@ def reopened(rows):
     return {k: t for k, t in seen.items() if clock(newest) - clock(t) <= timedelta(days=1)}
 
 
-def venue_info(key):
+def venue_info(key, read=None):
     """장소마다 바뀌지 않는 안내. 화면이 Supabase의 자리에도 같은 안내를 붙인다."""
+    from . import house  # house도 이 파일을 쓰는 finder를 부르므로 여기서 부른다
+
     v = sites.VENUES[key]
     # 화면의 나이 눈금: 미취학은 만 나이, 초등 1학년부터 7, 8, 9...
     low, high = v["age"]
     if v.get("in_school") is False:
         high = 6
-    return {"name": v["name"], "guardian": v["guardian"], "target": v["target"], "ages": [low, high], "rules": v.get("rules", []), "fee": v["fee"],
+    return {"name": v["name"], "guardian": v["guardian"], "target": v["target"], "ages": [low, high], "rules": v.get("rules", []) + house.rules(key, read), "fee": v["fee"],
             "place": v["place"], "phone": v["phone"], "notes": v["notes"],
             "url": sites.PLAY if v["kind"] == "play" else sites.BASE + (SAFETY.format(v["category"]) if v["kind"] == "safety" else CITY)}
 
 
-def slots(rows, first, last, fresh=None, full=False):
+def slots(rows, first, last, fresh=None, full=False, read=None):
     """신청할 수 있는 회차. full이면 꽉 찬 회차이고, 회차를 모르는 날은 시작 시각이 빈 하루 한 줄이다."""
     out, known = [], {(r["장소"], r["날짜"]) for r in rows if r["회차"]}
     for r in rows:
@@ -119,7 +122,7 @@ def slots(rows, first, last, fresh=None, full=False):
                 continue
         elif not r["회차"] or r["상태"] != "열림" or int(r["남은자리"] or 0) < 1:
             continue
-        out.append({"venue": r["장소"], **venue_info(r["장소"]), "reopened": (fresh or {}).get((r["장소"], r["날짜"], r["회차"]), ""), "date": r["날짜"], "start": r["시작"], "end": r["끝"],
+        out.append({"venue": r["장소"], **venue_info(r["장소"], read), "reopened": (fresh or {}).get((r["장소"], r["날짜"], r["회차"]), ""), "date": r["날짜"], "start": r["시작"], "end": r["끝"],
                     "remaining": int(r["남은자리"] or 0), "checked": r["조회시각"]})
     return sorted(out, key=lambda s: (s["date"], s["start"], s["name"]))
 
@@ -166,12 +169,17 @@ def rules(text):
     return out
 
 
+def long(start, end):
+    """몇 주씩 다니는 강좌인지."""
+    return (date.fromisoformat(end[:10]) - date.fromisoformat(start[:10])).days >= LONGEST
+
+
 def programs(rows, today, urls):
     out = []
     for r in rows:
         days = re.findall(r"\d{4}\.\d\d\.\d\d", r["일정"])
         start, end = (days[0].replace(".", "-"), days[-1].replace(".", "-")) if days else ("", "")
-        if end and end < today:
+        if end and (end < today or long(start, end)):
             continue
         num = lambda k: int(r[k]) if r[k] else None
         out.append({"id": r["번호"], "library": r["도서관"] + ("도서관" if r["번호"].startswith(("namgu:", "seogu:")) else ""), "title": r["제목"], "target": r["대상"], "ages": ages(r["대상"]),
@@ -179,6 +187,13 @@ def programs(rows, today, urls):
                     "start": start, "end": end, "apply": r["접수기간"], "status": r["상태"], "remaining": num("남은자리"),
                     "waiting": num("남은대기"), "checked": r["조회시각"], "url": urls.get(r["번호"], "")})
     return sorted(out, key=lambda p: (p["status"] != "접수중", p["start"] or "9"))
+
+
+def once(listed, found):
+    """AI가 찾은 것 가운데 이미 목록에 있는 것은 뺀다. 도서관 프로그램을 다른 기관이 포스터로 다시 알리는 일이 있다."""
+    key = lambda p: (re.sub(r"\W", "", p["title"]), p["start"])
+    have = {key(p) for p in listed}
+    return listed + [p for p in found if key(p) not in have]
 
 
 def closed_reason(cafe, day):
@@ -193,6 +208,18 @@ def closed_reason(cafe, day):
     return f"{rule} 휴무" if hit else ""
 
 
+def spots(saved, days):
+    """남은 자리를 읽지 않는 시설. 날마다 여는지만 정하고, 자리가 있다고 하지 않는다."""
+    def shut(s, day):
+        w = "월화수목금토일"[date.fromisoformat(day).weekday()]
+        if day in s.get("closed_dates", []) or s.get("holidays") and day in saved["public_holidays"]:
+            return "이날 휴관"
+        return f"{w}요일 휴관" if w in s["closed_weekdays"] else ""
+
+    return [{**{k: s[k] for k in ("name", "gu", "how", "target", "ages", "fee", "hours", "tip", "url")}, "checked": saved["checked"],
+             "closed": {d: why for d in days if (why := shut(s, d))}} for s in saved["spots"]]
+
+
 def by_hand(manual, now):
     """손으로 적은 프로그램. 신청이 시작된 뒤의 자리는 알 수 없으므로 접수중이라고 하지 않는다."""
     return [{**{k: p[k] for k in ("id", "library", "title", "target", "ages", "start", "end", "url")}, "apply": p["opens"], "born": born(p["target"]), "rules": rules(p["target"]),
@@ -201,30 +228,31 @@ def by_hand(manual, now):
             for p in manual["programs"] if p["end"] >= now.date().isoformat()]
 
 
-def build(data, cafes, events, now=None, exhibitions=(), manual=None):
+def build(data, cafes, events, now=None, exhibitions=(), manual=None, places=None, shows=None):
     now = now or datetime.now()
-    from . import finder  # finder가 이 파일을 쓰므로 여기서 부른다
+    from . import finder, house  # 둘 다 이 파일을 쓰므로 여기서 부른다
+    from .shows import merge
 
     manual = manual or {"programs": [], "shows": [], "checked": ""}
     today = now.date()
     first, last = (today + timedelta(days=1)).isoformat(), (today + timedelta(days=DAYS)).isoformat()
     days = [d.isoformat() for d in (today + timedelta(days=i) for i in range(1, DAYS + 1))]
-    rows, saved = load(data / "slots.csv"), data / "libraries.json"
+    rows, saved, read = load(data / "slots.csv"), data / "libraries.json", house.load(data)
     urls = {i: p["url"] for lib in json.loads(saved.read_text(encoding="utf-8")).values() for i, p in lib.items()} if saved.exists() else {}
     iso = lambda s: f"{s[:4]}-{s[4:6]}-{s[6:]}"
     return {
         "made": now.strftime("%Y-%m-%d %H:%M"),
         "days": days,
-        "venues": {key: venue_info(key) for key in sites.VENUES},
-        "slots": slots(current(rows), first, last, reopened(rows)),
-        "full": slots(current(rows), first, last, full=True),
-        "programs": programs(latest(data / "programs.csv", lambda r: r["번호"].split(":")[0]), today.isoformat(), urls)
-        + by_hand(manual, now) + finder.programs(data, now),
-        "shows": [{**{k: s[k] for k in ("title", "place", "times", "fee", "target", "url")}, "days": s["days"], "checked": manual["checked"]}
-                  for s in manual["shows"] if max(s["days"]) >= first],
+        "venues": {key: venue_info(key, read) for key in sites.VENUES},
+        "slots": slots(current(rows), first, last, reopened(rows), read=read),
+        "full": slots(current(rows), first, last, full=True, read=read),
+        "programs": once(programs(latest(data / "programs.csv", lambda r: r["번호"].split(":")[0]), today.isoformat(), urls)
+        + by_hand(manual, now), finder.programs(data, now)),
+        "shows": merge(shows, manual, first, last),
         "exhibitions": [e for e in exhibitions if e["end"] >= first and e["start"] <= last],
         "events": [{"title": e["title"], "place": e.get("addr1", ""), "phone": e.get("tel", ""), "start": iso(e["eventstartdate"]),
                     "end": iso(e["eventenddate"])} for e in events if iso(e["eventenddate"]) >= first and iso(e["eventstartdate"]) <= last],
+        "spots": spots(places, days) if places else [],
         "cafes": [{**{k: c[k] for k in ("name", "gu", "address", "phone", "weekend_hours", "weekend_2h_fee", "fee_note", "guardian_fee",
                                       "limit", "checked")}, "url": c["sources"][0]["url"],
                    "closed": {d: why for d in days if (why := closed_reason(c, d))}} for c in cafes],

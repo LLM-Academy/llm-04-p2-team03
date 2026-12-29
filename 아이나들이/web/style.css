@@ -50,7 +50,7 @@ svg{flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;
 /* 배지: 상태만 색으로 */
 .tag,.fit b{display:inline-block;font-size:var(--t4);font-weight:700;line-height:1.5;border-radius:99px;padding:1px 10px;background:var(--mute);color:var(--ink)}
 .tag.no{background:var(--no-bg);color:var(--no)}
-.tag.now,.fit .ok{background:var(--ok-bg);color:var(--ok)}
+.tag.now,.fit .ok,.fit .if{background:var(--ok-bg);color:var(--ok)}
 .tag.wait,.fit .part,.fit .ask{background:var(--ask-bg);color:var(--ink)}
 .fit .no{background:var(--no-bg);color:var(--no)}
 .fit{display:block;margin-top:4px;font-size:var(--t4);color:var(--ink)}
@@ -357,6 +357,7 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--bar) - env
 .warn{padding:12px 14px;border-radius:var(--r-s);background:var(--ask-bg);color:var(--ink);font-size:var(--t4)}
 .warn b{display:block;font-size:var(--t3)}
 .warn.no{background:var(--no-bg)}
+.warn.yes{background:var(--ok-bg)}
 .tl{display:grid;gap:16px;list-style:none}
 .tl li{position:relative;padding-left:28px}
 .tl li::before{content:"";position:absolute;left:0;top:7px;width:14px;height:14px;border-radius:50%;background:var(--blue)}

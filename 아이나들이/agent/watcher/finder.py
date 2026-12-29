@@ -41,6 +41,8 @@ SYSTEM = """당신은 광주에 사는 부모를 위해 어린이 프로그램�
 - 공지 글이나 시간표 하나에 프로그램이 여러 개 들어 있으면, 아이가 갈 수 있는 것마다 따로 담는다. url은 그 공지 주소로 하고 title은 그 안에 적힌 프로그램 이름만 글자 그대로 쓴다(센터 이름이나 연도를 붙이지 않는다). 신청 안내 공지라는 이유로 빼지 않는다.
 - 문화센터나 체육관의 '프로그램 접수 안내'에는 어른 강좌 사이에 유아, 초등 강좌가 섞여 있으니 열어서 확인한다.
 - 본문 글이 거의 없고(메뉴와 제목, 작성일뿐이고) '그림'이 있으면 안내가 포스터에 들어 있는 것이다. 그 글이 어린이 프로그램일 수 있으면 read_image로 그림을 읽고 판단한다. 글만으로 알 수 있으면 읽지 않는다.
+- 한 글에 포스터가 여러 장이면 모두 읽는다. 첫 장은 안내이고 뒷장에 강좌 시간표가 있는 일이 많다.
+- 포스터에서는 하루에 끝나는 체험과 행사, 며칠짜리 방학 캠프를 찾아 담는다. 몇 주나 몇 달을 다니는 강좌는 담지 말고 skip_program 하나로 묶어 뺀다. target_quote에는 대상 칸의 글자만 적는다(예: "5세~초등").
 - 그림에서 읽은 것을 담을 때는 from_image에 그 그림 번호를 적고, quote 칸에는 그림에 적힌 글자를 그대로 옮긴다. 흐리거나 확실하지 않은 글자는 짐작하지 말고 비운다.
 - 첫날이 어디에도 적혀 있지 않아도 모집 마감일이 적혀 있으면 start, end, days를 비우고 담는다. 모집 기간을 첫날로 쓰지 않는다.
 - 담지 못했다는 답이 오면 이유를 보고 고치거나 포기한다.
@@ -88,6 +90,7 @@ class Site:
 
     def __init__(self, place, fetch=None, pause=1.0, fetch_image=None):
         self.host, self.fetch, self.pause = urlsplit(place["start"]).netloc, fetch or self._fetch, pause
+        self.scheme = urlsplit(place["start"]).scheme  # https를 쓰지 않는 누리집도 있다
         self.start, self.pages, self.rules = place["start"], {}, None
         self.fetch_image = fetch_image or (self._no_image if fetch else lambda url: self._get(url, "image/", MAX_PICTURE_BYTES))
         self.read_images = {}  # AI가 읽은 그림: (페이지 주소, 번호) -> 크기
@@ -119,7 +122,7 @@ class Site:
 
     def load_rules(self):
         try:
-            text = self.fetch(f"https://{self.host}/robots.txt")
+            text = self.fetch(f"{self.scheme}://{self.host}/robots.txt")
         except web.FetchError as e:
             if str(e) not in ("응답 404", "응답 410"):
                 raise web.FetchError(f"자동 조회 규칙을 확인하지 못함 ({e})") from None
@@ -132,7 +135,7 @@ class Site:
     def refuse(self, url):
         u = urlsplit(url)
         path = u.path + (f"?{u.query}" if u.query else "")
-        if u.scheme != "https" or u.netloc != self.host:
+        if u.scheme != self.scheme or u.netloc != self.host:
             return "이 누리집 밖의 주소"
         if PRIVATE.search(unquote(path)):
             return "로그인이나 신청 화면"
@@ -153,7 +156,7 @@ class Site:
         page = read(self.fetch(url), url, self.refuse)
         # 첫 화면에도 있는 그림은 로고나 메뉴 장식이다.
         common = {p["src"] for p in (self.pages.get(self.start) or page)["pictures"]} if url == self.start or self.start in self.pages else set()
-        page["shown"] = [p for p in page["pictures"] if p["src"] not in common][:10]
+        page["shown"] = [p for p in page["pictures"] if p["src"] not in common and not re.search(r"\.gif($|\?)", p["src"], re.I)][:10]  # gif는 아이콘이고 AI가 읽지도 못한다
         # 첫 화면에 없는 낱말만 세면 메뉴를 뺀 본문 길이가 된다.
         menu = set((self.pages.get(self.start) or page)["text"].split())
         page["thin"] = bool(page["shown"]) and len("".join(w for w in page["text"].split() if w not in menu)) < 150
@@ -203,7 +206,7 @@ def read(source, url, refuse=lambda u: ""):
         if src.startswith("data:"):
             if len(src) < 10000 or not re.match(r"data:image/[\w.+-]+;base64,", src):  # 작은 것은 아이콘이다
                 continue
-        elif refuse(src := urldefrag(urljoin(url, src))[0]) or not src.startswith("https://"):
+        elif refuse(src := urldefrag(urljoin(url, src))[0]) or urlsplit(src).scheme not in ("https", urlsplit(url).scheme):
             continue
         alt = re.search(r"""(?is)\salt\s*=\s*(["'])(.*?)\1""", m[0].replace(m[2], ""))
         before = clean(re.sub(r"^[^<]*>", "", source[max(0, m.start() - 400):m.start()]))[-40:]
@@ -272,11 +275,27 @@ def widen(p, text):
     return next((q for q in (around(p["when_quote"], text, 0, 10), around(p["when_quote"], text, 12, 0)) if q and dated(first, q, False)), p["when_quote"])
 
 
+AGE = re.compile(r"\d\s*(세|살|개월)|초\s*등?\s*\d|초등|유아|어린이|학년|\d{4}\s*년?생")
+
+
+def target(quote, title):
+    """포스터 표의 한 줄을 통째로 옮긴 대상 문장에서 대상 칸만 남긴다. 강사 이름과, 잘못 읽기 쉬운 요금이 화면에 나오지 않게 한다."""
+    cells = [c.strip() for c in quote.split("|")]
+    if len(cells) > 1:
+        cells = [c for c in cells if squash(c) != squash(title) and AGE.search(c)] or [quote]
+    return re.split(r"\s+(?=\d{1,2}:\d\d|\d+\s*명|\d+개월\s*\d+만)", cells[0])[0].strip() or quote
+
+
 def tidy(p, text):
     """AI가 짐작해 채운 칸을 비운다. 적혀 있지 않은 날짜와 태어난 해 때문에 프로그램을 통째로 버리지 않기 위해서다."""
     p = dict(p)
-    if not p["from_image"]:
+    if p["from_image"]:
+        p["target_quote"] = target(p["target_quote"], p["title"])
+    else:
         p["when_quote"] = widen(p, text)
+    # 문장에 "5-7세"라고 적혀 있는데 숫자 칸을 비워 둘 때가 있다.
+    if not (p["born_from"] or p["age_from"] or p["grade_from"]) and (m := re.search(r"(?<!\d)(\d{1,2})\s*세?\s*[~∼～-]\s*(\d{1,2})\s*세", p["target_quote"])):
+        p |= {"age_from": int(m[1]), "age_to": int(m[2])}
     left = re.sub(r"\d{1,2}\s*(:\s*\d\d|시)(\s*[~∼～-]\s*\d{1,2}\s*(:\s*\d\d|시))?", " ", p["when_quote"])  # 시각을 뺀 글
     if p["from_image"] and p["apply_to"] and not re.search(r"\d\s*(월|일|[./-]\s*\d)", left):
         p |= {"start": "", "end": "", "days": ""}  # 포스터의 날짜 문장에 날짜가 없다. 화면에는 개강일 확인 필요로 나온다
@@ -376,7 +395,11 @@ def scale(p, today):
     if not age_from and not grade_from:  # "7세 이하"처럼 위쪽만 적힌 것
         return [p["age_from"] if age_to else 0, age_to or 0]
     low = age_from or grade_from + add
+    if m := re.search(r"(?<!\d)(\d)\s*세\s*[~∼～-]\s*초", p["target_quote"]):  # "7세~초등"의 7세는 초등 1학년이 아니라 입학 전 아이다
+        low = min(int(m[1]), 6)
     high = grade_to + add if grade_to else age_to or (12 if grade_from else 99)
+    if re.search(r"초\s*등?\s*\d?\s*(학년)?\s*(이상|[~∼～-]\s*(중|고|성인))", p["target_quote"]):  # "초4 이상", "초3-중"
+        high = 12
     return [low, high]
 
 
@@ -506,10 +529,10 @@ def unopened(site, found):
 
 
 def unread(site):
-    """글이 거의 없고 그림이 있는데 그림을 읽지 않은, 모집 글처럼 보이는 페이지."""
+    """글이 거의 없고 그림이 있는데 그림을 다 읽지 않은, 모집 글처럼 보이는 페이지. 시간표를 여러 장으로 나눠 올리는 곳이 있다."""
     names = {u: name for page in site.pages.values() for u, name in page["links"]}
-    return [f"{names.get(u, '')} | {u}" for u, page in site.pages.items()
-            if page["thin"] and INVITE.search(names.get(u, "")) and not any(seen == u for seen, _ in site.read_images)]
+    left = {u: [n for n in range(1, len(page["shown"]) + 1) if (u, n) not in site.read_images] for u, page in site.pages.items() if page["thin"] and INVITE.search(names.get(u, ""))}
+    return [f"{names[u]} | {u} | 읽지 않은 그림 {', '.join(map(str, n))}번" for u, n in left.items() if n]
 
 
 HOPELESS = ("이미 끝난", "모집이 이미", "아이(만 2세")  # 고쳐도 담을 수 없는 까닭
@@ -531,17 +554,17 @@ def soon(message):
     return wait + 1 if 0 < wait <= 90 and "per day" not in message else 0
 
 
-def ask(client, model, history, waits=3):
+def ask(client, model, history, waits=3, system=SYSTEM, tools=TOOLS):
     """AI를 한 번 부른다. 대화는 구글에 저장하지 않으므로(store=False) 매번 처음부터 다시 보낸다."""
     try:
-        return client.interactions.create(model=model, store=False, system_instruction=SYSTEM, tools=TOOLS, input=history,
+        return client.interactions.create(model=model, store=False, system_instruction=system, tools=tools, input=history,
                                           generation_config={"thinking_level": "medium", "max_output_tokens": 16000})
     except Exception as e:  # 구글 도구가 이 방식의 오류 종류를 공개하지 않아 상태 번호로만 가른다.
         code = getattr(e, "status_code", None)
         if code == 429:
             if waits and (wait := soon(str(e))):  # 1분 한도
                 time.sleep(wait)
-                return ask(client, model, history, waits - 1)
+                return ask(client, model, history, waits - 1, system, tools)
             raise Limit("무료로 쓸 수 있는 양을 다 씀. 나중에 다시 할 것") from e
         busy = code is None or code >= 500 or code == 404  # 답이 없음, 붐빔, 없어진 모델
         raise (Busy if busy else RuntimeError)(f"AI 연결 오류 {code or type(e).__name__}") from e
@@ -677,6 +700,9 @@ def programs(data, now):
         for p in place["programs"]:
             begin, close = p["apply_from"], p["apply_to"]
             last = p["end"] or p["start"]  # 끝나는 날을 모르면 개강일까지만, 개강일도 모르면 모집 마감까지만 보여 준다
+            # 첫날이나 끝나는 날을 모르는 것은 매주 다니는 강좌라 나들이 목록에 올리지 않는다. 여는 날이 하루씩 적힌 체험은 남긴다.
+            if not p["start"] or not p["end"] or not meets(p) and screen.long(p["start"], p["end"]):
+                continue
             if p["full"] or (last or close)[:10] < now.date().isoformat() or close and at(close, "23:59") < now:
                 continue
             status = ("접수예정" if begin and at(begin, "00:00") > now else "접수중" if begin and close else "신청 가능한지 누리집에서 확인")

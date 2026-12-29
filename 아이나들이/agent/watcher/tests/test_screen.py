@@ -1,4 +1,6 @@
+import json
 from datetime import date, datetime
+from pathlib import Path
 
 import pytest
 
@@ -120,6 +122,26 @@ def test_rules_say_ask_when_the_notice_is_unclear():
     assert kinds("6~8세 아동") == ["age_basis"] and kinds("6~8세 (2020~2022년생)") == [] and kinds("만 4~6세 미취학") == []
     assert kinds("초등 저학년 A반") == ["ask"] and kinds("초등 1~3학년") == []
     assert screen.rules("초등1~4학년 자녀와 부모님(2인 1팀)") == [{"kind": "team", "n": 2}]
+
+
+def test_spots_know_their_closed_days():
+    saved = json.loads((Path(screen.__file__).parent / "spots.json").read_text(encoding="utf-8"))
+    got = {s["name"]: s["closed"] for s in screen.spots(saved, ["2026-12-31", "2027-01-01", "2027-01-03", "2027-01-04"])}
+    assert len(got) == 11 and all(s["url"].startswith("https://") and s["how"] in ("예매", "현장") for s in saved["spots"])
+    assert set(got["국립광주과학관 유아놀이터"]) == {"2027-01-01", "2027-01-04"} and got["우치동물원"] == {}
+    assert set(got["꿈나무사회복지관 실내놀이터"]) == {"2027-01-01", "2027-01-03"}  # 공휴일과 일요일
+
+
+def test_same_program_is_listed_once():
+    p = lambda title, start: {"title": title, "start": start}
+    listed = [p("[겨울 독서 교실] 골 때리는 과학", "2027-02-17")]
+    assert screen.once(listed, [p("겨울 독서 교실 - 골 때리는 과학", "2027-02-17"), p("겨울 독서 교실 - 골 때리는 과학", "2027-02-20")]) == listed + [p("겨울 독서 교실 - 골 때리는 과학", "2027-02-20")]
+
+
+def test_weekly_classes_are_left_out():
+    row = lambda i, days: {"번호": i, "도서관": "곳", "제목": "제목", "대상": "초등", "일정": days, "접수기간": "", "상태": "접수중", "남은자리": "3", "남은대기": "", "조회시각": "2026-12-28 10:00"}
+    got = screen.programs([row("science:1", "2027.01.09 ~ 2027.02.27"), row("science:2", "2027.01.12 ~ 2027.01.15"), row("seogu:3", "2027.01.10")], "2026-12-28", {})
+    assert {p["id"] for p in got} == {"science:2", "seogu:3"}
 
 
 def test_unread_programs_stay_without_seats(tmp_path):
