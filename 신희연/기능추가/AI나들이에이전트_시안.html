@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>자리나들이 AI 에이전트 화면 시안</title>
+<style>
+/* 색과 부품은 지금 서비스(아이나들이/web/style.css)를 따른다 */
+:root{--blue:#1746F5;--tint:#EEF2FF;--perf:#9DB0F7;--ink:#15153A;--soft:#5A5A75;--bg:#F3F4F8;--card:#fff;--mute:#E9EAF0;--line:#DADBE5;--edge:#8587A0;
+--ok:#0B5A30;--ok-bg:#DFF3E6;--ask-bg:#FFEBAD;--no:#A3161A;--no-bg:#FCE1DF;--lift:0 1px 2px rgba(21,21,58,.05),0 6px 16px rgba(21,21,58,.06)}
+*{box-sizing:border-box;margin:0;padding:0}[hidden]{display:none!important}
+body{background:#E3E5EE;color:var(--ink);font:500 16px/1.5 Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all}
+button{font:inherit;color:inherit;cursor:pointer}ul,ol{list-style:none}a{color:var(--blue)}summary{cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}h1:focus{outline:none}
+.page{max-width:1080px;margin:0 auto;padding:32px 24px;display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:24px 48px;align-items:start}
+.intro h2{font-size:28px;font-weight:900;line-height:1.3;letter-spacing:-.02em}
+.intro>p{margin-top:8px;color:var(--soft)}
+.side h3{margin:28px 0 8px;font-size:16px;font-weight:900}
+.cases{display:grid;gap:8px}
+.cases button{display:block;width:100%;min-height:60px;padding:10px 16px;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.cases b{display:block;font-weight:700}.cases small{font-size:14px;color:var(--soft)}
+.cases [aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue);background:var(--tint)}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--mute);border-radius:12px;padding:4px}
+.flow button{min-height:44px;border:0;border-radius:9px;background:none;font-size:14px;font-weight:700;color:var(--soft)}
+.flow [aria-pressed=true]{background:var(--card);color:var(--blue);box-shadow:var(--lift)}
+.who{margin-top:12px;display:grid;gap:12px}
+.who li{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:start}
+.who b{text-align:center;border-radius:99px;font-size:14px;font-weight:700;line-height:1.5;padding:1px 0;background:var(--mute)}
+.who .ai{background:var(--blue);color:#fff}.who .code{background:var(--ink);color:#fff}
+.fine{margin-top:28px;font-size:14px;color:var(--soft)}
+#phone{position:sticky;top:24px;height:780px;max-height:calc(100vh - 48px);min-height:620px;background:var(--bg);border-radius:32px;border:8px solid var(--ink);overflow:hidden;display:flex;flex-direction:column}
+.bar{flex:none;display:flex;align-items:center;min-height:52px;padding:0 16px;font-size:20px;font-weight:900;letter-spacing:-.02em}
+.bar button{min-width:44px;min-height:44px;margin-left:-10px;border:0;background:none;font-size:16px;font-weight:700}
+#scr{flex:1;overflow-y:auto;padding:4px 16px 16px;display:flex;flex-direction:column}
+#scr>*{flex:none}#scr>*+*{margin-top:12px}
+h1{font-size:28px;font-weight:900;line-height:1.25;letter-spacing:-.02em}
+.sub{font-size:14px;color:var(--soft)}
+.kick{font-size:14px;font-weight:700;color:var(--blue)}
+.box{border:2px solid var(--ink);border-radius:16px;background:var(--card);padding:12px 14px;min-height:112px}
+.box.empty{color:var(--soft)}
+.mic{align-self:center;position:relative;width:88px;height:88px;border:0;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center}
+.mic svg{width:36px;height:36px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mic.on{background:var(--no)}
+.mic.on::after{content:"";position:absolute;inset:0;border:2px solid var(--no);border-radius:50%;animation:ring 1.4s ease-out infinite}
+@keyframes ring{to{transform:scale(1.5);opacity:0}}@keyframes spin{to{transform:rotate(360deg)}}@keyframes rise{from{opacity:0;transform:translateY(6px)}}
+.center{text-align:center}.push{margin-top:auto!important;padding-top:16px}
+.go{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;padding:4px 16px;border:0;border-radius:12px;background:var(--blue);color:#fff;font-weight:700;text-decoration:none}
+.go.line{background:var(--card);color:var(--ink);border:1px solid var(--edge)}.go+.go{margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips li{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:3px 12px;font-size:14px;font-weight:700}
+.steps{display:grid;gap:10px;padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.steps li{display:flex;gap:10px;color:var(--soft);animation:rise .24s ease-out}
+.steps .now{color:var(--ink);font-weight:700}
+.steps i{flex:none;position:relative;width:20px;height:20px;margin-top:2px;border-radius:50%;background:var(--ok-bg)}
+.steps i::after{content:"";position:absolute;left:7px;top:4px;width:5px;height:9px;border:solid var(--ok);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.steps .now i{background:none;border:2px solid var(--line);border-top-color:var(--blue);animation:spin .8s linear infinite}.steps .now i::after{display:none}
+.steps .bad i{background:var(--no-bg)}.steps .bad i::after{left:6px;top:9px;width:8px;height:2px;border:0;background:var(--no);transform:none}
+.gone{padding:12px 16px;border-radius:12px;background:var(--mute)}
+.gone b{display:block}.gone span{font-size:14px;color:var(--soft)}
+.card{border-radius:16px;border:1px solid var(--line);background:var(--card);box-shadow:var(--lift);padding:16px}
+.top{display:flex;gap:12px;align-items:flex-start}.top>div:first-child{flex:1;min-width:0}
+.tag{display:inline-block;border-radius:99px;padding:1px 10px;font-size:14px;font-weight:700}
+.t-ok{background:var(--ok-bg);color:var(--ok)}.t-ask{background:var(--ask-bg)}
+.card h2{margin-top:8px;font-size:20px;font-weight:900;line-height:1.3;letter-spacing:-.01em}
+.when{margin-top:4px;font-weight:700}
+.seat{flex:none;width:84px;min-height:84px;border-radius:16px;background:var(--tint);color:var(--blue);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;font-weight:700;line-height:1.3;text-align:center}
+.seat b{font-size:34px;font-weight:900;line-height:1.1}
+.why{margin-top:12px;font-size:14px}.why b{font-weight:900;margin-right:6px}
+details{margin-top:8px;font-size:14px}summary{min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--blue)}
+blockquote{padding:10px 12px;border-radius:12px;background:var(--bg)}blockquote+blockquote{margin-top:6px}
+.card .go{margin-top:12px}
+.other{display:flex;align-items:center;gap:12px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.other div{flex:1}.other b{display:block}.other span{font-size:14px;color:var(--soft)}.other em{font-style:normal;font-weight:900;color:var(--blue)}
+.need{display:grid;gap:12px}.need li{display:grid;grid-template-columns:76px 1fr;gap:8px}.need span{font-size:14px;color:var(--soft);line-height:24px}
+@media(max-width:860px){.page{grid-template-columns:minmax(0,1fr);padding:20px 16px;gap:20px}.cases{grid-template-columns:1fr 1fr}.cases button{padding:10px 12px}#phone{position:static;width:100%;max-width:390px;margin:0 auto;height:720px;max-height:none}.side h3{margin-top:20px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head>
+<body><div class="page">
+<div class="side">
+  <div class="intro"><h2>말하면 찾고, 확인하고,<br>안 되면 다시 찾는 화면</h2><p>자리나들이 AI 에이전트 시안. 상황을 고르고 휴대폰 화면을 눌러 보세요.</p></div>
+  <h3>상황</h3><div class="cases" id="cases" role="group" aria-label="상황 고르기"></div>
+  <h3>단계</h3><div class="flow" id="flow" role="group" aria-label="단계 고르기"></div>
+  <ul class="who" id="who" aria-live="polite"></ul>
+  <p class="fine">2026-12-29 12시 30분 전후에 확인한 자리와 안내로 만든 예시입니다. 실제로 찾거나 듣지 않으며 자리는 바뀔 수 있습니다. 예약 버튼은 실제 공식 페이지를 엽니다.</p>
+</div>
+<div id="phone"><div class="bar"><button id="back" type="button" hidden>뒤로</button><span id="name">자리나들이</span></div><div id="scr"></div></div>
+</div>
+<script>
+const KIT="http://www.dgwoodculture.kr/bbs/content.php?co_id=fn_kit", SAFE="https://www.gwangju.go.kr/reserve/safetyCalendar.do?typeCd=GNRL&pageId=reserve45&ctgryCd=", SCI="https://ticket.sciencecenter.or.kr/ticketOffice/pavln/exhibition_info.do?cate=004";
+const wood={tag:"예약 가능",name:"나무 연필꽂이 만들기",place:"동구목재문화센터",when:"1월 16일 토 10:00~12:00",left:10,need:"아이 1자리",fee:"10,000원",
+  quotes:["만 6세 ~ 만 10세","모든 키트는 체험 후 완성작을 가져가실 수 있습니다."],src:KIT,link:KIT+"&frm_ty=step1&kit_no=47",
+  know:[["걸리는 때","최대 90분"],["확인할 것","보호자 자리도 예약하는지<br>062-223-2381"]]};
+const CASES=[
+ {t:"취향에 맞는 곳",s:"만들기를 좋아하는 만 7세",say:"1월 16일 토요일에 만 7세 아이랑 가요. 만들기를 정말 좋아해요. 어른은 저 하나요.",
+  cond:["1월 16일 토","만 7세","어른 1명","만들기"],steps:["\"만들기\"로 갈 곳 찾기","공식 안내에서 나이 확인","1월 16일 남은 자리 확인"],
+  title:"직접 만들고<br>가져올 수 있어요",pick:{...wood,why:"만 7세가 직접 만들 수 있고 완성작을 가져와요."}},
+ {t:"원하는 곳이 마감",s:"시청 안전체험관에 가려는 초2",say:"1월 9일 토요일에 시청 안전체험관 가고 싶어요. 초등 2학년 하나, 어른 하나예요. 안 되면 비슷한 데로 찾아 주세요.",
+  cond:["1월 9일 토","초등 2학년","어른 1명","시청 안전체험관"],steps:["시청 안전체험관 자리 확인","!시청은 마감","비슷한 안전체험 다시 찾기","빛고을 대상과 남은 자리 확인"],
+  title:"시청은 마감이라<br>비슷한 곳을 찾았어요",gone:["시청 어린이 안전체험관","1월 9일은 모두 마감이에요"],
+  pick:{tag:"예약 가능",name:"지진안전 체험",place:"빛고을국민안전체험관",when:"1월 9일 토 11:00~12:10",left:20,need:"아이와 어른 2자리",fee:"무료",why:"같은 안전체험이고 초등 2학년이 들어갈 수 있어요.",
+   quotes:["초등학생(1~3학년)"],src:SAFE+"D",link:SAFE+"D",know:[["자리","보호자도 함께 예약"],["로그인","로그인이나 휴대폰 인증"],["문의","062-606-4804"]]},
+  other:["꼭 시청이라면","1월 14일 목 16:00","20자리"]},
+ {t:"자리가 모자람",s:"상상목재놀이터에 셋이 가려는 가족",say:"1월 9일 토요일에 만 4세, 만 6세 데리고 상상목재놀이터 예약하고 싶어요. 어른은 저 하나요.",
+  cond:["1월 9일 토","만 4세, 만 6세","어른 1명","상상목재놀이터"],steps:["상상목재놀이터 자리 확인","!3명인데 회차마다 1자리","두 아이가 함께 갈 놀이터 찾기","공식 안내에서 나이와 요금 확인"],
+  title:"세 자리가 없어서<br>다른 놀이터를 찾았어요",gone:["동구 상상목재놀이터","3명이 가는데 10:00, 13:00에 1자리씩만 남았어요"],
+  pick:{tag:"자리만 확인",name:"유아놀이터",place:"국립광주과학관",when:"1월 9일 토 10:00~11:30",need:"3명이면 표 3장",fee:"셋이 3,000원",why:"만 4세와 만 6세가 어른과 함께 들어갈 수 있어요.",
+   quotes:["24개월 ~ 6세","유아는 성인 보호자 필수 동반입니다."],src:SCI,link:SCI,know:[["자리","남은 자리는 예매 화면에서 확인"],["나이","초등학생은 입장 불가"]]}},
+ {t:"못 찾았을 때",s:"일요일에 도자기를 만들고 싶은 만 6세",say:"1월 10일 일요일에 만 6세 아이랑 도자기 만들기 해 보고 싶어요. 어른 한 명이에요.",
+  cond:["1월 10일 일","만 6세","어른 1명","도자기 만들기"],steps:["도자기 체험 찾기","!우리 자료에는 없음","웹에서 공식 안내 찾기","!일요일에 되는 곳을 확인하지 못함","다른 만들기 찾기"],
+  title:"도자기 체험은<br>찾지 못했어요",gone:["1월 10일 일요일 도자기 만들기","날짜와 나이가 맞는 곳을 공식 안내에서 확인하지 못했어요"],
+  pick:{...wood,change:"날짜와 체험이 달라요",why:"만 6세가 할 수 있는 다른 만들기예요. 센터는 일요일에 쉬어요."}}];
+const WHO=[
+ [["부모","날짜, 아이, 하고 싶은 것을 편하게 말하기"],["AI","말에서 조건을 뽑고, 빠진 것이 있으면 한 번 묻기"]],
+ [["AI","찾을 곳을 고르고, 막히면 다른 방법으로 다시 찾기"],["AI","공식 안내와 공지 읽기"],["코드","나이, 쉬는 날, 남은 자리 확인"]],
+ [["AI","왜 이곳인지, 원하던 곳은 왜 안 되는지 설명"],["코드","옮긴 문장, 자리, 예약 주소가 자료와 같은지 검사"]],
+ [["코드","그 체험의 공식 예약 페이지로 연결"],["부모","로그인하고 예약 버튼 누르기"]]];
+const FLOW=["말하기","찾기","결과","예약 안내"], $=(id)=>document.getElementById(id), calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const MIC='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+let at=0,step=0,timers=[];
+const later=(f,ms)=>timers.push(setTimeout(f,ms)), stop=()=>{timers.forEach(clearTimeout);timers=[]};
+const paint=(h,focus)=>{$("scr").innerHTML=h;$("scr").scrollTop=0;const t=$("scr").querySelector("h1");if(focus&&t){t.tabIndex=-1;t.focus({preventScroll:true})}};
+const chips=(c)=>`<ul class="chips" aria-label="이해한 조건">${c.cond.map(x=>`<li>${x}</li>`).join("")}</ul>`;
+function home(focus){
+  paint(`<p class="kick">AI가 찾아 드려요</p><h1>누구랑 언제<br>가고 싶으세요?</h1><p class="sub">좋아하는 것이나 가고 싶은 곳도 함께 말해 주세요.</p>
+  <div class="box empty" id="said">토요일에 초1이랑 만들기 하러 갈 곳 있어?</div><button class="mic" id="mic" type="button" aria-label="말하기 시작">${MIC}</button><p class="center" id="hint">눌러서 말하기</p>
+  <p class="sub center push">말한 내용은 구글 AI로 보내요. 이름과 연락처는 말하지 마세요.</p>`,focus);
+  $("mic").onclick=()=>{ if(timers.length)return; const s=CASES[at].say,b=$("said");$("mic").classList.add("on");$("mic").setAttribute("aria-label","듣는 중");$("hint").textContent="듣고 있어요";b.classList.remove("empty");b.textContent="";
+    if(calm){b.textContent=s;return later(()=>go(1),900)}
+    [...s].forEach((_,i)=>later(()=>{b.textContent=s.slice(0,i+1)},i*38));later(()=>go(1),s.length*38+600)};
+}
+function find(focus){
+  const c=CASES[at];paint(`<h1>AI가<br>찾고 있어요</h1>${chips(c)}<ol class="steps" id="st" role="status"></ol><p class="sub">나이와 남은 자리는 AI가 짐작하지 않고 코드가 확인해요.</p>`,focus);
+  c.steps.forEach((s,i)=>later(()=>{const l=$("st"),p=l.lastElementChild;if(p)p.classList.remove("now");const bad=s[0]==="!";l.insertAdjacentHTML("beforeend",`<li class="${bad?"bad":"now"}"><i></i><span>${bad?s.slice(1):s}</span></li>`)},i*(calm?300:950)));
+  later(()=>go(2),c.steps.length*(calm?300:950)+500);
+}
+function result(focus){
+  const c=CASES[at],p=c.pick,ok=p.tag==="예약 가능";
+  paint(`<h1>${c.title}</h1>${chips(c)}${c.gone?`<div class="gone"><b>${c.gone[0]}</b><span>${c.gone[1]}</span></div>`:""}
+  <article class="card"><div class="top"><div><span class="tag ${ok?"t-ok":"t-ask"}">${ok?"예약 가능":"자리는 직접 확인"}</span>${p.change?` <span class="tag t-ask">${p.change}</span>`:""}<h2>${p.name}</h2><p class="sub">${p.place}</p><p class="when">${p.when}</p></div>
+  <div class="seat">${ok?`남은 자리<b>${p.left}</b>`:"예매 화면<br>에서 확인"}</div></div>
+  <p class="why"><b>왜 이곳?</b>${p.why}</p><details><summary>공식 안내에서 확인한 문장</summary>${p.quotes.map(q=>`<blockquote>${q}</blockquote>`).join("")}<p class="sub" style="margin-top:8px">12월 29일 확인 · <a href="${p.src}" target="_blank" rel="noopener">원문 보기</a></p></details>
+  <button class="go" id="next" type="button">${ok?"예약 준비하기":"예매 준비하기"}</button></article>
+  ${c.other?`<div class="other"><div><span>${c.other[0]}</span><b>${c.other[1]}</b></div><em>${c.other[2]}</em></div>`:""}
+  <button class="go line" id="again" type="button">다시 말하기</button>`,focus);
+  $("next").onclick=()=>go(3,true);$("again").onclick=()=>go(0,true);
+}
+function book(focus){
+  const p=CASES[at].pick,ok=p.tag==="예약 가능";
+  paint(`<h1>${ok?"예약":"예매"} 전에<br>확인하세요</h1><div class="card"><h2 style="margin-top:0">${p.name}</h2><p class="sub">${p.place}</p>
+  <ul class="need" style="margin-top:16px">${[["날짜",p.when],["인원",p.need],["요금",p.fee],...p.know].map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join("")}</ul></div>
+  <p class="sub">${ok?`12월 29일 12시 30분 전후에 ${p.left}자리가 남아 있었어요. 그사이 바뀔 수 있어요.`:"이곳은 남은 자리를 저희가 읽지 못해요."}</p>
+  <div class="push"><a class="go" href="${p.link}" target="_blank" rel="noopener">${ok?"공식 예약 페이지로 가기":"예매 화면에서 자리 보기"}</a><p class="sub center" style="margin-top:8px">예약은 공식 페이지에서 직접 마쳐 주세요.</p></div>`,focus);
+}
+function go(n,focus){
+  stop();step=n;[home,find,result,book][n](focus);
+  $("back").hidden=n===0;$("name").textContent=n?"":"자리나들이";
+  $("cases").querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",i===at));
+  $("flow").querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",i===n));
+  $("who").innerHTML=WHO[n].map(([w,t])=>`<li><b class="${w==="AI"?"ai":w==="코드"?"code":""}">${w}</b><span>${t}</span></li>`).join("");
+}
+$("cases").innerHTML=CASES.map(c=>`<button type="button"><b>${c.t}</b><small>${c.s}</small></button>`).join("");
+$("flow").innerHTML=FLOW.map(f=>`<button type="button">${f}</button>`).join("");
+$("cases").querySelectorAll("button").forEach((b,i)=>b.onclick=()=>{at=i;go(0)});
+$("flow").querySelectorAll("button").forEach((b,i)=>b.onclick=()=>go(i));
+$("back").onclick=()=>go(step===3?2:0,true);
+go(0);
+</script></body></html>
