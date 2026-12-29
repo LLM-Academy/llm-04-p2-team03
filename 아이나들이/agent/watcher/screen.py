@@ -9,6 +9,7 @@ from . import sites
 DAYS = 35
 SAFETY = "/reserve/safetyCalendar.do?ctgryCd={}&typeCd=GNRL&pageId=reserve45"
 CITY = "/reserve/bookingList.do?pageId=reserve44&searchCate1=B"
+PAGES = {"play": sites.PLAY, "wood": sites.WOOD}
 STALE = timedelta(hours=3)  # 이보다 오래 새로 읽지 못한 곳은 "지금 가능"이라고 하지 않는다
 LONGEST = 7  # 이보다 여러 날 이어지는 것은 나들이가 아니라 강좌로 보고 목록에서 뺀다
 KEEP = timedelta(days=7)  # 못 읽는 도서관과 과학관도 이만큼은 목록에 남긴다. 상태는 unsure가 바꾼다
@@ -108,7 +109,7 @@ def venue_info(key, read=None):
         high = 6
     return {"name": v["name"], "guardian": v["guardian"], "target": v["target"], "ages": [low, high], "rules": v.get("rules", []) + house.rules(key, read), "fee": v["fee"],
             "place": v["place"], "phone": v["phone"], "notes": v["notes"],
-            "url": sites.PLAY if v["kind"] == "play" else sites.BASE + (SAFETY.format(v["category"]) if v["kind"] == "safety" else CITY)}
+            "url": PAGES[v["kind"]] if v["kind"] in PAGES else sites.BASE + (SAFETY.format(v["category"]) if v["kind"] == "safety" else CITY)}
 
 
 def slots(rows, first, last, fresh=None, full=False, read=None):

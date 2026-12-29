@@ -97,6 +97,19 @@ def play_days(slots):
     return [Day(d, n, _status(n, True)) for d, n in left.items()]
 
 
+def wood_slots(date, html):
+    """목재놀이터 날짜를 눌렀을 때 오는 회차 버튼. 쉬는 날은 버튼 없이 안내 글만 온다."""
+    slots = []
+    for tag in re.findall(r"<input\b[^>]*>", html):
+        left = re.search(r'data-available="(\d+)"', tag)
+        name = re.search(r'data-tmname="(\d+)회차\s*:\s*(\d\d:\d\d)\s*~\s*(\d\d:\d\d)"', tag)
+        if left and name:
+            n = int(left[1])
+            open_ = not n or not re.search(r"\sdisabled\b", tag)  # 자리가 남았는데 누를 수 없으면 예약을 받지 않는 회차다
+            slots.append(Slot(date, int(name[1]), name[2], name[3], n if open_ else 0, _status(n, open_)))
+    return slots
+
+
 def closed_days(rows):
     """빛고을에서 모든 회차가 휴관인 날. 달력에는 이런 날도 '마감'으로 나오지만 다 찬 것이 아니다.
 
