@@ -8,7 +8,7 @@ from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from . import core, culture, finder, house, keys, libraries, score, screen, shows, sites, weather, web
+from . import core, culture, finder, house, keys, libraries, outings, score, screen, shows, sites, weather, web
 
 HERE = Path(__file__).parent
 INTERVAL = 30 * 60
@@ -275,7 +275,7 @@ def make_screen(data, out):
     sky, line = weather.latest(data, key)
     if line:
         print(line, flush=True)
-    content = screen.build(data, cafes, events, exhibitions=exhibitions, manual=manual, places=spots, shows=kopis, prepare=prepare, weather=sky)
+    content = screen.build(data, cafes, events, exhibitions=exhibitions, manual=manual, places=spots, shows=kopis, prepare=prepare, weather=sky, db=outings.read())
     screen.write(out, content)
     print(f"{out} 저장: 빈자리 {len(content['slots'])}개, 프로그램 {len(content['programs'])}개, "
           f"공연 {len(content['shows'])}개, 전시 {len(content['exhibitions'])}개, "

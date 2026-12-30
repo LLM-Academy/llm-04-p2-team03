@@ -35,7 +35,7 @@ const TOOLS = [{ functionDeclarations: [
     dates: { type: "ARRAY", items: { type: "STRING" }, description: "YYYY-MM-DD. 다섯 개까지" },
     time: { type: "STRING", enum: ["any", "am", "pm"] },
     place: { type: "STRING", enum: ["any", "city_hall", "bitgoeul", "kiumtteul", "wood_playground", "wood_kit"], description: "부모가 말한 곳. city_hall은 시청 어린이 안전체험관, bitgoeul은 빛고을국민안전체험관, kiumtteul은 키움뜰 실내놀이터, wood_playground는 동구 상상목재놀이터, wood_kit은 동구목재문화센터 나무 키트 만들기" },
-    kind: { type: "STRING", enum: ["any", "만들기", "놀이", "안전체험", "과학", "동물", "전시공연", "교육"], description: "부모가 말한 체험 종류. 말하지 않았으면 any" },
+    kind: { type: "STRING", enum: ["any", "운동", "놀이", "동물", "공연·영화", "자연", "만들기", "과학", "역사문화", "전시", "안전체험", "교육"], description: "부모가 말한 체험 종류. 말하지 않았으면 any. 운동은 수영·썰매, 공연·영화는 뮤지컬·연극·음악회, 자연은 숲·생태·농장, 역사문화는 유적·전통문화, 전시는 미술관·박물관. '공연이나 전시'처럼 둘을 말하면 먼저 말한 것부터 찾고, 없으면 다른 것으로 다시 찾는다" },
     wish: text("부모가 콕 집어 말한 체험 낱말 하나를 말한 그대로(예: 도자기). 없으면 빈 글"),
     how: { type: "STRING", enum: ["together", "split", "change"], description: "together는 모두 함께, split은 아이를 나눠서, change는 첫 날짜에서 시간이나 날짜 하나만 바꿔서" } } } },
   { name: "suggest_change", description: "how=change로 찾은 것 하나를 부모에게 제안하고 끝낸다.", parameters: { type: "OBJECT", required: ["id"], properties: { id: text("find_seats가 준 번호") } } },

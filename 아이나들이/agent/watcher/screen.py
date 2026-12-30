@@ -11,9 +11,12 @@ SAFETY = "/reserve/safetyCalendar.do?ctgryCd={}&typeCd=GNRL&pageId=reserve45"
 CITY = "/reserve/bookingList.do?pageId=reserve44&searchCate1=B"
 # 부모가 종류로 찾을 때 쓰는 말. AI(supabase/functions/kids-ask)와 화면(web/talk.js)도 같은 말을 쓴다.
 # 프로그램은 제목에 적힌 낱말로 붙인다. 하나가 여러 종류일 수 있고, 어느 것도 아니면 비워 둔다.
-KINDS = {"만들기": r"만들|공예|목공|도자|도예|달력|키트|미술|그리기|요리|쿠킹|베이킹|쿠키|케이크", "놀이": r"놀이", "안전체험": r"안전|소방|지진",
-         "과학": r"과학|인공지능|\bAI\b|코딩|로봇|생태|우주|천문|메이커|드론", "동물": r"동물|곤충|\b새\b|물고기", "전시공연": r"공연|전시|뮤지컬|인형극|연극|음악회|영화",
-         "교육": r"독서|교실|캠프|책|영어|역사|강좌|특강"}
+# 체험 종류 11가지. 광주_나들이_DB/프로그램.csv의 대표종류와 같은 말이다. 낱말은 DB에 없는 프로그램의 종류를 제목에서 읽을 때만 쓴다.
+KINDS = {"운동": r"수영|스케이트|썰매|체육(?!관|센터)|스포츠|축구|농구|태권|클라이밍|볼링|체조", "놀이": r"놀이", "동물": r"동물|곤충|\b새\b|물고기",
+         "공연·영화": r"공연|뮤지컬|인형극|연극|음악회|콘서트|서커스|마술|영화", "자연": r"생태|자연|숲(?!도서관)|수목원|텃밭|농장|캠핑|산책",
+         "만들기": r"만들|공예|목공|도자|도예|달력|키트|미술(?!관)|그리기|요리|쿠킹|베이킹|쿠키|케이크", "과학": r"과학|인공지능|\bAI\b|코딩|로봇|우주|천문|메이커|드론",
+         "역사문화": r"역사|문화재|문화유산|전통|민속|유적|한옥", "전시": r"전시|미술관|특별전|갤러리", "안전체험": r"안전|소방|지진",
+         "교육": r"독서|교실|캠프(?!닉)|(?<!산)책|영어|강좌|특강"}
 STALE = timedelta(hours=3)  # 이보다 오래 새로 읽지 못한 곳은 "지금 가능"이라고 하지 않는다
 LONGEST = 7  # 이보다 여러 날 이어지는 것은 나들이가 아니라 강좌로 보고 목록에서 뺀다
 KEEP = timedelta(days=7)  # 못 읽는 도서관과 과학관도 이만큼은 목록에 남긴다. 상태는 unsure가 바꾼다
@@ -241,9 +244,9 @@ def by_hand(manual, now):
             for p in manual["programs"] if p["end"] >= now.date().isoformat()]
 
 
-def build(data, cafes, events, now=None, exhibitions=(), manual=None, places=None, shows=None, prepare=None, weather=None):
+def build(data, cafes, events, now=None, exhibitions=(), manual=None, places=None, shows=None, prepare=None, weather=None, db=None):
     now = now or datetime.now()
-    from . import finder, house  # 둘 다 이 파일을 쓰므로 여기서 부른다
+    from . import finder, house, outings  # 셋 다 이 파일을 쓰므로 여기서 부른다
     from .shows import merge
 
     manual = manual or {"programs": [], "shows": [], "checked": ""}
@@ -254,18 +257,25 @@ def build(data, cafes, events, now=None, exhibitions=(), manual=None, places=Non
     urls = {i: p["url"] for lib in json.loads(saved.read_text(encoding="utf-8")).values() for i, p in lib.items()} if saved.exists() else {}
     iso = lambda s: f"{s[:4]}-{s[4:6]}-{s[6:]}"
     listed = once(programs(latest(data / "programs.csv", lambda r: r["번호"].split(":")[0]), today.isoformat(), urls) + by_hand(manual, now), finder.programs(data, now))
+    venues, shown = {key: venue_info(key, read) for key in sites.VENUES}, merge(shows, manual, first, last)
+    exhibitions = [e for e in exhibitions if e["end"] >= first and e["start"] <= last]
+    here = spots(places, [today.isoformat(), *days]) if places else []  # 당일에 급히 갈 곳을 찾을 때 오늘의 휴관도 본다
+    if db and places:
+        dated = [(s["title"], s["days"]) for s in shown] + [(e["title"], [d for d in days if e["start"] <= d <= e["end"]]) for e in exhibitions] + [(p["title"], [d for d in days if p["start"] <= d <= p["end"]]) for p in listed if p["start"]]
+        more, stage = outings.build(db, [today.isoformat(), *days], places["public_holidays"], [v["name"] for v in venues.values()] + [s["name"] for s in here] + [c["name"] for c in cafes], dated, [e["place"] for e in exhibitions])
+        here, shown = here + more, shown + [s for s in stage if max(s["days"]) >= first]
     return {
         "made": now.strftime("%Y-%m-%d %H:%M"),
         "days": days,
-        "venues": {key: venue_info(key, read) for key in sites.VENUES},
+        "venues": venues,
         "slots": slots(current(rows), first, last, reopened(rows), read=read),
         "full": slots(current(rows), first, last, full=True, read=read),
         "programs": [{**p, "kinds": kinds(f"{p['title']} {p['library']}")} for p in listed],
-        "shows": merge(shows, manual, first, last),
-        "exhibitions": [e for e in exhibitions if e["end"] >= first and e["start"] <= last],
+        "shows": shown,
+        "exhibitions": exhibitions,
         "events": [{"title": e["title"], "place": e.get("addr1", ""), "phone": e.get("tel", ""), "start": iso(e["eventstartdate"]),
                     "end": iso(e["eventenddate"])} for e in events if iso(e["eventenddate"]) >= first and iso(e["eventstartdate"]) <= last],
-        "spots": spots(places, [today.isoformat(), *days]) if places else [],  # 당일에 급히 갈 곳을 찾을 때 오늘의 휴관도 본다
+        "spots": here,
         "prepare": prepare or {},  # 준비물, 주차, 실내인지
         "weather": weather or {},
         "cafes": [{**{k: c[k] for k in ("name", "gu", "address", "phone", "weekend_hours", "weekend_2h_fee", "fee_note", "guardian_fee",

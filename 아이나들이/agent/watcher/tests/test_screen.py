@@ -1,10 +1,12 @@
+import csv
 import json
-from datetime import date, datetime
+import re
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pytest
 
-from watcher import screen
+from watcher import outings, screen
 
 HEAD = "조회시각,장소,날짜,회차,시작,끝,상태,남은자리\n"
 
@@ -128,6 +130,18 @@ def test_kinds_from_titles():
     assert screen.kinds("도란도란 새해 달력") == ["만들기"]
     assert screen.kinds("골 때리는 과학 독서 교실") == ["과학", "교육"]
     assert screen.kinds("토요가족체험") == []
+    assert screen.kinds("숲 산책") == ["자연"] and screen.kinds("미술관 나들이") == ["전시"] and screen.kinds("어린이 뮤지컬") == ["공연·영화"]
+    assert screen.kinds("겨울 특강 북구종합체육관") == ["교육"] and screen.kinds("책 읽기 서구 문화의숲도서관") == ["교육"]
+
+
+def test_kinds_are_the_same_words_everywhere():
+    root = Path(screen.__file__).parents[2]
+    words = lambda path, start: set(re.findall(r'"([^"]+)"', (root / path).read_text(encoding="utf-8").split(start, 1)[1].split("]", 1)[0])) - {"any"}
+    assert words("web/talk.js", "const TYPES = [") == set(screen.KINDS)
+    assert words("agent/supabase/functions/kids-ask/index.ts", 'kind: { type: "STRING", enum: [') == set(screen.KINDS)
+    with (root.parent / "광주_나들이_DB" / "프로그램.csv").open(encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.DictReader(f))
+    assert {r["대표종류"] for r in rows} <= {*screen.KINDS, "미확인"} and {r["보조종류"] for r in rows} <= {*screen.KINDS, ""}
 
 
 def test_spots_say_what_to_ask_on_that_day():
@@ -174,3 +188,87 @@ def test_unread_programs_stay_without_seats(tmp_path):
     assert got["science:2"]["상태"] == "접수예정"  # 접수가 아직 남은 것은 그대로
     assert got["science:3"]["상태"].startswith("신청 가능한지")  # 그사이 접수가 시작됐을 수 있다
     assert (got["seogu:1"]["상태"], got["seogu:1"]["남은자리"]) == ("접수중", "2")  # 3시간 안
+
+
+# 나들이 DB(CSV)를 화면 자료로 바꾸기 --------------------------------------------------------------
+HOLIDAYS = ["2027-01-01", "2027-02-06", "2027-02-07", "2027-02-08", "2027-02-09", "2027-03-01"]
+
+
+def db_row(**kw):
+    return {"장소ID": "P1", "장소": "빛고을놀이관", "프로그램": "자유 놀이", "대표종류": "놀이", "보조종류": "", "기간": "상설", "신청방식": "자유 이용", "시작일": "", "종료일": "", "정원": "미확인", "대상원문": "누구나",
+            "운영요일시간_또는_날짜": "09:00~18:00", "요금": "무료", "신청주소": "", "추천판정": "바로 가능", "판정이유": "", "조건": "", "출처URL": "https://a.kr", "확인일": "2026-12-29", **kw}
+
+
+def from_db(*rows, rest="없음(연중무휴)", later=None, first="2026-12-31", n=35, **kw):
+    places = {"P1": {"장소ID": "P1", "장소": "빛고을놀이관", "운영처종류": "실내놀이터", "구": "북구", "전화": "062-123-4567", "휴관일": rest}}
+    days = [(date.fromisoformat(first) + timedelta(days=i)).isoformat() for i in range(n)]
+    return outings.build((places, list(rows), later or {}), days, HOLIDAYS, **kw)
+
+
+@pytest.mark.parametrize("text, limits", [
+    ("누구나", [0, 99]), ("미확인", None), ("", None), ("36개월 미만은 이용할 수 없음", [3, 99]), ("영유아~10세, 보호자와 함께", [0, 10]), ("24개월~만 6세 미취학", [2, 6]), ("13개월~미취학 아동", [1, 6]),
+    ("48개월 이상 입장 가능하며 만 6세까지는 보호자 동반", [4, 99]), ("7세 이하 미취학", [0, 6]), ("초등학생 이상", [7, 99]), ("만 5세 이상, 만 5세~8세 미만은 보호자 동반", [5, 99]), ("알 수 없는 문구", None)])
+def test_db_ages(text, limits):
+    assert outings.ages(text)[0] == limits
+
+
+def test_db_ages_asks_when_only_a_child_price_is_written():
+    assert outings.ages("성인·청소년·어린이")[1][0]["kind"] == "under" and outings.ages("성인·청소년·어린이·유아")[1] == []
+
+
+@pytest.mark.parametrize("rest, hours, shut, opened", [
+    ("매주 월요일, 1월 1일, 설날·추석", "09:00~18:00", ["2027-01-01", "2027-01-04", "2027-02-07"], ["2027-01-02", "2027-02-09"]),
+    ("월요일(공휴일이면 다음 날)", "09:00~18:00", ["2027-01-04", "2027-02-10"], ["2027-01-05"]),
+    ("첫째·셋째 일요일, 법정공휴일", "평일 06:00~22:00, 주말 09:00~18:00", ["2027-01-01", "2027-01-03", "2027-01-17"], ["2027-01-10", "2027-01-02"]),
+    ("없음(연중무휴)", "평일 10:00~17:00", ["2027-01-02", "2027-01-03"], ["2027-01-04"]),
+    ("없음(연중무휴)", "화~금 13:00~18:00, 주말 09:00~18:00", ["2027-01-04"], ["2027-01-05", "2027-01-09"]),
+    ("3, 8, 13, 18, 23, 28일 열림", "일출~일몰", ["2027-01-02", "2027-01-04"], ["2027-01-03", "2027-01-08"]),
+    ("없음(연중무휴)", "매월 1·3주 토요일 10:00~16:30", ["2027-01-09", "2027-01-04"], ["2027-01-02", "2027-01-16"]),
+    ("둘째·넷째 월요일", "보통 오전 11시~오후 10시 - 금,토,일 오후 11시까지", ["2027-01-11"], ["2027-01-05"])])
+def test_db_closed_days(rest, hours, shut, opened):
+    (s,), _ = from_db(db_row(**{"운영요일시간_또는_날짜": hours}), rest=rest, n=45)
+    assert [d for d in shut if d not in s["closed"]] == [] and [d for d in opened if d in s["closed"]] == []
+
+
+def test_db_does_not_claim_open_when_the_closing_day_or_time_is_unknown():
+    (s,), _ = from_db(db_row(**{"운영요일시간_또는_날짜": "미확인"}), rest="미확인")
+    assert s["ask"]["2027-01-05"] == "쉬는 날, 이용할 수 있는 시간" and s["hours"] == "시간은 확인 필요"
+    (s,), _ = from_db(db_row(), rest="시설 사정에 따라 다름")
+    assert "쉬는 날" in s["ask"]["2027-01-05"]
+
+
+def test_db_takes_ready_rows_and_rows_missing_only_the_age():
+    rows = [db_row(프로그램="하나"), db_row(프로그램="둘", 추천판정="확인 필요", 판정이유="대상 나이 미확인", 대상원문="미확인"),
+            db_row(프로그램="셋", 추천판정="확인 필요", 판정이유="1월 운영 미확인"), db_row(프로그램="넷", 추천판정="제외"), db_row(프로그램="다섯", 추천판정="공지 대기"), db_row(프로그램="스케이트 대여")]
+    made, _ = from_db(*rows)
+    assert [(s["what"], s["ages"]) for s in made] == [("하나", [0, 99]), ("둘", None)]
+
+
+def test_db_dated_rows_show_only_on_their_days_and_past_ones_are_gone():
+    made, _ = from_db(db_row(프로그램="하루", 기간="일회성", 시작일="2027-01-09", 종료일="2027-01-09"), db_row(프로그램="지난 것", 기간="일회성", 시작일="2026-12-20", 종료일="2026-12-20"), rest="미확인")
+    assert [s["name"] for s in made] == ["하루"] and [d for d in made[0]["ask"]] == [] and len(made[0]["closed"]) == 34 and "2027-01-09" not in made[0]["closed"]
+
+
+def test_db_leaves_out_what_the_screen_already_has():
+    assert from_db(db_row(), names=["빛고을놀이관"]) == ([], [])
+    show = db_row(프로그램="뮤지컬 백설공주", 대표종류="공연·영화", 기간="일회성", 시작일="2027-01-09", 종료일="2027-01-09", **{"운영요일시간_또는_날짜": "2027-01-09(토) 11:00, 14:00"})
+    assert from_db(show, titles=[("백설공주", ["2027-01-09"])]) == ([], [])
+    (made, shows) = from_db(show, titles=[("백설공주", ["2027-01-10"])])
+    assert made == [] and (shows[0]["days"], shows[0]["times"]) == (["2027-01-09"], "11:00, 14:00")
+
+
+def test_db_names_are_unique_and_never_say_there_are_seats():
+    made, _ = from_db(db_row(프로그램="[로비] 만들기", 기간="일회성", 신청방식="예약", 시작일="2027-01-09", 종료일="2027-01-09"), db_row(프로그램="만들기", 기간="일회성", 시작일="2027-01-16", 종료일="2027-01-16"))
+    assert len({s["name"] for s in made}) == 2 and [s["how"] for s in made] == ["예매", "현장"] and not any("remaining" in s for s in made)
+
+
+def test_db_that_is_missing_or_changed_does_not_stop_the_screen(tmp_path):
+    assert outings.read(tmp_path) == ({}, [], {})
+    (tmp_path / "프로그램.csv").write_text("장소ID,이름\nP1,가\n", encoding="utf-8-sig")
+    assert outings.read(tmp_path) == ({}, [], {})
+
+
+def test_the_real_db_can_be_read():
+    days = [(date(2026, 12, 31) + timedelta(days=i)).isoformat() for i in range(35)]
+    made, _ = outings.build(outings.read(), days, HOLIDAYS)
+    assert len(made) > 50 and len({s["name"] for s in made}) == len(made) and all(s["what"] and set(s["kinds"]) <= set(screen.KINDS) for s in made)
