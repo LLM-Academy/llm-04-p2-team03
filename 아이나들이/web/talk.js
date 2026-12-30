@@ -15,13 +15,13 @@ const vagueAge = (text) => /(\d+|한|두|세|네|다섯|여섯|일곱|여덟|아
 const kidOf = (k) => (k.birth_year ? { year: k.birth_year, ...(!inSchool(k.birth_year) && { month: 6 }) } : k.grade ? { age: k.grade + 6 } : k.age ? { age: k.age } : null);
 
 function understand(a) {
-  const now = new Date().getFullYear(), told = (a.kids || []).map(kidOf);
-  if (!told.length && !(a.use_saved && !example)) return { error: talk.asked ? "나이를 끝내 알 수 없음. answer를 빈 목록으로 부를 것" : "아이 나이를 모름. ask_parent로 물을 것" };
+  const now = new Date().getFullYear(), told = (a.kids || []).map(kidOf), home = talk.trial || family;  // 정한 나들이를 바꿀 때는 그때의 가족으로 찾는다
+  if (!told.length && !(a.use_saved && !example) && !talk.trial) return { error: talk.asked ? "나이를 끝내 알 수 없음. answer를 빈 목록으로 부를 것" : "아이 나이를 모름. ask_parent로 물을 것" };
   if (told.some((k) => !k || k.year && (k.year > now || k.year < now - 14) || k.age > 13)) return { error: "아이 나이가 이상함. 초등학생까지만 찾을 수 있음" };
   if (told.length > MAX_KIDS) return { error: `아이는 ${MAX_KIDS}명까지` };
   if (!talk.asked && vagueAge(talk.text) && a.kids.some((k) => !k.birth_year && !k.grade)) return { error: "'살'은 만 나이인지 알 수 없음. ask_parent로 태어난 해를 물을 것" };
-  const kids = told.length ? told.sort((x, y) => ageOf(x) - ageOf(y)) : family.kids;
-  const adults = Math.min(a.adults || (told.length ? 0 : family.people - family.kids.length), MAX_PEOPLE - kids.length);
+  const kids = told.length ? told.sort((x, y) => ageOf(x) - ageOf(y)) : home.kids;
+  const adults = Math.min(a.adults || (told.length ? 0 : home.people - home.kids.length), MAX_PEOPLE - kids.length);
   if (a.how === "split" && !adults && !talk.asked) return { error: "나눠 가려면 어른 수를 알아야 함. ask_parent로 물을 것" };
   const dates = [...new Set(a.dates || [])].filter((d) => data.days.includes(d)).slice(0, 5);
   if (!dates.length) return { error: `찾을 수 있는 날은 ${data.days[0]}부터 ${data.days.at(-1)}까지. 날짜를 모르면 ask_parent로 물을 것` };
@@ -29,7 +29,7 @@ function understand(a) {
   // 콕 집어 말한 것(도자기)은 부모의 말에 정말 있을 때만 쓴다.
   const kind = TYPES.includes(a.kind) ? a.kind : "", wish = (a.wish || "").trim(), said = [talk.text, ...talk.contents.flatMap((c) => c.parts.map((p) => p.text || ""))].join(" ");
   const venues = PLACES[a.place] ? venuesOf(a.place) : kind ? Object.keys(data.venues).filter((v) => data.venues[v].kinds?.includes(kind)) : [];
-  return { kind, wish: wish && wish.length <= 12 && said.includes(wish) && !(kind && (kind.includes(wish) || wish.includes(kind))) ? wish : "", dates, guessed: !adults, family: { ...family, kids, people: kids.length + (adults || 1), time: ["am", "pm"].includes(a.time) ? a.time : "any" }, venues: kind && !venues.length ? ["none"] : venues, place: PLACES[a.place] ? a.place : "" };
+  return { kind, wish: wish && wish.length <= 12 && said.includes(wish) && !(kind && (kind.includes(wish) || wish.includes(kind))) ? wish : "", dates, guessed: !adults, family: { ...home, kids, people: kids.length + (adults || 1), time: ["am", "pm"].includes(a.time) ? a.time : "any" }, venues: kind && !venues.length ? ["none"] : venues, place: PLACES[a.place] ? a.place : "" };
 }
 
 // 왜 못 가는지. AI가 다음 방법을 고를 때 본다.
@@ -77,7 +77,7 @@ function findSeats(a) {
     const look = (venues, kind, anywhere) => {
       const ready = u.dates.flatMap((d) => {
         const slots = seatsOn(d, venues).filter(once).map((s) => ({ c: { slot: s, date: d }, ...brief(s) }));
-        const programs = !anywhere ? [] : data.programs.filter((p) => (p.days || p.start === p.end) && !p.open_end && p.status === "접수중" && p.remaining && runs(p, d) && (!kind || p.kinds?.includes(kind)) && who(p).length === family.kids.length && p.remaining >= need({ ...p, guardian: false }) && !clash(p))
+        const programs = !anywhere || family.after ? [] : data.programs.filter((p) => (p.days || p.start === p.end) && !p.open_end && p.status === "접수중" && p.remaining && `program|${p.id}` !== family.not && runs(p, d) && (!kind || p.kinds?.includes(kind)) && who(p).length === family.kids.length && p.remaining >= need({ ...p, guardian: false }) && !clash(p))
           .map((p) => ({ c: { program: p, date: d }, date: d, weekday: parts(d).w, name: p.title, place: p.library, status: STATE[stateOf(p)][0] }));
         return [...slots, ...programs];
       });
@@ -172,7 +172,7 @@ const safeWhy = (why) => (why && why.length <= 80 && !/\d|자리|마감|무료|�
 function understood() {
   const c = talk.cond;
   if (!c) return "";
-  const time = { any: "언제든", am: "오전", pm: "오후" }[c.family.time];
+  const time = c.family.after ? `${c.family.after} 뒤` : { any: "언제든", am: "오전", pm: "오후" }[c.family.time];
   return `<p class="cond2"><span>${esc([c.dates.map(short).join(", "), names(c.family.kids), `어른 ${c.family.people - c.family.kids.length}명${c.guessed ? "(말하지 않아 한 명으로 봤어요)" : ""}`, time, c.wish || c.kind].filter(Boolean).join(" · "))}</span><button type="button" data-edit>바꾸기</button></p>`;
 }
 const seenAt = (list) => { const t = list.filter((c) => !c.visit).flatMap((c) => (c.split ? c.split.parts.map((p) => p.slot) : [c.slot || c.program])).map((x) => x.checked).sort()[0]; return t ? `<p class="sub">${esc(`${short(t.slice(0, 10))} ${t.slice(11)}`)} 이후에 확인한 자리예요. 그사이 찰 수 있고 예약이 보장되지는 않아요.</p>` : ""; };
@@ -316,7 +316,7 @@ function askFor(raw) {
     talk.days = null;
     talk.contents.at(-1).parts.push({ text: `부모의 답: ${text}` });
   } else {
-    talk = { text, contents: [{ role: "user", parts: [{ text: `부모의 말: ${text}\n(저장해 둔 아이 정보: ${example ? "없음" : "있음"})` }] }], seen: new Map(), steps: [], finds: 0, calls: 0, asked: false };
+    talk = { text, contents: [{ role: "user", parts: [{ text: `부모의 말: ${text}\n(저장해 둔 아이 정보: ${example && !trial ? "없음" : "있음"})` }] }], seen: new Map(), steps: [], finds: 0, calls: 0, asked: false, trial };
   }
   step("말을 이해하는 중");
   run();
@@ -352,7 +352,17 @@ function endTalk() {
 $("talk-form").onsubmit = (e) => { e.preventDefault(); sayIt($("talk-text").value); };
 $("talk-text").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); const f = $("talk-form"); if (f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event("submit", { cancelable: true })); } };
 // 예문 칩은 완성된 문장이라 누르면 바로 찾는다.
-$("talk-quick").onclick = (e) => { const text = e.target.closest("[data-ask]")?.dataset.ask; if (text) sayIt(text); else if (e.target.closest("[data-last]")) showLast(); };
+$("talk-quick").onclick = (e) => { 
+  const q = quicks[e.target.closest("[data-q]")?.dataset.q];
+  if (!q) return;
+  if (q.tab) return goTab(q.tab);
+  if (q.it) return open({ name: "detail", ...q.it });
+  // 비나 눈이 올 때는 야외인 곳을 빼고 찾는다.
+  if (q.dry) trial = { ...family, dry: true };
+  sayIt(q.ask);
+  trial = null;
+};
+$("talk-last").onclick = () => showLast();
 $("scr-talk").addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b || !talk) return;

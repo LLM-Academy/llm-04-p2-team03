@@ -16,7 +16,6 @@
   <div id="tab-pick">
     <h1 id="ask"></h1>
     <section class="asking need" id="hero" aria-labelledby="talk-title">
-      <p class="kicker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg>AI가 찾아 드려요</p>
       <h2 class="big" id="talk-title">누구랑 언제 <br>가고 싶으세요?</h2>
       <div id="talk-box">
         <form id="talk-form">
@@ -28,7 +27,7 @@
       </div>
       <p class="sub" id="privacy">적은 말은 구글 AI로 보내요. 이름과 연락처는 적지 마세요.</p>
       <div class="picks" id="talk-quick" role="group" aria-label="한 번 누르면 바로 찾는 말"></div>
-      <button class="cond" id="family" type="button"></button>
+      <div class="under"><button class="cond" id="family" type="button"></button><button class="cond" id="talk-last" type="button" hidden><u>방금 찾은 결과</u></button></div>
     </section>
     <div class="home-mid">
       <div class="need" id="kept" aria-live="polite"></div>
@@ -45,6 +44,22 @@
     </div>
     <p class="sub need" id="day-note" aria-live="polite"></p>
     <ul class="rows need" id="list"></ul>
+  </div>
+
+  <div id="tab-trip" hidden>
+    <section id="trip-none">
+      <h2 class="big">아직 정한 나들이가 없어요</h2>
+      <p class="lead">마음에 드는 곳에서 "여기로 정하기"를 누르면 준비물부터 다녀올 때까지 여기서 챙겨 드려요.</p>
+      <button type="button" class="go" data-home>갈 곳 찾기</button>
+    </section>
+    <section id="trip-room" aria-label="내 나들이" hidden>
+      <details id="trip-card"></details>
+      <ul id="trip-now" class="news" aria-live="polite"></ul>
+      <div id="trip-say">
+        <form id="trip-form"><textarea id="trip-text" rows="1" maxlength="200" aria-label="달라진 것 적기" placeholder="첫째는 못 가고 30분 늦을 것 같아"></textarea><button class="send" type="submit" aria-label="보내기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></form>
+        <p class="sub" id="trip-ai">구글 AI로 보내요. 이름 대신 첫째, 둘째로 적어 주세요.</p>
+      </div>
+    </section>
   </div>
 
   <div id="tab-alert" hidden>
@@ -77,7 +92,8 @@
         <p class="sub" id="source"></p></section>
       <section class="set" aria-labelledby="set5"><h3 id="set5">개인정보 안내와 내 정보 지우기</h3>
         <ul class="dots">
-          <li>아이 정보, 켜 둔 알림, 화면 설정은 이 기기의 브라우저에만 저장해요.</li>
+          <li>아이 정보, 내 나들이와 적은 말, 켜 둔 알림, 화면 설정은 이 기기의 브라우저에만 저장해요.</li>
+          <li>내 나들이에 적은 말은 정한 장소, 날짜, 시각과 함께 구글 AI로 보내요.</li>
           <li>말로 찾기에 적은 말은 구글 AI로 보내요. 이름이나 연락처는 적지 마세요. 저장해 둔 아이 정보는 보내지 않아요.</li>
           <li>마이크를 쓰면 목소리가 브라우저 회사로 갈 수 있어요. 저희는 녹음을 저장하지 않아요.</li>
         </ul>
@@ -116,6 +132,7 @@
 <nav id="tabs" aria-label="화면 고르기">
   <button type="button" data-tab="pick" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg>홈</button>
   <button type="button" data-tab="find"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>둘러보기</button>
+  <button type="button" data-tab="trip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h11l-2.5 4L17 12H6"/></svg>내 나들이<b class="count" id="trip-count" hidden></b></button>
   <button type="button" data-tab="alert"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>알림<b class="count" id="count" hidden></b></button>
 </nav>
 
@@ -142,6 +159,7 @@
   </form>
 </dialog>
 <script src="plan.js"></script>
+<script src="trip.js"></script>
 <script src="app.js"></script>
 <script src="talk.js"></script>
 <script src="voice.js"></script>

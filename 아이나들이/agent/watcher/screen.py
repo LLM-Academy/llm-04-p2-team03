@@ -241,7 +241,7 @@ def by_hand(manual, now):
             for p in manual["programs"] if p["end"] >= now.date().isoformat()]
 
 
-def build(data, cafes, events, now=None, exhibitions=(), manual=None, places=None, shows=None):
+def build(data, cafes, events, now=None, exhibitions=(), manual=None, places=None, shows=None, prepare=None, weather=None):
     now = now or datetime.now()
     from . import finder, house  # 둘 다 이 파일을 쓰므로 여기서 부른다
     from .shows import merge
@@ -265,7 +265,9 @@ def build(data, cafes, events, now=None, exhibitions=(), manual=None, places=Non
         "exhibitions": [e for e in exhibitions if e["end"] >= first and e["start"] <= last],
         "events": [{"title": e["title"], "place": e.get("addr1", ""), "phone": e.get("tel", ""), "start": iso(e["eventstartdate"]),
                     "end": iso(e["eventenddate"])} for e in events if iso(e["eventenddate"]) >= first and iso(e["eventstartdate"]) <= last],
-        "spots": spots(places, days) if places else [],
+        "spots": spots(places, [today.isoformat(), *days]) if places else [],  # 당일에 급히 갈 곳을 찾을 때 오늘의 휴관도 본다
+        "prepare": prepare or {},  # 준비물, 주차, 실내인지
+        "weather": weather or {},
         "cafes": [{**{k: c[k] for k in ("name", "gu", "address", "phone", "weekend_hours", "weekend_2h_fee", "fee_note", "guardian_fee",
                                       "limit", "checked")}, "url": c["sources"][0]["url"],
                    "closed": {d: why for d in days if (why := closed_reason(c, d))}} for c in cafes],
