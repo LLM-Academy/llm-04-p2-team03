@@ -303,7 +303,7 @@ function shortSay(text, asked) {
 function search() {
   const t = trip, want = t.want || {}, day = want.date || t.date, f = { ...t.family, time: want.time || "any", not: t.key, ...(want.after && { after: want.after }), ...(want.dry && { dry: true }) };
   if (!data.days.includes(day)) {
-    const list = day === t.date && day === dayAfter(0) && data.prepare ? withFamily(f, () => spotsOn(day).filter((s) => s.how === "현장" && s.name !== t.name && who(s).length === f.kids.length && !(f.dry && prepOf({ name: s.name }).where === "실외"))) : [];
+    const list = day === t.date && day === dayAfter(0) && data.prepare ? withFamily(f, () => spotsOn(day).filter((s) => s.how === "현장" && s.name !== t.name && who(s).length === f.kids.length && !(f.dry && outside(s)))) : [];
     newTurn();
     tell2(list.length ? ["오늘 예약 없이 갈 수 있는 곳이에요. 어디가 끌려요?"] : day !== t.date ? `그날은 제가 아직 못 찾아요. ${short(data.days[0])}부터 ${short(data.days.at(-1))}까지 찾을 수 있어요.` : "이날은 다른 곳을 못 찾았어요. 우리 둘러보기에서 다른 날도 봐요.", { spots: list.slice(0, 3).map((s) => s.name) });
     return redrawTrip();

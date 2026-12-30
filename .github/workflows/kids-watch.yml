@@ -6,10 +6,11 @@ on:
   schedule:
     - cron: "13,43 * * * *" # 정각은 붐벼서 비켜 간다. 2026-12-28에 한 번도 안 돌아 kids-next.yml이 30분마다 이어서 부른다
   workflow_dispatch:
-  push: # 화면이 바뀌면 자료도 새로 받는다. 끝나면 kids-deploy.yml이 다시 배포한다
+  push: # 화면이나 나들이 DB의 CSV가 바뀌면 자료도 새로 받는다. 끝나면 kids-deploy.yml이 다시 배포한다
     branches: [main]
     paths:
       - "아이나들이/web/**"
+      - "광주_나들이_DB/*.csv"
       - ".github/workflows/kids-deploy.yml"
 
 permissions:

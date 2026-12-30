@@ -5,7 +5,7 @@ const MAX_FIND = 3, MAX_CALLS = 8, MAX_PICKS = 3;  // 처음 한 번과 다시 �
 const PLACES = { city_hall: ["시청 어린이 안전체험관", (v) => v === "city_hall"], bitgoeul: ["빛고을국민안전체험관", (v) => v.startsWith("bitgoeul")], kiumtteul: ["키움뜰 실내놀이터", (v) => v === "kiumtteul"],
   wood_playground: ["상상목재놀이터", (v) => v === "wood_playground"], wood_kit: ["목재문화센터 나무 키트", (v) => v === "wood_kit"] };
 // 체험 종류. agent/watcher/screen.py의 KINDS와 같은 말이다.
-const TYPES = ["만들기", "놀이", "안전체험", "과학", "동물", "전시공연", "교육"], typeName = (k) => ({ 만들기: "만들기 체험", 놀이: "놀이하는 곳", 과학: "과학 체험", 동물: "동물 보는 곳", 전시공연: "공연과 전시", 교육: "배우는 프로그램" })[k] || k;
+const TYPES = ["운동", "놀이", "동물", "공연·영화", "자연", "만들기", "과학", "역사문화", "전시", "안전체험", "교육"], typeName = (k) => ({ 만들기: "만들기 체험", 놀이: "놀이하는 곳", 과학: "과학 체험", 동물: "동물 보는 곳", 운동: "운동하는 곳", "공연·영화": "공연과 영화", 자연: "자연을 만나는 곳", 역사문화: "역사와 문화를 만나는 곳", 전시: "전시 보는 곳", 교육: "배우는 프로그램" })[k] || k;
 const NICK = { city_hall: "시청", bitgoeul: "빛고을", kiumtteul: "키움뜰", wood_playground: "상상목재놀이터", wood_kit: "목재문화센터" };  // 말할 때 부르는 짧은 이름
 const venuesOf = (place) => (PLACES[place] ? Object.keys(data.venues).filter(PLACES[place][1]) : []);
 let talk = null;
@@ -223,7 +223,7 @@ function lastSaved() {
 }
 const unpack = (o) => {
   const c = { date: o.date, family: o.family, why: o.why, ...(o.change && { change: o.change }) };
-  if (o.visit) { const v = withFamily({ ...o.family, time: "any" }, () => [...visitsOn(o.date), ...visitsOn(o.date, "전시공연")].find((x) => x.name === o.visit)); return v && { ...c, visit: v, other: v.other }; }
+  if (o.visit) { const v = withFamily({ ...o.family, time: "any" }, () => [...visitsOn(o.date), ...seesOn(o.date)].find((x) => x.name === o.visit)); return v && { ...c, visit: v, other: v.other }; }
   if (o.program) { const p = data.programs.find((x) => x.id === o.program && x.status === "접수중" && x.remaining); return p && { ...c, program: p }; }
   if (o.split) { const split = withFamily(o.family, () => splitPlan(o.date)); return split && { ...c, split }; }
   const slot = seatsOn(o.date, [o.slot.split("|")[0]], { ...o.family, time: "any" }).find((x) => slotKey(x) === o.slot);
