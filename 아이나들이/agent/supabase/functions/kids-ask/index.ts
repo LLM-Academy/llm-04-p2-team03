@@ -1,5 +1,6 @@
-// Supabase 함수. 화면(web/talk.js)과 구글 AI 사이에서 키를 숨기고 말만 전한다. 부모의 말은 저장하거나 기록하지 않는다.
+// Supabase 함수. 화면(web/talk.js)과 AI 사이에서 키를 숨기고 말만 전한다. 부모의 말은 저장하거나 기록하지 않는다.
 // 지시문과 도구는 여기에 고정해 두어 다른 용도로 쓰지 못하게 한다. 도구는 화면의 코드가 실행하고 결과를 다시 보낸다.
+const CLAUDE = "claude-haiku-5-5"; // 먼저 쓴다. ANTHROPIC_API_KEY가 없거나 답하지 못하면 아래 구글 AI를 쓴다
 const MODELS = ["gemini-3.5-flash-lite", "gemini-helium", "gemini-3.8-flash"]; // watcher/finder.py와 같은 무료 모델
 const MAX_TURNS = 20, MAX_CHARS = 40000, PER_PERSON = 40, PER_DAY = 400;
 
@@ -7,7 +8,7 @@ const SYSTEM = `당신은 광주에서 아이와 갈 곳을 찾는 부모를 돕
 
 순서
 1. 부모의 말에서 아이 나이, 날짜, 어른 수, 시간, 가고 싶은 곳, 하고 싶은 것의 종류(kind)를 뽑는다. "만들기 좋아해요", "뛰어놀 곳"처럼 말하면 kind를 채워 그 종류부터 찾는다. "도자기"처럼 콕 집어 말한 것은 wish에 그 낱말도 적는다. 종류를 말하지 않았으면 any로 두고 짐작하지 않는다.
-2. 날짜나 아이 나이가 없으면 ask_parent로 묻는다. 묻는 것은 한 번뿐이니 빠진 것을 한 문장에 함께 묻고, 누를 수 있는 답을 준다. 저장해 둔 아이 정보가 있고 말에 나이가 없으면 묻지 말고 use_saved를 쓴다. "이번 주말"은 토요일과 일요일을 한꺼번에 찾고 어느 날인지 묻지 않는다. 어른 수가 없으면 0으로 두고 그것만 따로 묻지 않는다.
+2. 날짜나 아이 나이가 없으면 ask_parent로 묻는다. "초2"처럼 학년이나 태어난 해, 만 나이 가운데 하나와 날짜가 있으면 묻지 말고 바로 찾는다. 어른 수와 종류는 말하지 않았어도 묻지 않고 adults=0, kind=any로 찾는다. 묻는 것은 한 번뿐이니 빠진 것을 한 문장에 함께 묻고, 누를 수 있는 답을 준다. 저장해 둔 아이 정보가 있고 말에 나이가 없으면 묻지 말고 use_saved를 쓴다. "이번 주말"은 토요일과 일요일을 한꺼번에 찾고 어느 날인지 묻지 않는다. 어른 수가 없으면 0으로 두고 그것만 따로 묻지 않는다.
 3. "5살"은 만 나이인지 알 수 없다. 짐작하지 말고 태어난 해를 묻는다. "만 5세", "초등 2학년", "2021년생", "7세반", "24개월"(만 2세)처럼 분명하면 묻지 않는다. 7세반은 그해 말에 만 6세가 되는 아이다.
 4. find_seats를 how=together로 부른다. found가 있으면 answer로 끝낸다. found의 status가 "예약 가능"인 것을 먼저 고르고, 다음은 "바로 방문", "자리는 직접 확인", "조건 확인필요" 순서로 고른다.
 5. found가 비었으면 blocked를 보고 다음 방법을 고른다. 모두 합쳐 세 번까지 찾을 수 있다.
@@ -76,7 +77,44 @@ function calendar() {
 const headers = { "Content-Type": "application/json; charset=utf-8", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type" };
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
 
-// 무료 사용량을 한 사람이 다 쓰지 못하게 한다. 함수가 새로 켜지면 다시 센다.
+// 화면은 구글 AI의 대화 모양(contents)으로 주고받는다. 클로드에 보낼 때만 바꾸고, 답은 다시 그 모양으로 돌려준다.
+type Part = { text?: string; functionCall?: { id?: string; name: string; args?: unknown }; functionResponse?: { name: string; response?: unknown }; thoughtSignature?: string };
+type Turn = { role: string; parts: Part[] };
+// deno-lint-ignore no-explicit-any
+const lower = (v: any): any => Array.isArray(v) ? v.map(lower) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === "type" && typeof x === "string" ? x.toLowerCase() : lower(x)])) : v;
+const claudeTools = (tools: typeof TOOLS | typeof TRIP_TOOLS) => tools[0].functionDeclarations.map((t) => ({ name: t.name, description: t.description, input_schema: lower(t.parameters) }));
+// 부른 도구와 그 결과는 순서로 짝짓는다. 화면이 부른 순서대로 결과를 넣는다.
+const claudeMessages = (contents: Turn[]) => contents.map(({ role, parts }, i) => {
+  let calls = 0, results = 0;
+  return { role: role === "model" ? "assistant" : "user", content: parts.flatMap((p): unknown[] =>
+    p.functionCall ? [{ type: "tool_use", id: `t${i}_${calls++}`, name: p.functionCall.name, input: p.functionCall.args ?? {} }]
+      : p.functionResponse ? [{ type: "tool_result", tool_use_id: `t${i - 1}_${results++}`, content: JSON.stringify(p.functionResponse.response ?? {}) }]
+      : p.text ? [{ type: "text", text: p.text }] : []) };
+});
+async function askClaude(key: string, contents: Turn[], trip: boolean): Promise<Turn | null> {
+  for (let again = 0; again < 2; again++) {
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST", headers: { "Content-Type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" }, signal: AbortSignal.timeout(10000),
+        body: JSON.stringify({ model: CLAUDE, max_tokens: 2000, output_config: { effort: "low" }, tools: claudeTools(trip ? TRIP_TOOLS : TOOLS), tool_choice: { type: "any", disable_parallel_tool_use: true },
+          system: [{ type: "text", text: `${trip ? TRIP_SYSTEM : SYSTEM}\n\n${calendar()}`, cache_control: { type: "ephemeral" } }], messages: claudeMessages(contents) }),
+      });
+      if (res.ok) {
+        const out = await res.json(), call = out.stop_reason === "tool_use" && out.content.find((b: { type: string }) => b.type === "tool_use");
+        if (call) return { role: "model", parts: [{ functionCall: { id: call.id, name: call.name, args: call.input } }] };
+        console.error(CLAUDE, out.stop_reason);
+        return null;
+      }
+      console.error(CLAUDE, res.status); // 부모의 말은 남기지 않는다
+      await res.body?.cancel();
+      if (res.status !== 429 && res.status < 500) return null; // 키나 크레딧 문제는 다시 불러도 같다
+      await new Promise((r) => setTimeout(r, 1000));
+    } catch (e) { console.error(CLAUDE, e instanceof Error ? e.name : "오류"); return null; }
+  }
+  return null;
+}
+
+// 사용량을 한 사람이 다 쓰지 못하게 한다. 함수가 새로 켜지면 다시 센다.
 let today = "", total = 0;
 const used = new Map<string, number>();
 function tooMany(req: Request) {
@@ -89,11 +127,11 @@ function tooMany(req: Request) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers });
   if (req.method !== "POST") return reply({ error: "POST만 받음" }, 405);
-  const key = Deno.env.get("GEMINI_API_KEY");
-  if (!key) return reply({ error: "AI 키가 없음" }, 503);
+  const key = Deno.env.get("GEMINI_API_KEY"), claudeKey = Deno.env.get("ANTHROPIC_API_KEY");
+  if (!key && !claudeKey) return reply({ error: "AI 키가 없음" }, 503);
   const raw = await req.text();
   if (raw.length > MAX_CHARS) return reply({ error: "너무 김" }, 413);
-  let contents: { role: string; parts: unknown[] }[], trip = false;
+  let contents: Turn[], trip = false;
   try {
     const body = JSON.parse(raw);
     contents = body.contents;
@@ -106,6 +144,18 @@ Deno.serve(async (req) => {
   } catch { return reply({ error: "읽을 수 없음" }, 400); }
   if (!Array.isArray(contents) || !contents.length || contents.length > MAX_TURNS || contents.some((c) => !["user", "model"].includes(c?.role) || !Array.isArray(c.parts))) return reply({ error: "모양이 다름" }, 400);
   if (tooMany(req)) return reply({ error: "오늘 쓸 수 있는 만큼 다 씀" }, 429);
+  const changeOf = (content?: Turn) => {
+    const change = content?.parts?.find((p) => p.functionCall)?.functionCall?.args as { what?: unknown } | undefined;
+    return Array.isArray(change?.what) ? change : null;
+  };
+  if (claudeKey) {
+    const content = await askClaude(claudeKey, contents, trip), change = trip && content && changeOf(content);
+    if (change) return reply({ change });
+    if (!trip && content) return reply({ content });
+  }
+  if (!key) return reply({ error: "AI가 답하지 않음" }, 502);
+  // 클로드가 부른 도구에는 구글이 찾는 서명이 없다. 구글 안내대로 검사를 건너뛰는 값을 넣는다.
+  contents = contents.map((c) => ({ ...c, parts: c.parts.some((p) => p.thoughtSignature) ? c.parts : c.parts.map((p) => (p.functionCall ? { ...p, thoughtSignature: "skip_thought_signature_validator" } : p)) }));
   // 붐비거나 1분 사용량을 넘으면 잠깐 기다려 같은 모델을 한 번 더 부르고, 그래도 안 되면 다음 모델을 쓴다.
   let wait = 0;
   for (const model of [MODELS[0], ...MODELS]) {
@@ -120,8 +170,8 @@ Deno.serve(async (req) => {
       if (res.ok) {
         const content = (await res.json()).candidates?.[0]?.content;
         if (trip) {
-          const change = content?.parts?.find((p: { functionCall?: { args?: unknown } }) => p.functionCall)?.functionCall.args;
-          if (Array.isArray(change?.what)) return reply({ change });
+          const change = changeOf(content);
+          if (change) return reply({ change });
         } else if (content?.parts?.length) return reply({ content });
       } else {
         console.error(model, res.status); // 부모의 말은 남기지 않는다
