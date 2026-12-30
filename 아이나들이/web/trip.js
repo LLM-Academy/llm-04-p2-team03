@@ -18,7 +18,7 @@ const ranked = (kids) => kids.map((k) => (k.call ? k : { ...k, call: kids.length
 function tripOf(it) {
   const p = it.program, date = it.slot?.date || it.split?.date || it.date || p?.start, { after, not, dry, ...mine } = it.family || family;
   if (it.bad || !date || date < dayAfter(0)) return null;
-  const f = { ...mine, kids: ranked(mine.kids) }, base = { date, family: f, booked: false, sent: {}, msgs: [], site: "", start: "", end: "", hours: "", phone: "", notes: [], booking: true };
+  const f = { ...mine, kids: ranked(mine.kids) }, base = { date, family: f, full: f, booked: false, sent: {}, msgs: [], site: "", start: "", end: "", hours: "", phone: "", notes: [], booking: true };
   if (it.slot) { const s = it.slot, [name, site] = course(s.name);
     return { ...base, kind: "slot", key: slotKey(s), venue: s.venue, name, site, start: s.start, end: s.end, place: s.place, url: s.url, phone: s.phone, notes: s.notes || [] }; }
   // 나눠 가기는 두 자리를 함께 챙긴다.
@@ -177,15 +177,17 @@ function late(minutes) {
 }
 // out: 못 가는 사람. 아이는 순서(숫자), 어른은 "adult"
 const peopleOf = (f) => [...f.kids.map((k) => kidLabel(k, f.kids.indexOf(k))), f.people > f.kids.length && `어른 ${f.people - f.kids.length}명`].filter(Boolean).join(", ");
-function fewer(out) {
-  const t = trip, f = t.family, kids = f.kids.filter((_, n) => !out.includes(n)), after = { ...f, kids, people: f.people - out.length };
-  const gone = out.map((n) => (n === "adult" ? "어른 한 명" : kidLabel(f.kids[n], n))).join(", ");
+// plus: 새로 가는 사람. 어른은 부르는 말, 아이는 처음 정할 때 있던 아이만 다시 넣을 수 있다.
+function fewer(out, plus = { adults: [], kids: [] }) {
+  const t = trip, f = t.family, kids = [...f.kids.filter((_, n) => !out.includes(n)), ...plus.kids].sort((a, b) => a.year - b.year), after = { ...f, kids, people: f.people - out.length + plus.adults.length + plus.kids.length };
+  const gone = out.map((n) => (n === "adult" ? "어른 한 명" : kidLabel(f.kids[n], n))).join(", "), came = [...plus.kids.map(kidLabel), ...plus.adults].join(", ");
   if (!kids.length) return { lines: ["같이 갈 아이가 없네요."], ask: "이번 나들이는 접을까요?", acts: DROP };
   if (after.people <= kids.length) return { lines: ["그러면 아이만 가게 돼요."], ask: "이번 나들이는 접을까요?", acts: DROP };
   t.family = after;
   const x = t.venue && data.venues[t.venue], bad = x ? withFamily(after, () => checks(x).filter((c) => c.state === "no").map((c) => c.text)) : [];
-  const line = `${josa(gone, "은", "는")} 빼고 ${after.people}명으로 바꿨어요.`;
+  const line = `${[gone && `${josa(gone, "은", "는")} 빼고`, came && `${josa(came, "을", "를")} 더해서`].filter(Boolean).join(" ")} ${after.people}명으로 바꿨어요.`;
   if (bad.length) return { lines: [line, `그런데 이렇게 가면 규정에 안 맞아요. (${bad.join(", ")})`], ask: "우리 다른 곳도 볼까요?", fresh: ["who"] };
+  if (t.parts && came) return { lines: [line], ask: "나눠 가는 자리도 달라져요. 우리 다시 찾아볼까요?", fresh: ["who"] };
   if (t.parts) {
     const off = out.filter((n) => n !== "adult").map((n) => kidLabel(f.kids[n], n));
     t.parts = t.parts.map((s) => { const stay = s.who.map((w) => !off.includes(w)); return { ...s, who: s.who.filter((_, i) => stay[i]), family: { ...s.family, kids: s.family.kids.filter((_, i) => stay[i]), people: s.family.people - stay.filter((x) => !x).length } }; }).filter((s) => s.who.length);
@@ -193,18 +195,58 @@ function fewer(out) {
     return { lines: [line], ask: off.length ? "이제 안 나눠 가도 될 수 있어요. 우리 다시 찾아볼까요?" : "어른이 줄어서 두 곳은 어려울 수 있어요. 우리 다시 찾아볼까요?", fresh: ["who"] };
   }
   const seats = x ? withFamily(after, () => need(x)) : after.people, book = `${seats}명${x && seats < after.people ? "(아이만)" : ""}`;  // 아이만 예약하는 곳이 있다
+  if (after.people === f.people && kids.length === f.kids.length) return { lines: [line, "인원은 그대로예요."], fresh: ["who"] };
+  if (t.kind === "program") return { lines: [line, t.booked ? "예약은 아직 그대로예요. 공식 누리집에서 직접 고쳐야 해요." : "보호자도 인원에 넣는지는 저도 확인 못 했어요."], fresh: ["who"], links: t.url ? [["공식 안내", t.url]] : [] };
   return { lines: [line, t.booking && (t.booked ? `예약은 아직 그대로예요. 공식 누리집에서 ${book}으로 직접 고쳐야 해요.` : `신청할 땐 ${book}으로 넣어요.`)], fresh: ["who"], links: t.booked && t.url ? [["예약 고치러 가기", t.url]] : [] };
 }
 const kidLabel = (k, i) => k.name || `${k.call || `${i + 1}번째 아이`}(${grade(k)})`;
 const DROP = [["접을게요", "drop"], ["그대로 갈게요", "keep"]];
-// 묻는 것만 골라 답한다. 안내에 없으면 모른다고 한다.
+// 묻는 것만 골라 답한다. 자료에 없으면 빈 글을 돌려주고, 화면은 모른다고 말한다. 비슷한 다른 것을 대신 답하지 않는다.
+const infoOf = (t) => (t.venue ? data.venues[t.venue] : listOfKind[t.kind]?.().find((x) => sameOne(t, x))) || {};
+const rowOf = (t) => (t.venue ? [...data.slots, ...data.full].find((x) => x.venue === t.venue && x.date === t.date && x.start === t.start) : t.kind === "program" ? infoOf(t) : null);
+const krw = (n) => `${n.toLocaleString("ko-KR")}원`, be = (word) => josa(word, "이에요", "예요");
 const ABOUT = {
-  bring: (t) => bringLine(t) || "준비물은 저도 확인 못 했어요. 여기로 물어봐요.",
-  parking: (t) => (prepOf(t).parking ? t.parts ? `주차는 이래요. ${prepOf(t).parking}` : `주차 알아 뒀어요. ${prepOf(t).parking}` : "주차는 저도 확인 못 했어요. 여기로 물어봐요."),
-  time: (t) => (t.start ? `${short(t.date)} ${t.start}에 시작해요.` : t.hours ? `${short(t.date)}, 여는 시간은 ${t.hours}예요.` : `${short(t.date)}이에요. 시각은 저도 확인 못 했어요.`),
-  place: (t) => (t.place ? `장소는 ${josa(t.place, "이에요", "예요")}.` : "주소는 저도 확인 못 했어요. 여기서 같이 봐요."),
-  weather: (t) => skyOf(t)?.text || "이날 날씨는 아직 저도 못 봤어요.",
+  bring: ["준비물", (t) => bringLine(t)],
+  parking: ["주차", (t) => (prepOf(t).parking ? `주차 알아 뒀어요. ${prepOf(t).parking}` : "")],
+  time: ["시각", (t) => (t.start ? `${short(t.date)} ${t.start}에 시작${t.end ? `해서 ${t.end}에 끝나요` : "해요"}.` : t.hours ? `${short(t.date)}, 안내된 시간은 ${t.hours}예요.` : "")],
+  place: ["주소", (t) => { const at = [t.place, infoOf(t).address].filter(Boolean).join(" "); return at ? `장소는 ${be(at)}.` : ""; }],
+  route: ["가는 길이랑 걸리는 시간", () => ""],
+  weather: ["이날 날씨", (t) => skyOf(t)?.text || ""],
+  fee: ["요금", (t) => { const x = infoOf(t); return x.fee ? `요금은 ${be(x.fee)}.` : x.weekend_2h_fee ? `요금은 주말 2시간에 ${krw(x.weekend_2h_fee)}이에요.${x.guardian_fee ? ` 보호자는 ${krw(x.guardian_fee)}이에요.` : ""}` : ""; }],
+  age: ["대상 나이", (t) => { const x = infoOf(t); return x.target ? `대상은 ${be(x.target)}.` : x.limit ? `안내에는 "${x.limit}"라고 되어 있어요.` : ""; }],
+  rule: ["이용 규정", (t, text = "") => { const x = infoOf(t), every = (x.notes || t.notes || []).filter((n) => !/준비$/.test(n)), key = [[/키|몸무게/, /키|몸무게/], [/늦|지각/, /시작/], [/보호자|부모|어른/, /보호자/], [/취소/, /취소/]].find(([r]) => r.test(text))?.[1], near = key ? every.filter((n) => key.test(n)) : [], all = near.length ? near : every;  // 콕 집어 물었으면 그 규정만 말한다
+    return all.length || x.limit ? `안내에는 이렇게 되어 있어요. ${[...all, x.limit].filter(Boolean).join(" / ")}` : ""; }],
+  indoor: ["실내인지", (t) => ({ 실내: "실내예요.", 실외: "실외예요.", "둘 다": "실내랑 실외가 다 있어요." }[prepOf(t).where] || "")],
+  seats: ["남은 자리", (t) => { const x = rowOf(t); return typeof x?.remaining === "number" ? `${x.remaining ? `${x.remaining}자리 남았어요` : "벌써 다 찼네요"}. ${x.checked?.length > 10 ? `${x.checked.slice(11)}에 본 거라 그새 바뀔 수 있어요.` : ""}`.trim() : ""; }],
+  book: ["예약 방법", (t) => (t.booked ? "예약했다고 적어 뒀어요." : t.booking ? `공식 누리집에서 직접 신청하면 돼요.${(infoOf(t).notes || []).filter((n) => /^예약하려면/.test(n)).map((n) => ` ${n.replace(/ 필요$/, "이 필요")}해요.`).join("")}` : infoOf(t).how === "현장" || t.kind === "exhibit" ? "예약 없이 바로 가면 돼요." : "")],
+  count: ["예약 인원", (t) => { const x = t.venue && data.venues[t.venue]; if (t.kind === "program") return `아이는 ${t.family.kids.length}명이에요. 보호자도 넣는지는 저도 확인 못 했어요.`; return x && x.guardian === null ? `우리는 모두 ${t.family.people}명이에요. 보호자도 넣는지는 저도 확인 못 했어요.` : t.booking ? `${x ? withFamily(t.family, () => need(x)) : t.family.people}명으로 신청하면 돼요.` : `우리는 모두 ${t.family.people}명이에요.`; }],
+  who: ["가는 사람", (t) => `${josa(peopleOf(t.family), "이", "가")} 가요.`],
+  phone: ["전화번호", (t) => { const n = t.phone || infoOf(t).phone; return n ? `전화번호는 ${be(n)}.` : ""; }],
+  plan: ["일정", (t) => `${[short(t.date), t.start || t.hours, be(t.name)].filter(Boolean).join(" ")}. ${josa(peopleOf(t.family), "이", "가")} 가요.${t.booking ? t.booked ? " 예약은 했어요." : " 예약은 아직이에요." : ""}`],
+  intro: ["어떤 곳인지", (t) => { const x = infoOf(t), k = (x.kinds || []).map((n) => (n === "안전체험" ? "안전체험 하는 곳" : typeName(n)))[0]; return [k && `여기는 ${be(k)}.`, x.target && `대상은 ${be(x.target)}.`].filter(Boolean).join(" "); }],
+  other: ["그건", () => ""],
 };
+// 나눠 가는 두 곳은 장소마다 따로 답한다.
+const OF_ALL = ["bring", "parking", "indoor", "weather", "who", "plan", "count", "book", "other", "route"];
+function tellAbout(list, asked = "") {
+  const t = trip, lines = [], links = [], miss = [], p = prepOf(t), official = t.url ? [["공식 안내", t.url]] : [];
+  for (const id of list) {
+    const [name, say] = ABOUT[id], text = t.parts && !OF_ALL.includes(id) ? t.parts.map((x) => [x, say({ ...x, kind: "slot", date: t.date }, asked)]).filter(([, s]) => s).map(([x, s]) => `${x.name}: ${s}`).join(" ") : say(t, asked);
+    if (text) lines.push(text); else miss.push(id);
+    if (text && id === "bring" && p.bring_url) links.push(["준비물 안내", p.bring_url]);
+    else if (text && id === "parking" && p.parking_url) links.push(["주차 안내", p.parking_url]);
+    else if (text && id === "phone") links.push(["전화 걸기", `tel:${(t.phone || infoOf(t).phone).replace(/~.*/, "")}`]);
+    else if (text && id === "book" && !t.booked) links.push(...(t.booking ? applyLinks(t) : official));
+    else if (!["weather", "who", "plan", "bring", "parking"].includes(id) && text) links.push(...official);
+  }
+  if (miss.length) {
+    const ask = miss.some((id) => id !== "weather" && id !== "route");
+    if (miss.includes("route")) lines.push(ABOUT.place[1](t), t.start && `${t.start}에 시작해요.`);
+    lines.push(`${miss.includes("other") ? "그건" : josa(miss.map((id) => ABOUT[id][0]).join(", "), "은", "는").replace("인지은", "인지는")} 저도 ${miss.includes("weather") && miss.length === 1 ? "아직 못 봤어요" : "확인 못 했어요"}.${ask && (official.length || t.phone) ? " 여기로 물어봐요." : ""}`);
+    if (ask) links.push(...official, ...(t.phone ? [[`${t.phone} 전화`, `tel:${t.phone.replace(/~.*/, "")}`]] : []));
+  }
+  return { lines, links: links.filter((l, i, all) => all.findIndex((x) => x[1] === l[1]) === i) };
+}
 const REPLY = {
   rain: () => { const where = prepOf(trip).where, sky = skyOf(trip)?.text; if (where === "실내") return { lines: [sky, "실내라서 그대로 가도 괜찮아요. 우산만 챙겨요."] };
     trip.want = { ...trip.want, dry: true };
@@ -213,6 +255,8 @@ const REPLY = {
   move: () => ({ lines: [], ask: "우리 다른 곳도 볼까요?" }),
   full: () => { trip.sent.full = true; return { lines: ["벌써 다 찼네요."], ask: "우리 다른 곳도 볼까요?" }; },
   keep: () => { trip.want = null; return { lines: ["알겠어요. 그대로 챙길게요."] }; },
+  notbooked: () => { trip.booked = false; return trip.booking ? { lines: ["괜찮아요. 신청부터 챙겨요. 마치면 \"예약했어\"라고 적어 줘요."], fresh: ["todo"], links: applyLinks(trip) } : { lines: ["예약을 따로 챙길 곳은 아니에요."] }; },
+  hello: () => ({ lines: ["반가워요! 준비물, 주차, 요금, 날씨를 물어봐도 돼요.", "늦거나 못 가는 사람이 생기면 그것도 적어 줘요."] }),
   booked: () => { trip.booked = true; if (watching[trip.key]) { delete watching[trip.key]; saveWatch(); showWatch(); } return { lines: ["예약한 걸로 적어 뒀어요!", packLine(trip)], fresh: ["todo"] }; },
 };
 // 여러 답을 한 번에 말한다. 일정이 바뀌었으면 되돌릴 수 있게 한다.
@@ -257,44 +301,59 @@ function shortSay(text, asked) {
 
 // 바뀐 조건으로 처음의 찾기(말로 찾기)로 돌아간다. 오늘은 새로 예약할 곳을 확인하지 못하므로 예약 없이 가는 곳만 보여 준다.
 function search() {
-  const t = trip, want = t.want || {}, f = { ...t.family, time: "any", not: t.key, ...(want.after && { after: want.after }), ...(want.dry && { dry: true }) };
-  if (!data.days.includes(t.date)) {
-    const list = t.date === dayAfter(0) && data.prepare ? withFamily(f, () => spotsOn(t.date).filter((s) => s.how === "현장" && s.name !== t.name && who(s).length === f.kids.length && !(f.dry && prepOf({ name: s.name }).where === "실외"))) : [];
+  const t = trip, want = t.want || {}, day = want.date || t.date, f = { ...t.family, time: want.time || "any", not: t.key, ...(want.after && { after: want.after }), ...(want.dry && { dry: true }) };
+  if (!data.days.includes(day)) {
+    const list = day === t.date && day === dayAfter(0) && data.prepare ? withFamily(f, () => spotsOn(day).filter((s) => s.how === "현장" && s.name !== t.name && who(s).length === f.kids.length && !(f.dry && prepOf({ name: s.name }).where === "실외"))) : [];
     newTurn();
-    tell2(list.length ? ["오늘 예약 없이 갈 수 있는 곳이에요. 어디가 끌려요?"] : "이날은 다른 곳을 못 찾았어요. 우리 둘러보기에서 다른 날도 봐요.", { spots: list.slice(0, 3).map((s) => s.name) });
+    tell2(list.length ? ["오늘 예약 없이 갈 수 있는 곳이에요. 어디가 끌려요?"] : day !== t.date ? `그날은 제가 아직 못 찾아요. ${short(data.days[0])}부터 ${short(data.days.at(-1))}까지 찾을 수 있어요.` : "이날은 다른 곳을 못 찾았어요. 우리 둘러보기에서 다른 날도 봐요.", { spots: list.slice(0, 3).map((s) => s.name) });
     return redrawTrip();
   }
   if (down) { newTurn(); tell2("인터넷이 끊겨서 지금은 못 찾아요. 연결되면 \"다시 찾아줘\"라고 적어 줘요.", { kind: "ask", acts: CHANGE }); return redrawTrip(); }
-  const p = parts(t.date), place = want.same && t.venue && Object.values(PLACES).find(([, is]) => is(t.venue))?.[0];
+  const p = parts(day), place = want.same && t.venue && Object.values(PLACES).find(([, is]) => is(t.venue))?.[0];
   newTurn();
-  tell2("끌리는 곳에서 \"내 나들이를 여기로 바꾸기\"를 눌러 줘요. 없으면 \"다시 찾아줘\"라고 적어 줘요.", { kind: "ask" });
+  tell2([(want.date || want.time) && `${short(day)}${{ am: " 오전", pm: " 오후" }[want.time] || ""}에 갈 곳을 찾아볼게요.`, "끌리는 곳에서 \"내 나들이를 여기로 바꾸기\"를 눌러 줘요. 없으면 \"다시 찾아줘\"라고 적어 줘요."], { kind: "ask" });
   redrawTrip();
   trial = f;
-  sayIt(`${p.m}월 ${p.d}일 ${place ? `${place} 가고 싶어` : "우리 아이랑 갈 곳 찾아줘"}`);
+  sayIt(`${p.m}월 ${p.d}일 ${{ am: "오전에 ", pm: "오후에 " }[want.time] || ""}${place ? `${place} 가고 싶어` : "우리 아이랑 갈 곳 찾아줘"}`);
   trial = null;
 }
 
 // 부모가 적은 말에 어떤 상황이 들어 있는지 AI가 모두 읽는다. AI가 안 되면 낱말로 짐작하고, 그래도 모르면 무엇을 적으면 되는지 알려 준다.
-const KINDS_OF_SAY = ["late", "fewer", "rain", "cancel", "move", "booked", "full", "info", "keep"];
-const WORDS = [["late", /늦|지각|막혀|막히|도착/], ["fewer", /(한|두)\s*명.*(못|안)|빠져|빠질/], ["cancel", /취소|못\s*가|못\s*갈|안\s*갈/], ["rain", /비\s*(가|와|온|오)|눈\s*(이|와|온|오)/], ["booked", /예약\s*했|신청\s*했/], ["full", /마감|자리가?\s*없/], ["info", /준비물|주차|몇\s*시|챙|어디|날씨/], ["move", /다른\s*(데|곳)|바꾸|바꿔|피곤|힘들/]];
+const KINDS_OF_SAY = ["late", "fewer", "rain", "cancel", "move", "booked", "full", "info", "keep", "add", "notbooked", "hello", "thanks"];
+const NOT_BOOKED = /(예약|신청)\s*(은|을|도)?\s*(아직|못|안)|(아직|못|안)\s*(예약|신청)/;
+const WORDS = [["late", /늦|지각|막혀|막히|도착/], ["fewer", /(한|두)\s*명.*(못|안)|빠져|빠질/], ["cancel", /취소|못\s*가|못\s*갈|안\s*갈/], ["rain", /비\s*(가|와|온|오)|눈\s*(이|와|온|오)/], ["notbooked", NOT_BOOKED], ["booked", /예약\s*했|신청\s*했/], ["add", /(도|이|가)\s*(같이|함께)\s*(가|갈)|대신\s*(가|갈)|더\s*(가|갈)|다시\s*(간|갈)/], ["hello", /^안녕|도와줄|뭐\s*할\s*수/], ["full", /마감|자리가?\s*없/], ["info", /준비물|주차|몇\s*(시|명|살)|챙|어디|날씨|얼마|요금|전화|실내|일정|제한|규정/], ["move", /다른\s*(데|곳)|바꾸|바꿔|바꿀|옮기|미루|피곤|힘들/]];
 const ADULT = /아빠|엄마|남편|아내|와이프|신랑|할머니|할아버지|이모|고모|삼촌|어른/;
 // 누구를 말하는지는 AI가 아니라 이 기기에 저장한 가족과 맞춰 본다. 첫째와 막내는 태어난 해로 정하고, 같으면 다시 묻는다.
-function personOf(word) {
-  const kids = trip.family.kids, named = kids.findIndex((k) => k.name && word.includes(k.name));
+function personOf(word, kids = trip.family.kids) {
+  const named = kids.findIndex((k) => k.name && word.includes(k.name));
   if (named >= 0) return named;
   if (ADULT.test(word)) return "adult";
   const call = /큰\s*(애|아이|딸|아들)/.test(word) ? "첫째" : /막내/.test(word) ? kids.map((k) => k.call).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)).at(-1) : /작은\s*(애|아이|딸|아들)/.test(word) ? "둘째" : ORDER.find((o) => word.includes(o));
   const i = kids.findIndex((k) => k.call && k.call === call);
   return i < 0 || kids.some((k) => !k.call) ? null : i;
 }
-// 분명한 낱말이 있으면 AI의 답보다 먼저 쓴다.
-const aboutOf = (text) => [["parking", /주차/], ["bring", /준비물|챙겨|가져가/], ["weather", /날씨/], ["time", /몇\s*시/], ["place", /어디|주소/]].find(([, r]) => r.test(text))?.[0] || "";
+// AI가 안 될 때 무엇을 묻는지 낱말로 짐작한다.
+const aboutOf = (text) => { const list = [["parking", /주차/], ["bring", /준비물|챙겨|가져가|신발|옷/], ["weather", /날씨/], ["time", /몇\s*시(?!간)|언제/], ["fee", /얼마|요금|무료/], ["age", /몇\s*살|나이/], ["phone", /전화/], ["indoor", /실내|실외/], ["seats", /자리/], ["count", /몇\s*명/], ["rule", /제한|규정/], ["plan", /일정/]].filter(([, r]) => r.test(text)).map(([k]) => k); return list.length ? list : /어디|주소/.test(text) ? ["place"] : ["other"]; };
+// 부모가 말한 날과 시간대. 요일만 말했으면 정한 날 다음에 오는 그 요일로 본다.
+const DAY_WORD = /요일|[토일]욜|오늘|내일|모레|주말|다음|이번|전날|\d\s*일|\d+\/\d+/;
+function dayIn(text, told) {
+  if (!DAY_WORD.test(text)) return "";
+  if (/^\d{4}-\d\d-\d\d$/.test(told || "")) return told;
+  const w = text.match(/([월화수목금토일])(요일|욜)/)?.[1], md = text.match(/(?:(\d+)\s*(?:월|\/)\s*)?(\d+)\s*일?/);
+  if (/내일/.test(text)) return dayAfter(1);
+  if (w) return Array.from({ length: 7 }, (_, i) => { const d = new Date(`${trip.date}T12:00`); d.setDate(d.getDate() + i + 1); return isoOf(d); }).find((d) => parts(d).w === w);
+  return md ? data.days.find((d) => parts(d).d === +md[2] && (!md[1] || parts(d).m === +md[1])) || "" : "";
+}
+const timeIn = (text) => (/오후|저녁|낮/.test(text) ? "pm" : /오전|아침/.test(text) ? "am" : "");
 function guess(text) {
   const who = (text.match(new RegExp(`첫째|둘째|셋째|막내|큰\\s*애|작은\\s*애|${ADULT.source}`, "g")) || []).slice(0, 1), hour = text.match(/(\d+|한|두|세)\s*시간/)?.[1], minutes = (hour ? ({ 한: 1, 두: 2, 세: 3 }[hour] || +hour) * 60 : 0) + +(text.match(/(\d+)\s*분/)?.[1] || 0);
   let what = WORDS.filter(([, r]) => r.test(text)).map(([k]) => k);
+  if (what.includes("notbooked")) what = what.filter((k) => k !== "booked");
+  const join = what.includes("add") ? (text.match(new RegExp(`첫째|둘째|셋째|막내|${ADULT.source}`, "g")) || []).slice(-1) : [];
   if (who.length && what.includes("cancel")) what = [...what.filter((k) => k !== "cancel"), "fewer"];
   if (what.includes("fewer")) what = what.filter((k) => k !== "cancel");
-  return { what, who, minutes, about: aboutOf(text) };
+  if (join.length && what.includes("fewer") && who[0] === join[0]) what = what.filter((k) => k !== "fewer");
+  return { what, who: what.includes("fewer") ? who : [], join, minutes, about: aboutOf(text) };
 }
 async function readSay(text) {
   try {
@@ -303,23 +362,42 @@ async function readSay(text) {
     const { change: c } = await res.json();
     if (!Array.isArray(c?.what)) throw new Error("답 모양이 다름");
     // 부모가 적지 않은 사람은 받지 않는다.
-    return { ...c, about: aboutOf(text) || c.about, what: c.what.filter((k) => KINDS_OF_SAY.includes(k)), who: (Array.isArray(c.who) ? c.who : []).filter((w) => typeof w === "string" && w && text.includes(w)) };
+    const said = (list) => (Array.isArray(list) ? list : []).filter((w) => typeof w === "string" && w && text.includes(w));
+    // 예약 전이라는 말을 예약했다고 읽으면 마감 알림이 꺼지므로 낱말로 한 번 더 본다.
+    const what = [...new Set(c.what.map((k) => (k === "booked" && NOT_BOOKED.test(text) ? "notbooked" : k)))].filter((k) => KINDS_OF_SAY.includes(k));
+    // "다른 데 추천해줘"는 묻는 말이 아니라 찾아 달라는 말이다.
+    if (/다른\s*(데|곳).*(추천|찾|알려|없)/.test(text) && what.length === 1 && what[0] === "info") what[0] = "move";
+    // 아픈 아이를 콕 집어 말했으면 그 아이가 빠지는 것으로 본다. 되돌릴 수 있다.
+    if (what.length === 1 && what[0] === "move" && said(c.who).length && /아프|아파|열이|열나|감기|다쳤|토했/.test(text)) what[0] = "fewer";
+    return { ...c, what, who: said(c.who), join: said(c.join).filter((w) => !/^(한|두|세|\d+)?\s*(명|사람)/.test(w)) };
   } catch { return guess(text); }
 }
 function apply(c, text = "") {
   const t = trip, before = { family: t.family, arrive: t.arrive, parts: t.parts, start: t.start }, has = (k) => c.what.includes(k), parts = [];
   // "다른 데 찾아줘"처럼 바로 부탁했으면 되묻지 않고, 앞에서 말한 조건 그대로 찾는다.
-  if (c.what.length === 1 && has("move") && /찾|추천|바꿔/.test(text)) return search();
-  t.want = null;
-  if (has("cancel")) return answer([REPLY.cancel()]);
+  const day = has("move") ? dayIn(text, c.date) : "", time = has("move") ? timeIn(text) : "";
+  if (day && day !== t.date || time) { t.want = { ...t.want, date: day || t.date, time, same: !/다른\s*(데|곳)/.test(text), after: "" }; if (c.what.length === 1) return search(); }
+  else if (c.what.length === 1 && has("move") && /찾|추천|바꿔/.test(text)) return search();
+  else t.want = null;
+  if (has("cancel")) { if (/취소\s*했/.test(text)) t.booked = false; return answer([REPLY.cancel()]); }
   if (has("info")) {
-    const about = ABOUT[c.about] ? c.about : "bring", p = prepOf(t), from = { bring: ["준비물 안내", p.bring?.length && p.bring_url], parking: ["주차 안내", p.parking && p.parking_url] }[about];
-    parts.push({ lines: [ABOUT[about](t)], links: about === "weather" ? [] : from?.[1] ? [from] : t.url ? [["공식 안내", t.url]] : [] });
+    const list = [...new Set([c.about].flat())].filter((k) => ABOUT[k]);
+    parts.push(tellAbout(list.length ? list : ["other"], text));
   }
-  if (has("booked")) parts.push(REPLY.booked());
+  if (has("notbooked")) parts.push(REPLY.notbooked());
+  else if (has("booked")) parts.push(REPLY.booked());
+  // 새로 가는 사람. 처음 정할 때 없던 아이는 나이를 몰라 넣지 못한다.
+  const plus = { adults: [], kids: [] };
+  if (has("add")) {
+    const names = c.join || [], full = (t.full || t.family).kids, there = (k) => t.family.kids.some((x) => x.year === k.year && x.call === k.call && x.name === k.name);
+    for (const w of names) { const n = personOf(w, full); if (n === "adult") plus.adults.push(w); else if (n !== null && !there(full[n]) && !plus.kids.includes(full[n])) plus.kids.push(full[n]); }
+    if (!names.length) parts.push({ lines: [], ask: "누가 더 가요? 할머니처럼 적어 줘요.", who: true, acts: [["", "join"]] });
+    else if (!plus.adults.length && !plus.kids.length) parts.push({ lines: [names.every((w) => { const n = personOf(w, full); return n !== null && n !== "adult"; }) ? `${josa(names.join(", "), "은", "는")} 이미 같이 가는 걸로 되어 있어요.` : "새로 가는 아이는 나이를 몰라서 못 넣었어요. 홈에서 아이를 넣고 다시 정해 줘요."] });
+    else if (!has("fewer")) parts.push(fewer([], plus));
+  }
   if (has("fewer")) {
-    const out = c.who.map(personOf).filter((n) => n !== null), one = [...new Set(out.filter((n) => n !== "adult")), ...out.filter((n) => n === "adult")];
-    parts.push(one.length && one.length === c.who.length ? fewer(one) : { lines: [], ask: `누가 못 가요? ${[...t.family.kids.map(kidLabel), "어른"].join(", ")} 중에 적어 줘요.`, who: true, acts: [["", "who"]] });
+    const out = c.who.map((w) => personOf(w)).filter((n) => n !== null), one = [...new Set(out.filter((n) => n !== "adult")), ...out.filter((n) => n === "adult")];
+    parts.push(one.length && one.length === c.who.length ? fewer(one, plus) : { lines: [], ask: `누가 못 가요? ${[...t.family.kids.map(kidLabel), "어른"].join(", ")} 중에 적어 줘요.`, who: true, acts: [["", "who"]] });
   }
   if (parts.at(-1)?.acts === DROP) return answer(parts.slice(-1));  // 갈 수 없게 됐으면 나머지는 볼 것이 없다
   if (has("late")) {
@@ -327,8 +405,9 @@ function apply(c, text = "") {
     const at = /^\d\d:\d\d$/.test(c.arrive || "") ? toMinutes(c.arrive) : null, delay = at !== null && t.start ? at + (at < 8 * 60 ? 720 : 0) - toMinutes(t.start) : c.minutes > 0 && c.minutes <= 600 ? c.minutes : null;
     parts.push(delay !== null || !t.start ? late(delay ?? 0) : { lines: ["몇 시쯤 도착해요? 적어 주면 맞춰 볼게요."] });
   }
-  for (const k of ["rain", "full", "move"]) if (has(k)) parts.push(REPLY[k]());
+  for (const k of ["hello", "rain", "full", "move"]) if (has(k)) parts.push(REPLY[k]());
   if (!parts.length && has("keep")) parts.push(REPLY.keep());
+  if (!parts.length && has("thanks")) parts.push({ lines: ["네, 달라지는 게 있으면 여기에 적어 둘게요."] });
   // 누가 못 가는지 물어야 하면 그것부터 묻는다.
   const who = parts.find((p) => p.who);
   if (who) parts.push(...parts.splice(parts.indexOf(who), 1));
@@ -340,12 +419,12 @@ const namesIn = (text) => [...(text.match(new RegExp(`첫째|둘째|셋째|넷�
 async function sayTrip(raw) {
   const text = clean(raw), mineTrip = trip;
   if (!text || tripBusy || !trip || !data) return;
-  const asked = trip.msgs.filter((m) => m.acts.length).at(-1)?.acts || [], short1 = shortSay(text, asked), named = asked.some(([, a]) => a === "who") && text.length <= 14 ? namesIn(text) : [];
+  const asked = trip.msgs.filter((m) => m.acts.length).at(-1)?.acts || [], short1 = shortSay(text, asked), who = asked.find(([, a]) => ["who", "join"].includes(a))?.[1], named = who && text.length <= 14 ? namesIn(text) : [];
   settle("ask");
   mine(text);
   $("trip-text").value = "";
   if (short1) return act(short1, text);
-  if (named.length) { apply({ what: ["fewer"], who: named }); return redrawTrip(); }
+  if (named.length) { apply(who === "join" ? { what: ["add"], who: [], join: named } : { what: ["fewer"], who: named }); return redrawTrip(); }
   tripBusy = true;
   saveTrip(); drawTrip(); seeNews();
   const c = await readSay(text);
