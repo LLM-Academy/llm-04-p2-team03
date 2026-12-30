@@ -1,19 +1,19 @@
 // 마이크로 적기. 브라우저의 음성 인식으로 말을 글자로 바꿔 입력칸에 넣는다. 부모가 보고 고친 뒤 찾기를 눌러야 AI로 간다.
 const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
 const MIC_FAIL = {
-  "not-allowed": "마이크를 쓸 수 없어요. 브라우저 주소창에서 마이크를 허용한 뒤 다시 눌러 주세요.",
-  "service-not-allowed": "이 브라우저에서는 음성 입력을 쓸 수 없어요. 크롬에서 열거나 글자로 적어 주세요.",
-  "language-not-supported": "이 브라우저에서는 한국어 음성 입력을 쓸 수 없어요. 크롬에서 열거나 글자로 적어 주세요.",
-  "audio-capture": "마이크를 찾지 못했어요. 마이크가 연결됐는지 확인해 주세요.",
-  "no-speech": "말이 들리지 않았어요. 버튼을 누르고 다시 말해 주세요.",
-  network: "음성 인식에 연결하지 못했어요. 인터넷을 확인하거나 글자로 적어 주세요.",
+  "not-allowed": "마이크를 쓸 수 없어요. 브라우저 주소창에서 마이크를 허용하고 다시 눌러 줘요.",
+  "service-not-allowed": "이 브라우저에서는 말을 못 들어요. 크롬에서 열거나 글자로 적어 줘요.",
+  "language-not-supported": "이 브라우저에서는 한국어를 못 들어요. 크롬에서 열거나 글자로 적어 줘요.",
+  "audio-capture": "마이크를 못 찾았어요. 연결됐는지 봐 줘요.",
+  "no-speech": "말이 안 들렸어요. 버튼을 누르고 다시 말해 줘요.",
+  network: "지금은 말을 못 들어요. 인터넷을 확인하거나 글자로 적어 줘요.",
 };
 let mic = null, quiet = 0;
 let closing = null;  // 끄라고 했지만 아직 완전히 끝나지 않은 앞 인식. 이것이 끝나기 전에 새로 시작하면 크롬이 바로 끊는다.
 // 아이폰은 크롬이나 카카오톡 같은 다른 앱 안에서 이 음성 인식을 쓸 수 없다. 대신 어디서나 되는 키보드의 받아쓰기로 이어 준다.
 const APPLE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const SAFARI = /Version\/[\d.]+.* Safari\//.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|KAKAOTALK|NAVER|Instagram|FBA[NV]|Line\//i.test(navigator.userAgent);
-const KEYBOARD = "키보드에 있는 마이크를 누르고 말해 주세요. 마이크가 안 보이면 아이폰 설정 > 일반 > 키보드에서 받아쓰기를 켜 주세요.";
+const KEYBOARD = "키보드에 있는 마이크를 누르고 말해 줘요. 안 보이면 설정 > 일반 > 키보드에서 받아쓰기를 켜요.";
 let useKeyboard = APPLE && (!Speech || !SAFARI);
 
 const micSays = (text) => { $("talk-mic-note").textContent = text; };
@@ -41,7 +41,7 @@ function micOn() {
     micSays("듣고 있어요. 말을 마치면 글자로 들어가요.");
     // 3초 동안 아무 말도 들리지 않으면 한 번 더 알린다.
     clearTimeout(quiet);
-    quiet = setTimeout(() => { if (mic === me && !heard) micSays("말씀해 주세요. 듣고 있어요."); }, 3000);
+    quiet = setTimeout(() => { if (mic === me && !heard) micSays("편하게 말해 줘요. 듣고 있어요."); }, 3000);
   };
   me.onresult = (e) => {
     if (mic !== me) return;
@@ -51,10 +51,10 @@ function micOn() {
     box.classList.toggle("soft", [...e.results].some((r) => r.isFinal === false));
   };
   me.onerror = (e) => {
-    if (APPLE && ["service-not-allowed", "language-not-supported"].includes(e.error)) { useKeyboard = true; fail = "여기서는 바로 듣지 못해요. 입력칸을 누르고 " + KEYBOARD; return; }
+    if (APPLE && ["service-not-allowed", "language-not-supported"].includes(e.error)) { useKeyboard = true; fail = "여기서는 바로 듣지 못해요. 입력칸을 눌러 줘요. " + KEYBOARD; return; }
     // 앞 인식이 덜 끝나 끊긴 것이면 한 번만 다시 켠다.
     if (e.error === "aborted" && mic === me && !tried) { redo = true; return; }
-    fail = MIC_FAIL[e.error] || "음성 입력이 멈췄어요. 다시 누르거나 글자로 적어 주세요.";
+    fail = MIC_FAIL[e.error] || "듣다가 멈췄어요. 다시 누르거나 글자로 적어 줘요.";
   };
   me.onend = () => {
     me.live = false;
@@ -62,17 +62,17 @@ function micOn() {
     if (mic !== me) return;
     if (redo) { redo = false; tried = true; return void setTimeout(begin, 300); }
     mic = null;  // 이미 끝났으므로 다시 끊지 않는다
-    micOff(fail || (heard ? "맞게 적혔는지 보고 보내기를 눌러 주세요." : MIC_FAIL["no-speech"]));
+    micOff(fail || (heard ? "맞게 적혔는지 보고 보내기를 눌러 줘요." : MIC_FAIL["no-speech"]));
   };
   // 켜지 못하면 잠깐 뒤에 한 번만 다시 해 본다.
   const begin = () => {
     if (mic !== me) return;
-    try { me.start(); } catch { if (tried) return micOff("음성 입력을 켜지 못했어요. 글자로 적어 주세요."); tried = true; setTimeout(begin, 300); }
+    try { me.start(); } catch { if (tried) return micOff("마이크를 못 켰어요. 글자로 적어 줘요."); tried = true; setTimeout(begin, 300); }
   };
   mic = me;
   $("talk-mic").textContent = "그만 듣기";
   $("talk-mic").classList.add("on");
-  micSays("마이크를 켜는 중이에요. 물어보면 허용을 눌러 주세요.");
+  micSays("마이크를 켜고 있어요. 물어보면 허용을 눌러 줘요.");
   // 앞 인식이 끝나기를 기다렸다가 시작한다. 1초가 지나도 안 끝나면 그냥 시작한다.
   const since = Date.now(), wait = () => (closing && Date.now() - since < 1000 ? setTimeout(wait, 50) : (closing = null, begin()));
   wait();
@@ -83,7 +83,7 @@ function micOn() {
 function micStop() {
   const me = mic;
   me.stop();
-  setTimeout(() => { if (mic === me) micOff($("talk-text").value.trim() ? "맞게 적혔는지 보고 보내기를 눌러 주세요." : ""); }, 1500);
+  setTimeout(() => { if (mic === me) micOff($("talk-text").value.trim() ? "맞게 적혔는지 보고 보내기를 눌러 줘요." : ""); }, 1500);
 }
 $("talk-mic").onclick = () => (mic ? mic.live ? micStop() : micOff() : micOn());
 // 직접 고치거나 다른 버튼을 누르면 늦게 온 음성이 덮어쓰지 않게 끈다.
