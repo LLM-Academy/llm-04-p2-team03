@@ -1,0 +1,112 @@
+{
+ "note": "준비물, 주차, 실내인지를 공식 안내에서 손으로 옮긴 자료. 열쇠는 sites.VENUES의 장소나 그 앞부분(bitgoeul), 또는 spots.json의 이름이나 그 앞부분. 구역 이름(bitgoeul_rain)이 있으면 그 칸만 덮어쓴다. 안내에 없으면 null이고 화면은 모른다고 말한다.",
+ "checked": "2026-12-30",
+ "places": {
+  "city_hall": {
+   "bring": [
+    "마스크",
+    "양말"
+   ],
+   "bring_url": "https://www.gwangju.go.kr/reserve/bookingList.do?pageId=reserve44&searchCate1=B",
+   "parking": "시청 주차장을 쓰면 주차료를 따로 내요.",
+   "parking_url": "https://www.gwangju.go.kr/safe/contentsView.do?pageId=safe93",
+   "where": "실내",
+   "where_url": "https://www.gwangju.go.kr/safe/contentsView.do?pageId=safe93"
+  },
+  "bitgoeul": {
+   "bring": [
+    "편한 바지와 운동화",
+    "여벌 옷"
+   ],
+   "bring_url": "https://www.gwangju.go.kr/gjsafe119/contentsView.do?pageId=gjsafe22",
+   "parking": "무료예요. 79대까지 대지만 자리가 좁아요.",
+   "parking_url": "https://www.gwangju.go.kr/gjsafe119/contentsView.do?pageId=gjsafe22",
+   "where": "실내",
+   "where_url": "https://www.gwangju.go.kr/gjsafe119/contentsView.do?pageId=gjsafe5"
+  },
+  "kiumtteul": {
+   "bring": null,
+   "bring_url": "",
+   "parking": null,
+   "parking_url": "",
+   "where": "실내",
+   "where_url": "https://www.gjicare.or.kr/page/playground/intro"
+  },
+  "wood": {
+   "bring": null,
+   "bring_url": "",
+   "parking": "센터 주차장(6대)이나 근처 동구 공영주차장을 쓰면 돼요.",
+   "parking_url": "http://www.dgwoodculture.kr/bbs/content.php?co_id=guidemap",
+   "where": "실내",
+   "where_url": "http://www.dgwoodculture.kr/bbs/content.php?co_id=fn_playground"
+  },
+  "국립광주과학관": {
+   "bring": null,
+   "bring_url": "",
+   "parking": "하루 2,000원(25인승 미만)이고, 들어와서 30분까지는 무료예요.",
+   "parking_url": "https://www.sciencecenter.or.kr/kor/menu/sub.do?menuId=17_21_22",
+   "where": "둘 다",
+   "where_url": "https://www.sciencecenter.or.kr/kor/menu/sub.do?menuId=17_28_84"
+  },
+  "광주솔로몬로파크 법놀이터": {
+   "bring": null,
+   "bring_url": "",
+   "parking": "주차장 두 곳에 약 73대까지 댈 수 있어요.",
+   "parking_url": "https://solomon.lawnorder.go.kr/gj/front/guid_fclty.do",
+   "where": null,
+   "where_url": ""
+  },
+  "꿈나무사회복지관 실내놀이터": {
+   "bring": [
+    "양말"
+   ],
+   "bring_url": "https://www.ggumnamu.or.kr/page/use/playground",
+   "parking": "지하주차장은 2시간 10분까지 무료지만 좁아서, 건물 옆 공터에 대는 게 좋아요.",
+   "parking_url": "https://www.ggumnamu.or.kr/page/about/location",
+   "where": "실내",
+   "where_url": "https://www.ggumnamu.or.kr/page/use/playground"
+  },
+  "우치동물원": {
+   "bring": null,
+   "bring_url": "",
+   "parking": "소형차는 5시간까지 1,000원이고, 넘으면 시간당 400원이 더 붙어요.",
+   "parking_url": "https://www.gwangju.go.kr/uchipark/contentsView.do?pageId=uchipark14",
+   "where": null,
+   "where_url": ""
+  },
+  "녹색에너지체험관": {
+   "bring": null,
+   "bring_url": "",
+   "parking": null,
+   "parking_url": "",
+   "where": "둘 다",
+   "where_url": "http://dco.energy.or.kr/green/introduce/intro.html"
+  },
+  "광주에너지파크 해담마루": {
+   "bring": null,
+   "bring_url": "",
+   "parking": null,
+   "parking_url": "",
+   "where": "둘 다",
+   "where_url": "https://gjepark.or.kr/contents/board/about/energy_park_2_2026_new.php"
+  },
+  "bitgoeul_mountain": {
+   "bring": [
+    "개인 양말(꼭)",
+    "편한 바지와 운동화",
+    "긴 소매 옷이나 팔토시"
+   ],
+   "bring_url": "https://www.gwangju.go.kr/gjsafe119/contentsView.do?pageId=gjsafe11",
+   "where": "둘 다",
+   "where_url": "https://www.gwangju.go.kr/gjsafe119/contentsView.do?pageId=gjsafe11"
+  },
+  "bitgoeul_rain": {
+   "bring": [
+    "개인 양말(꼭)",
+    "수건",
+    "여벌 옷"
+   ],
+   "bring_url": "https://www.gwangju.go.kr/gjsafe119/contentsView.do?pageId=gjsafe12"
+  }
+ }
+}

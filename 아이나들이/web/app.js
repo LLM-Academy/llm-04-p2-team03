@@ -105,7 +105,8 @@ function verdict(x) {
 }
 
 // 모두 함께 갈 수 있는 자리
-const together = (d) => data.slots.filter((s) => s.date === d && who(s).length === family.kids.length && s.remaining >= need(s) && timeFits(s, family.time));
+// after: 늦어서 이 시각 뒤만, not: 이미 정했던 자리는 빼고 (trip.js가 다시 찾을 때만 쓴다)
+const together = (d) => data.slots.filter((s) => s.date === d && !(family.after && s.start < family.after) && slotKey(s) !== family.not && who(s).length === family.kids.length && s.remaining >= need(s) && timeFits(s, family.time));
 const matches = (d) => together(d).filter((s) => !clash(s));
 const once = (s, i, all) => all.findIndex((x) => x.venue === s.venue) === i;
 // 나이와 자리는 되지만 규정에 걸리는 곳. 추천하지 않고 이유와 함께 맨 뒤에 보여 준다.
@@ -181,9 +182,9 @@ function openAt(hours, d, time) {
 const visitsOn = (d, kind = "") => [
   ...spotsOn(d).map((s) => ({ ...s, ...spotView(s) })),
   ...(kind !== "전시공연" ? [] : [
-    ...data.shows.filter((s) => s.days.includes(d)).map((s) => ({ name: s.title, gu: s.place, hours: s.times, how: "예매", ages: ageLimit(s.target), kinds: [kind], ...showView(s) })),
-    ...data.exhibitions.filter((e) => showing(e, d)).map((e) => ({ name: e.title, gu: e.place, hours: "", how: "현장", ages: null, kinds: [kind], ...exhibitionView(e) }))]),
-].filter((x) => who(x).length === family.kids.length && openAt(x.hours, d, family.time) && (!kind || x.kinds?.includes(kind)));
+    ...data.shows.filter((s) => s.days.includes(d)).map((s) => ({ kind: "show", name: s.title, gu: s.place, hours: s.times, how: "예매", ages: ageLimit(s.target), kinds: [kind], ...showView(s) })),
+    ...data.exhibitions.filter((e) => showing(e, d)).map((e) => ({ kind: "exhibit", name: e.title, gu: e.place, hours: "", how: "현장", ages: null, kinds: [kind], ...exhibitionView(e) }))]),
+].filter((x) => who(x).length === family.kids.length && `visit|${x.name}|${d}` !== family.not && !(family.dry && (prepOf(x).where === "실외" || x.kinds?.includes("동물"))) && openAt(x.hours, d, family.after >= "12:00" ? "pm" : family.time) && (!kind || x.kinds?.includes(kind)));
 function instead({ src, date: d }) {
   if (!src || !data.days.includes(d)) return [];
   const kids = who(src), fits = (x) => kids.every((k) => who(x).includes(k)), whom = names(kids);
@@ -416,20 +417,22 @@ function line(it, { big = "", unit = "", icon = "", name, info = [], raw = "", t
     ${watch ? `<button type="button" class="ib" data-watch="${esc(watch.key)}" aria-pressed="${on}" aria-label="${esc(`${watch.name} ${watch.when} ${on ? "알림 끄기" : "자리 나면 알림 받기"}`)}">${BELL}</button>` : ""}</li>`;
 }
 
-// 홈 아래쪽 두 줄. 맡겨 둔 곳은 가장 급한 것 하나만, 지금 갈 수 있는 곳은 규칙이 고른 가장 빠른 자리 하나만 보여 준다.
+// 홈 아래쪽. 맡겨 둔 곳은 가장 급한 것 하나만, 내 나들이는 가장 최근 메시지 하나만 보여 준다.
 let hitsSeen = null;
 function showHome() {
   const keys = Object.keys(watching).sort((a, b) => watching[a].date.localeCompare(watching[b].date)), hits = keys.filter((k) => hit(k)), more = (n) => (n > 1 ? `외 ${n - 1}` : "");
   const bellIcon = BELL.replace("<svg", '<svg class="pic"'), opens = Object.keys(opening).length;
   const done = Object.keys(applied).filter((k) => applied[k].state === "done" && applied[k].date >= today()).sort((a, b) => applied[a].date.localeCompare(applied[b].date));
   let kept = "";
+  const mineLine = trip ? tripHome() : "";
   if (hits.length) { const h = hit(hits[0]); kept = line({ wait: hits[0] }, { big: `${h.left}`, unit: "자리", tag: "자리 났어요 · 신청", name: course(h.name)[0], info: [h.when, more(hits.length)], ok: true }); }
+  else if (mineLine) kept = "";  // 정한 나들이가 있으면 자리가 난 것만 함께 보여 준다
   else if (news) kept = line(news.it, { icon: bellIcon, tag: news.say, name: course(news.name)[0], info: [news.info], ok: true });
   else if (done.length) { const a = applied[done[0]], when = [short(a.date), a.start].filter(Boolean).join(" ");
     kept = line({ other: { kind: "신청함", title: course(a.name)[0], lines: [when, "신청했다고 표시해 둔 곳이에요. 확정됐는지는 공식 누리집에서 확인해 주세요."], url: a.url, action: "공식 누리집 보기" } }, { icon: bellIcon.replace(/<path[^>]*>/, '<path d="m5 12 5 5 9-10"/>'), tag: "신청함", name: course(a.name)[0], info: [when, more(done.length)], ok: true }); }
   else if (keys.length) { const w = watching[keys[0]]; kept = line({ wait: keys[0] }, { icon: bellIcon, tag: "맡겨 둔 곳", name: course(w.name)[0], info: [w.when, "아직 없음"], raw: ` · <span data-ago>${ago()}</span>${keys.length > 1 ? ` · ${more(keys.length)}` : ""}` }); }
   else if (opens) kept = line({ tab: "alert" }, { icon: bellIcon, tag: "맡겨 둔 곳", name: `접수 시작 알림 ${opens}개`, info: ["열리면 알려드려요"] });
-  $("kept").innerHTML = kept && `<ul class="rows">${kept}</ul>`;
+  $("kept").innerHTML = (kept || mineLine) && `<ul class="rows">${kept}${mineLine}</ul>`;
   // 화면을 보고 있는 동안 자리가 난 순간에만 한 번 움직인다. 처음 그릴 때는 가만히 둔다.
   if (hitsSeen !== null && hits.length > hitsSeen) {
     const b = $("kept").querySelector(".n b");
@@ -439,10 +442,7 @@ function showHome() {
     if (!calm()) navigator.vibrate?.(200);
   }
   hitsSeen = hits.length;
-  const d = data.days.find((x) => matches(x).length), s = d && matches(d)[0], split = !s && data.days.map(splitPlan).find(Boolean), tag = "지금 갈 수 있는 곳";
-  $("pick").innerHTML = `<ul class="rows">${s ? line({ slot: s, date: d }, { big: `${s.remaining}`, unit: "자리", tag, name: course(s.name)[0], info: [`${short(d)} ${s.start}`, shortSite(course(s.name)[1])], tags: flag(s) })
-    : split ? line({ split, date: split.date }, { big: "나눠", tag, name: "아이별로 나눠 가면 갈 수 있어요", info: [short(split.date)] })
-    : line({ tab: "find" }, { big: "?", tag, name: "함께 갈 자리가 지금은 없어요", info: ["둘러보기에서 다른 선택 보기"] })}</ul>`;
+  $("pick").innerHTML = "";  // 자료를 받지 못했을 때의 안내만 여기에 둔다
 }
 
 // 키는 받지 않으므로 키 제한은 부모가 보고 판단하게 한다.
@@ -471,13 +471,13 @@ function listOf(d) {
   }
   // 마감됐거나 자리가 모자란 것은 흐리게 두고, 종으로 맡겨 둘 수 있게 한다.
   for (const i of fullItems().filter((x) => x.date === d)) add(i.src.venue ? "play" : "book", { wait: i.key }, { big: i.left ? `${i.left}뿐` : "마감", name: course(i.name)[0], info: [i.src.venue ? i.src.start || "하루 전체" : i.src.library, shortSite(course(i.name)[1]), i.only], dim: true, watch: i });
-  for (const s of data.shows.filter((x) => x.days.includes(d))) add("show", showView(s), { big: "공연", name: s.title, info: [s.times, s.place] });
-  for (const e of data.exhibitions.filter((x) => showing(x, d))) add("show", exhibitionView(e), { big: "전시", name: e.title, info: [e.place, e.fee] });
-  for (const e of data.events.filter((x) => x.start <= d && d <= x.end)) add("show", { other: { kind: "행사", title: e.title, lines: [e.place.replace("전남광주통합특별시 ", ""), `${short(e.end)}까지`, "아이가 볼 만한지는 확인 못 함"], phone: e.phone } }, { big: "행사", name: e.title, info: [`${short(e.end)}까지`] });
-  for (const s of spotsOn(d)) add("play", spotView(s), { big: s.how, name: s.name, info: [SPOT[s.how], s.fee.length < 9 ? s.fee : s.gu], tags: flag(s) });
+  for (const s of data.shows.filter((x) => x.days.includes(d))) add("show", { ...showView(s), date: d, visit: { kind: "show", name: s.title, gu: s.place, hours: s.times, how: "예매", url: s.url } }, { big: "공연", name: s.title, info: [s.times, s.place] });
+  for (const e of data.exhibitions.filter((x) => showing(x, d))) add("show", { ...exhibitionView(e), date: d, visit: { kind: "exhibit", name: e.title, gu: e.place, how: "현장", url: e.url } }, { big: "전시", name: e.title, info: [e.place, e.fee] });
+  for (const e of data.events.filter((x) => x.start <= d && d <= x.end)) add("show", { date: d, visit: { kind: "event", name: e.title, gu: e.place, how: "", tip: `${short(e.end)}까지` }, other: { kind: "행사", title: e.title, lines: [e.place.replace("전남광주통합특별시 ", ""), `${short(e.end)}까지`, "아이가 볼 만한지는 확인 못 함"], phone: e.phone } }, { big: "행사", name: e.title, info: [`${short(e.end)}까지`] });
+  for (const s of spotsOn(d)) add("play", { ...spotView(s), date: d, visit: s }, { big: s.how, name: s.name, info: [SPOT[s.how], s.fee.length < 9 ? s.fee : s.gu], tags: flag(s) });
   for (const c of data.cafes) {
-    const shut = c.closed[d], lines = shut ? [c.gu, shut] : weekend(d) ? [`${c.gu} · ${c.weekend_hours || "시간은 전화 확인"}`, c.weekend_2h_fee ? `주말 2시간 ${won(c.weekend_2h_fee)}` : c.fee_note, cafeLimit(c)] : [c.gu, c.fee_note?.startsWith("평일") ? c.fee_note : "평일 시간과 요금은 확인 못 함", cafeLimit(c)];
-    add("cafe", { other: { kind: shut ? "쉬는 날" : "키즈카페", title: c.name, lines, ...(shut || !c.phone ? { url: c.url, action: shut ? "안내 보기" : "업체 안내" } : { phone: c.phone }) } },
+    const shut = c.closed[d], lines = shut ? [c.gu, shut] : weekend(d) ? [`${c.gu} · ${c.weekend_hours || "시간은 확인 못 함"}`, c.weekend_2h_fee ? `주말 2시간 ${won(c.weekend_2h_fee)}` : c.fee_note, cafeLimit(c)] : [c.gu, c.fee_note?.startsWith("평일") ? c.fee_note : "평일 시간과 요금은 확인 못 함", cafeLimit(c)];
+    add("cafe", { date: d, ...(!shut && { visit: { kind: "cafe", name: c.name, gu: c.address || c.gu, hours: weekend(d) && c.weekend_hours || "", how: "", tip: c.limit, url: c.url } }), other: { kind: shut ? "쉬는 날" : "키즈카페", title: c.name, lines, sub: `${short(c.checked)}에 확인한 내용이에요. 빈자리는 알 수 없어요.`, url: c.url, action: "업체 안내" } },
       { big: shut ? "휴무" : "카페", name: c.name, info: [c.gu, !shut && weekend(d) && c.weekend_hours], dim: !!shut, tags: !shut && /키 \d/.test(c.limit || "") ? '<i class="yd" role="img" aria-label="확인 필요"></i>' : "" });
   }
   // 다른 날 하는 프로그램 가운데 지금 신청 받는 것. 도서관을 골랐을 때만 아래에 잇는다.
@@ -557,6 +557,7 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("[data-back]")) return back();
   const it = reg[e.target.closest("[data-i]")?.dataset.i];
   if (!it) return;
+  if (it.trip) return goTab("trip");
   if (it.tab) return leave(() => goTab(it.tab));
   openFrom(e.target.closest("[data-i]"), it.wait ? { name: "wait", key: it.wait } : { name: "detail", ...it });
 });
@@ -620,17 +621,18 @@ function programView(it) {
     ${it.why ? `<p class="why ai">${esc(it.why)}</p>` : ""}${before(p)}`,
   `${applyTo(p.url, p.poster ? "원문 보기" : "신청하러 가기", it.bad, { key: `program|${p.id}`, name: p.title, date: d || "9999-12-31" })}<p class="sub note">신청은 공식 누리집에서 해 주세요.</p>`];
 }
-const otherView = ({ other: o, why, date }) => [`<p class="kicker">${esc([o.kind, why !== undefined && date && dayTitle(date)].filter(Boolean).join(" · "))}</p><h2 class="big">${esc(o.title)}</h2>${o.ask ? `<div class="warn"><b>가기 전에 전화로 확인하세요</b><p>${esc(o.ask)}</p></div>` : ""}${why ? `<p class="why ai">${esc(why)}</p>` : ""}${o.lines.filter(Boolean).map((l) => `<p class="meta">${esc(l)}</p>`).join("")}<p class="sub">${esc(o.sub || "빈자리는 알 수 없어요. 공연은 예매처에서, 키즈카페는 전화로 확인해 주세요.")}</p>`,
+const otherView = ({ other: o, why, date }) => [`<p class="kicker">${esc([o.kind, why !== undefined && date && dayTitle(date)].filter(Boolean).join(" · "))}</p><h2 class="big">${esc(o.title)}</h2>${o.ask ? `<div class="warn"><b>가기 전에 전화로 확인하세요</b><p>${esc(o.ask)}</p></div>` : ""}${why ? `<p class="why ai">${esc(why)}</p>` : ""}${o.lines.filter(Boolean).map((l) => `<p class="meta">${esc(l)}</p>`).join("")}<p class="sub">${esc(o.sub || "남은 자리는 여기서 알 수 없어요.")}</p>`,
   (o.phone ? `<a class="go ghost" href="tel:${esc(o.phone.replace(/~.*/, ""))}">${esc(o.phone)} 전화</a>` : "") + (o.phone && !o.url ? "" : applyTo(o.url, o.action || "안내 보기", true))];
 function drawDetail() {
   const it = stack.at(-1), [html, foot] = withFamily(it.family || family, () => (it.split ? splitView(it) : it.slot ? slotView(it) : it.program ? programView(it) : otherView(it)));
   $("detail").innerHTML = html;
-  $("detail-foot").innerHTML = foot;
+  $("detail-foot").innerHTML = foot + decideButton(it);
   countUp($("detail"));
 }
 $("scr-detail").onclick = (e) => {
   const it = stack.at(-1), key = e.target.closest("[data-at]")?.dataset.at, b = e.target.closest("[data-share]"), a = e.target.closest("a[data-apply]");
   if (a) return applyClick(e, a);
+  if (e.target.closest("[data-decide]")) return decide(it);
   if (b) return share(it.slot, b);
   if (!key) return;
   // 다른 시간을 고르면 같은 화면에서 숫자와 버튼만 바뀐다.
@@ -690,6 +692,7 @@ function went(a) {
   saveApplied();
 }
 function askApplied() {
+  if (trip && applied[trip.key]?.state === "went") applied[trip.key].state = "later";  // 정한 나들이는 내 나들이에서 묻는다
   if (!data || asking || document.hidden || $("sheet").open) return;
   for (const k of Object.keys(applied)) if (applied[k].date < today()) delete applied[k];  // 그날이 지나면 지운다
   const key = Object.keys(applied).find((k) => applied[k].state === "went" && Date.now() - applied[k].at >= ASK_AFTER);
@@ -794,16 +797,65 @@ function showPrograms() {
 
 const kidsLine = () => family.kids.map((k) => (k.name ? `${k.name}(${grade(k)})` : grade(k))).join(", ");
 const familyLine = () => `${kidsLine()} · ${family.people}명 · ${{ any: "언제든", am: "오전", pm: "오후" }[family.time]}`;
-// 한 번 누르면 바로 찾는 예문. 자료에 있는 날짜와 마감된 시설로 완성된 문장을 만든다.
-let quick = "";
+// 검색창 아래 버튼 네 칸. 칸마다 역할이 정해져 있고, 내용은 날짜와 자료로 정한다. 갈 곳이 있는 것만 띄운다.
+// 1 가까운 쉬는 날, 2 그다음 날, 3 지금 아니면 놓치는 것, 4 날씨와 우리 가족
+const HOLIDAY = { "2027-01-01": "새해 첫날", "2027-02-06": "설 연휴", "2027-02-07": "설날", "2027-02-08": "설 연휴", "2027-02-09": "설 대체 휴일", "2027-03-01": "삼일절" };  // 주말이 아닌 쉬는 날도 여기에 적는다
+const daysTo = (d) => Math.round((Date.parse(d) - Date.parse(today())) / 86400000);
+const onDay = (d) => { const p = parts(d); return `${p.m}월 ${p.d}일`; };
+// "이번 토요일"은 이번 주일 때만 쓴다. 일요일에 보는 다음 토요일은 날짜로 적는다.
+const dayWord = (d) => { const n = daysTo(d), p = parts(d); return HOLIDAY[d] || (n === 1 ? "내일" : n + (new Date().getDay() || 7) <= 7 ? `이번 ${p.w}요일` : `${p.m}/${p.d} ${p.w}요일`); };
+const dayAsk = (d) => {
+  if (matches(d).length || visitsOn(d).length) return { label: `${dayWord(d)} 갈 곳`, ask: `${dayTitle(d)} 갈 곳`, date: d };
+  return visitsOn(d, "전시공연").length ? { label: `${dayWord(d)} 공연·전시`, ask: `${dayTitle(d)} 공연이나 전시 볼 곳`, date: d } : null;
+};
+function missing(days) {
+  const out = [], seeOn = (d, name) => { const x = visitsOn(d, "전시공연").find((v) => v.name === name); return x && { visit: x, other: x.other, date: d }; };
+  for (const e of data.exhibitions) {
+    const last = days.filter((d) => showing(e, d)).at(-1), it = last && daysTo(e.end) <= 7 && seeOn(last, e.title);
+    if (it) out.push({ n: daysTo(last) - (/어린이/.test(e.title) ? 0.5 : 0), label: daysTo(e.end) === 1 ? "내일 끝나는 전시" : `${parts(e.end).m}/${parts(e.end).d}까지 하는 전시`, it });
+  }
+  // 신청이 곧 열리는 프로그램
+  for (const p of data.programs) {
+    const open = p.status === "접수예정" && p.apply ? p.apply.slice(0, 10).replaceAll(".", "-") : "", n = open ? daysTo(open) : 0;
+    if (n >= 1 && n <= 3 && who(p).length === family.kids.length) out.push({ n, label: `${n === 1 ? "내일" : `${parts(open).m}/${parts(open).d}`} 신청 여는 수업`, it: { program: p } });
+  }
+  // 여러 날 하는 공연은 급하지 않으므로 이틀까지만 하는 공연을 고른다.
+  for (const title of new Set(data.shows.map((x) => x.title))) {
+    const on = data.shows.filter((x) => x.title === title).flatMap((x) => x.days), d = on.length <= 2 && days.find((x) => on.includes(x) && daysTo(x) <= 14), it = d && seeOn(d, title);
+    if (it) out.push({ n: daysTo(d), label: `${parts(d).m}/${parts(d).d} ${title.length <= 7 ? title : "공연"}`, it });
+  }
+  return out.sort((a, b) => a.n - b.n)[0];
+}
+function quickList() {
+  const days = data.days.filter((d) => daysTo(d) > 0), off = days.filter((d) => weekend(d) || HOLIDAY[d]).map(dayAsk).filter(Boolean), tomorrow = days[0] && daysTo(days[0]) === 1 ? dayAsk(days[0]) : null;
+  const out = [], put = (...list) => { const x = list.flat(2).find((c) => c && !out.some((o) => o.label === c.label || o.date && o.date === c.date)); if (x) out.push(x); };
+  const spare = () => [...days.map(dayAsk), { label: "직접 둘러보기", tab: "find" }, { label: "마감된 곳 보기", tab: "alert" }];
+  put(off, tomorrow, spare());
+  // 쉬는 날이 아직 멀면 내일을, 바로 앞이면 이어지는 다음 쉬는 날을 둔다.
+  put(out[0].date && daysTo(out[0].date) > 2 ? [tomorrow, off] : [off, tomorrow], spare());
+  const full = fullItems().find((i) => i.src?.venue && days.includes(i.date) && daysTo(i.date) <= 14 && matches(i.date).length), place = full && full.name.replace(/^동구 ?/, "").split(" ")[0];
+  put(missing(days), full && { label: `${parts(full.date).m}/${parts(full.date).d} ${place} 대신`, ask: `${onDay(full.date)} ${place} 가고 싶어` }, spare());
+  // 예시 가족일 때는 날씨 칸을 쓰지 않는다. 나이를 모르는 채로 찾게 된다.
+  const wet = example ? null : [out[0].date, out[1].date, ...days].find((d) => d && data.weather?.days?.[d] && skyOf({ date: d }).wet && withFamily({ ...family, dry: true }, () => matches(d).length || visitsOn(d).length));
+  const together = days.filter((d) => matches(d).length).slice(0, 3), split = !together.length && days.find((d) => splitPlan(d));
+  // 아이가 어리면 놀이부터, 학교에 다니면 만들기와 과학부터 본다.
+  const likes = (family.kids.every((k) => ageOf(k) < 6) ? ["놀이", "만들기", "동물"] : ["만들기", "과학", "안전체험", "놀이"]).map((k) => {
+    const on = days.filter((d) => matches(d).some((s) => s.kinds?.includes(k)) || visitsOn(d, k).length).slice(0, 3), say = { 만들기: "만들기 할 곳", 과학: "과학 체험할 곳", 안전체험: "안전체험할 곳", 놀이: "뛰어놀 곳", 동물: "동물 보러 갈 곳" }[k];
+    return on.length && { label: say, ask: `${on.map(onDay).join(", ")} 가운데 ${say}` };
+  });
+  put(wet && { label: `${daysTo(wet) === 1 ? "내일" : `${parts(wet).w}요일`} ${/눈/.test(data.weather.days[wet].sky) ? "눈" : "비"} 와도 갈 곳`, ask: `${dayTitle(wet)} 갈 곳`, dry: true },
+    family.kids.length > 1 && together.length && { label: `${["둘이", "셋이", "넷이"][family.kids.length - 2] || "모두"} 같이 갈 곳`, ask: `${together.map(onDay).join(", ")} 가운데 아이들이 다 같이 갈 곳` },
+    split && { label: "나눠서 갈 곳", ask: `${dayTitle(split)} 아이들이 나눠서 갈 곳` },
+    likes, spare());
+  return out;
+}
+let quick = "", quicks = [];
 function showQuick() {
-  const now = new Date(), near = (d, n) => (Date.parse(d) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000 <= n;
-  const sat = data.days.find((d) => parts(d).w === "토" && near(d, 7)), full = fullItems().find((i) => i.src?.venue && data.days.includes(i.date) && near(i.date, 14) && matches(i.date).length);  // 대신 갈 자리가 있는 날로
-  const list = [sat && "이번 토요일 갈 곳", sat && "이번 토요일 만들기 할 곳", near(data.days[0], 1) && "내일 갈 곳", full && `${parts(full.date).m}월 ${parts(full.date).d}일 ${full.name.replace(/^동구 ?/, "").split(" ")[0]} 가고 싶어`].filter(Boolean);
-  const last = lastSaved() ? '<button type="button" class="last" data-last>방금 찾은 결과 보기</button>' : "";
-  if (list.join("|") + last === quick) return;
-  quick = list.join("|") + last;
-  $("talk-quick").innerHTML = last + list.map((t) => `<button type="button" data-ask="${esc(t)}">${esc(t)}</button>`).join("");
+  $("talk-last").hidden = !lastSaved();
+  quicks = quickList();
+  const html = quicks.map((q, i) => `<button type="button" data-q="${i}">${esc(q.label)}</button>`).join("");
+  if (html === quick) return;
+  $("talk-quick").innerHTML = quick = html;
 }
 // 고른 날짜가 띠의 가운데로 온다. 누른 직후에만 부드럽게 옮긴다.
 function seeDay(move) {
@@ -828,21 +880,23 @@ function render() {
   showList();
   showPrograms();
   showSet();
+  drawTrip();
   if (stack.at(-1)?.name === "wait") drawWait();
 }
 
 // 하단 탭. 숨긴 탭은 hidden으로 읽기와 초점도 막고, 탭을 바꾸면 맨 위에서 시작한다.
-const TABS = ["pick", "find", "alert", "more"];
+const TABS = ["pick", "find", "trip", "alert", "more"];
 let lastTab = "pick";
 function goTab(name) {
   for (const b of $("tabs").children) b.dataset.tab === name ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
   for (const t of TABS) $(`tab-${t}`).hidden = t !== name;
   // 탭 위 표시 막대가 고른 탭으로 미끄러진다. 설정에서는 숨긴다.
-  $("tabs").style.setProperty("--tab", Math.min(TABS.indexOf(name), 2));
+  $("tabs").style.setProperty("--tab", Math.min(TABS.indexOf(name), 3));
   $("tabs").classList.toggle("none", name === "more");
   document.body.dataset.tab = name;
   scrollTo(0, 0);
   if (name === "find") seeDay();
+  if (name === "trip") { drawTrip(); if (trip) scrollTo(0, document.documentElement.scrollHeight); }  // 대화는 가장 최근 말부터 보인다
   if (name === "more") { sure = ""; wiped = false; showSet(); } else lastTab = name;
 }
 $("tabs").onclick = (e) => { const t = e.target.closest("[data-tab]")?.dataset.tab; if (t) goTab(t); };
@@ -884,9 +938,9 @@ function showSet() {
   $("set-family").innerHTML = `<p>${example ? "아직 넣지 않았어요. 지금은 예시로 보여 드려요." : esc(familyLine())}</p><button type="button" class="btn" id="set-kids">바꾸기</button>`;
   for (const b of $("tab-more").querySelectorAll("[data-size]")) b.setAttribute("aria-pressed", b.dataset.size === look.size);
   for (const b of $("tab-more").querySelectorAll("[data-theme]")) b.setAttribute("aria-pressed", b.dataset.theme === look.theme);
-  $("every").textContent = data ? data.live ? "약 10분마다 빈자리를 다시 확인해요. 동구목재문화센터와 도서관은 약 30분마다예요." : "약 30분마다 빈자리를 다시 확인해요." : "지금은 자료를 받지 못했어요.";
-  $("set-wipe").innerHTML = `${wiped ? '<p role="status"><b>이 기기에 저장한 정보를 모두 지웠어요.</b></p>' : ""}${sure === "wipe" ? sureRow("wipe", "아이 정보, 켜 둔 알림, 화면 설정을 모두 지워요. 되돌릴 수 없어요.", "모두 지우기") : '<button type="button" class="btn" data-sure="wipe">내 정보 모두 지우기</button>'}`;
-  $("set-report").innerHTML = `<p class="sub">자리 수나 시간이 다르면 각 시설 전화로 확인해 주세요.</p>${link(REPORT_URL) ? `<a class="btn" href="${link(REPORT_URL)}" target="_blank" rel="noopener">틀린 정보 알리기</a>` : ""}`;
+  $("every").textContent = data ? data.live ? "약 10분마다 빈자리를 다시 확인해요. 도서관은 약 30분마다이고, 동구목재문화센터와 국립광주과학관은 더 늦을 수 있어요." : "약 30분마다 빈자리를 다시 확인해요." : "지금은 자료를 받지 못했어요.";
+  $("set-wipe").innerHTML = `${wiped ? '<p role="status"><b>이 기기에 저장한 정보를 모두 지웠어요.</b></p>' : ""}${sure === "wipe" ? sureRow("wipe", "아이 정보, 내 나들이와 적은 말, 켜 둔 알림, 화면 설정을 모두 지워요. 되돌릴 수 없어요.", "모두 지우기") : '<button type="button" class="btn" data-sure="wipe">내 정보 모두 지우기</button>'}`;
+  $("set-report").innerHTML = `<p class="sub">자리 수나 시간이 다르면 공식 누리집에서 확인해 주세요.</p>${link(REPORT_URL) ? `<a class="btn" href="${link(REPORT_URL)}" target="_blank" rel="noopener">틀린 정보 알리기</a>` : ""}`;
 }
 const redraw = () => (data ? render() : showSet());
 $("gear").onclick = () => goTab("more");
@@ -905,7 +959,8 @@ $("tab-more").onclick = (e) => {
     saveWatch(); saveOpening();
     if (yes === "wipe") {
       applied = {}; try { sessionStorage.removeItem(LAST); } catch { /* 없으면 그만 */ }
-      for (const k of [SAVED, WATCH, OPENS, LOOK, APPLIED]) try { localStorage.removeItem(k); } catch { /* 저장소를 못 쓰면 화면만 처음으로 */ }
+      trip = null;
+      for (const k of [SAVED, WATCH, OPENS, LOOK, APPLIED, TRIP, PAST]) try { localStorage.removeItem(k); } catch { /* 저장소를 못 쓰면 화면만 처음으로 */ }
       family = sample(); example = true; look = { size: "", theme: "light" }; told = false; wiped = true;
       applyLook();
     }
@@ -1040,6 +1095,7 @@ const load = () => Promise.all([getJson("data.json", 20000), getJson(LIVE, 8000)
   $("source").textContent = `자리는 ${oldest}부터 ${newest.slice(11)} 사이에 확인한 값이라 그사이 찰 수 있어요. 신청은 각 누리집에서 직접 해 주세요. ${data.shows.some((s) => s.kopis) ? "공연은 공연예술통합전산망(KOPIS, 예술경영지원센터)에서 받고, 거기에 없는 공연과 " : "공연, "}국립아시아문화전당, 키즈카페 정보는 2026-12-25에 손으로 모았어요.`;
   tell();
   tellOpening();
+  care();
   render();
 });
 load().then(() => {
@@ -1051,6 +1107,7 @@ load().then(() => {
   // 접수 시작은 시각만으로 알 수 있어 새 자료를 기다리지 않는다.
   setInterval(() => { if (tellOpening()) showFresh(); }, 20 * 1000);
   setInterval(tick, 60 * 1000);
+  setInterval(() => { const m = trip?.msgs.at(-1); care(); if (trip?.msgs.at(-1) !== m) { showHome(); drawTrip(); } }, 60 * 1000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) load().catch(() => net(true)); });
 }).catch(() => {
   // 빈 버튼과 빈 제목이 남지 않게 자료가 필요한 곳은 숨기고, 탭마다 안내와 다시 시도만 둔다.

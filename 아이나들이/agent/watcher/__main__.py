@@ -8,7 +8,7 @@ from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from . import core, culture, finder, house, keys, libraries, score, screen, shows, sites, web
+from . import core, culture, finder, house, keys, libraries, score, screen, shows, sites, weather, web
 
 HERE = Path(__file__).parent
 INTERVAL = 30 * 60
@@ -268,11 +268,14 @@ def make_screen(data, out):
     except web.FetchError as e:
         exhibitions = []
         print(f"미술관 전시 조회 실패: {e}. 전시 없이 만듭니다.")
-    cafes, manual, spots = (json.loads((HERE / f).read_text(encoding="utf-8")) for f in ("kids_cafes.json", "manual.json", "spots.json"))
+    cafes, manual, spots, prepare = (json.loads((HERE / f).read_text(encoding="utf-8")) for f in ("kids_cafes.json", "manual.json", "spots.json", "prepare.json"))
     kopis, line = shows.latest(data, have["KOPIS_KEY"], holidays=spots["public_holidays"])
     if line:
         print(line, flush=True)
-    content = screen.build(data, cafes, events, exhibitions=exhibitions, manual=manual, places=spots, shows=kopis)
+    sky, line = weather.latest(data, key)
+    if line:
+        print(line, flush=True)
+    content = screen.build(data, cafes, events, exhibitions=exhibitions, manual=manual, places=spots, shows=kopis, prepare=prepare, weather=sky)
     screen.write(out, content)
     print(f"{out} 저장: 빈자리 {len(content['slots'])}개, 프로그램 {len(content['programs'])}개, "
           f"공연 {len(content['shows'])}개, 전시 {len(content['exhibitions'])}개, "
