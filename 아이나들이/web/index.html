@@ -16,7 +16,7 @@
   <div id="tab-pick">
     <h1 id="ask"></h1>
     <section class="asking need" id="hero" aria-labelledby="talk-title">
-      <h2 class="big" id="talk-title">누구랑 언제 <br>가고 싶으세요?</h2>
+      <h2 class="big" id="talk-title">이번엔 어디 갈까요?<br><span>편하게 말해 줘요.</span></h2>
       <div id="talk-box">
         <form id="talk-form">
           <textarea id="talk-text" rows="3" maxlength="200" aria-labelledby="talk-title" placeholder="토요일에 초1이랑 갈 곳 있어?"></textarea>
@@ -25,7 +25,7 @@
         </form>
         <p class="sub" id="talk-mic-note" role="status"></p>
       </div>
-      <p class="sub" id="privacy">적은 말은 구글 AI로 보내요. 이름과 연락처는 적지 마세요.</p>
+      <p class="sub" id="privacy">적은 말은 구글 AI로 보내요. 이름과 연락처는 빼고 적어 줘요.</p>
       <div class="picks" id="talk-quick" role="group" aria-label="한 번 누르면 바로 찾는 말"></div>
       <div class="under"><button class="cond" id="family" type="button"></button><button class="cond" id="talk-last" type="button" hidden><u>방금 찾은 결과</u></button></div>
     </section>
@@ -49,7 +49,7 @@
   <div id="tab-trip" hidden>
     <section id="trip-none">
       <h2 class="big">아직 정한 나들이가 없어요</h2>
-      <p class="lead">마음에 드는 곳에서 "여기로 정하기"를 누르면 준비물부터 다녀올 때까지 여기서 챙겨 드려요.</p>
+      <p class="lead">마음에 드는 곳에서 "여기로 정하기"를 눌러 줘요. 준비물부터 다녀올 때까지 제가 챙길게요.</p>
       <button type="button" class="go" data-home>갈 곳 찾기</button>
     </section>
     <section id="trip-room" aria-label="내 나들이" hidden>
@@ -57,7 +57,7 @@
       <ul id="trip-now" class="news" aria-live="polite"></ul>
       <div id="trip-say">
         <form id="trip-form"><textarea id="trip-text" rows="1" maxlength="200" aria-label="달라진 것 적기" placeholder="첫째는 못 가고 30분 늦을 것 같아"></textarea><button class="send" type="submit" aria-label="보내기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></form>
-        <p class="sub" id="trip-ai">구글 AI로 보내요. 이름 대신 첫째, 둘째로 적어 주세요.</p>
+        <p class="sub" id="trip-ai">구글 AI로 보내요. 이름 대신 첫째, 둘째로 적어 줘요.</p>
       </div>
     </section>
   </div>

@@ -357,10 +357,10 @@ function showFresh() {
   const seats = hits.length || list.length, live = opens.filter((x) => x.n === 3).length;
   $("fresh").hidden = !seats && !opens.length;
   document.title = hits.length ? `자리 났어요 (${hits.length}) · 자리나들이` : live ? `신청 열렸어요 (${live}) · 자리나들이` : "자리나들이";
-  // 추천 탭 맨 위에는 가장 먼저 볼 하나만 알리고, 나머지는 알림 탭에서 모두 보여 준다.
-  const head = seats ? hits.length ? "지켜보던 자리가 났어요" : "새로 빈자리가 생겼어요" : opens.length ? say(opens[0].w, opens[0].n) : "";
-  const [h] = hits, [s] = list, [o] = opens;
-  news = head ? h ? { say: head, name: h.name, info: h.when, it: { wait: h.key } } : s ? { say: head, name: s.name, info: `${short(s.date)} ${s.start}`, it: { slot: s, date: s.date } } : { say: head, name: o.w.name, info: `${o.w.library} · ${openWhen(o.w)}`, it: { tab: "alert" } } : null;
+  // 홈에는 부모가 맡겨 둔 것만 하나 알린다. 맡기지 않은 새 빈자리는 알림 탭에서만 보여 준다.
+  const head = hits.length ? "지켜보던 자리가 났어요" : opens.length ? say(opens[0].w, opens[0].n) : "";
+  const [h] = hits, [o] = opens;
+  news = head ? h ? { say: head, name: h.name, info: h.when, it: { wait: h.key } } : { say: head, name: o.w.name, info: `${o.w.library} · ${openWhen(o.w)}`, it: { tab: "alert" } } : null;
   showHome();
   const openHtml = opens.length ? `<h2${seats ? "" : ' id="fresh-title"'}>${say(opens[0].w, opens[0].n)}</h2><ul class="open">${opens.map(({ w, n }) => row(label(w, n), "", w.name, `${w.library} · ${openWhen(w)}`, w.url, n === 3 ? "신청" : "보기")).join("")}</ul>` : "";
   $("fresh").innerHTML = (seats ? `<h2 id="fresh-title">${hits.length ? "지켜보던 자리가 났어요" : "새로 빈자리가 생겼어요"}</h2><ul class="open">${hits.map((h) => row(h.left, "자리", h.name, h.when, h.url)).join("")}${list.map((s) => row(s.remaining, "자리", s.name, `${short(s.date)} ${s.start} · ${short(s.reopened.slice(0, 10))} ${s.reopened.slice(11)} 발견`, s.url)).join("")}</ul>` : "") + openHtml;
@@ -429,9 +429,9 @@ function showHome() {
   else if (mineLine) kept = "";  // 정한 나들이가 있으면 자리가 난 것만 함께 보여 준다
   else if (news) kept = line(news.it, { icon: bellIcon, tag: news.say, name: course(news.name)[0], info: [news.info], ok: true });
   else if (done.length) { const a = applied[done[0]], when = [short(a.date), a.start].filter(Boolean).join(" ");
-    kept = line({ other: { kind: "신청함", title: course(a.name)[0], lines: [when, "신청했다고 표시해 둔 곳이에요. 확정됐는지는 공식 누리집에서 확인해 주세요."], url: a.url, action: "공식 누리집 보기" } }, { icon: bellIcon.replace(/<path[^>]*>/, '<path d="m5 12 5 5 9-10"/>'), tag: "신청함", name: course(a.name)[0], info: [when, more(done.length)], ok: true }); }
+    kept = line({ other: { kind: "신청함", title: course(a.name)[0], lines: [when, "신청했다고 적어 둔 곳이에요. 확정됐는지는 공식 누리집에서 봐요."], url: a.url, action: "공식 누리집 보기" } }, { icon: bellIcon.replace(/<path[^>]*>/, '<path d="m5 12 5 5 9-10"/>'), tag: "신청함", name: course(a.name)[0], info: [when, more(done.length)], ok: true }); }
   else if (keys.length) { const w = watching[keys[0]]; kept = line({ wait: keys[0] }, { icon: bellIcon, tag: "맡겨 둔 곳", name: course(w.name)[0], info: [w.when, "아직 없음"], raw: ` · <span data-ago>${ago()}</span>${keys.length > 1 ? ` · ${more(keys.length)}` : ""}` }); }
-  else if (opens) kept = line({ tab: "alert" }, { icon: bellIcon, tag: "맡겨 둔 곳", name: `접수 시작 알림 ${opens}개`, info: ["열리면 알려드려요"] });
+  else if (opens) kept = line({ tab: "alert" }, { icon: bellIcon, tag: "맡겨 둔 곳", name: `접수 시작 알림 ${opens}개`, info: ["열리면 알려 줄게요"] });
   $("kept").innerHTML = (kept || mineLine) && `<ul class="rows">${kept}${mineLine}</ul>`;
   // 화면을 보고 있는 동안 자리가 난 순간에만 한 번 움직인다. 처음 그릴 때는 가만히 둔다.
   if (hitsSeen !== null && hits.length > hitsSeen) {

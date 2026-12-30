@@ -276,8 +276,8 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--bar) - env
 .under #family{min-width:0}.under #talk-last{flex:none}.under [hidden]{display:none}
 @media (max-height:680px){
   .home-mid{padding:8px 0}#tab-pick{padding-bottom:8px}
-  #tab-pick:has(#kept li+li) .big{display:flex;align-items:center;font-size:var(--t2)}#tab-pick:has(#kept li+li) .big br{display:none}#tab-pick:has(#kept li+li) #talk-box{margin-top:0}#kept li+li .last{-webkit-line-clamp:1}}
-@media (max-height:600px){#hero .big{display:flex;align-items:center;font-size:var(--t2)}#hero .big br{display:none}#talk-box{margin-top:0}.picks{margin-top:8px}.mine{padding:8px 12px}.mine .last{-webkit-line-clamp:1}}
+  #tab-pick:has(#kept li+li) .big{display:flex;align-items:center;font-size:var(--t2)}#tab-pick:has(#kept li+li) .big :is(br,span){display:none}#tab-pick:has(#kept li+li) #talk-box{margin-top:0}#kept li+li .last{-webkit-line-clamp:1}}
+@media (max-height:600px){#hero .big{display:flex;align-items:center;font-size:var(--t2)}#hero .big :is(br,span){display:none}#talk-box{margin-top:0}.picks{margin-top:8px}.mine{padding:8px 12px}.mine .last{-webkit-line-clamp:1}}
 
 /* 목록 한 줄: 높이가 모두 같다. 왼쪽 큰 숫자, 이름 한 줄, 정보 한 줄, 오른쪽 열기 */
 .rows{display:grid;gap:8px}
