@@ -1,4 +1,4 @@
-# 광주 아이 나들이: main에 합치면 화면(갈랑가/web)을 Vercel에 올린다. 주소는 늘 https://gwangju-kids.vercel.app
+# 광주 아이 나들이: main에 합치면 화면(갈랑가/web)을 Vercel에 올린다. 주소는 늘 https://gallangga.vercel.app
 # 빈자리 확인이 끝났을 때도 새 자료(kids-data 브랜치의 data.json)로 다시 올린다.
 name: 아이 나들이 배포
 
@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      SITE: https://gwangju-kids.vercel.app
+      SITE: https://gallangga.vercel.app
     steps:
       - uses: actions/checkout@v7
         with:

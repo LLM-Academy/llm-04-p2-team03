@@ -84,6 +84,7 @@ function decide(it) {
     newTurn();
     tell2([`${toward(t.name)} ${old ? "바꿨어요" : "정했어요"}! 전날 저녁이랑 당일 아침에 또 챙길게요.`, trip.booking && !trip.booked && "이제 신청부터 챙겨요. 마치면 \"예약했어\"라고 적어 줘요.", (!trip.booking || trip.booked || t.date <= dayAfter(1)) && packLine(trip), "앱을 닫으면 알림을 못 보내요. 다시 열면 여기에 있어요."], { links: trip.booking && !trip.booked ? applyLinks(trip) : [] });
     if (old?.booked) tell2(`먼저 예약한 ${whenOf(old)} ${josa(old.name, "은", "는")} 공식 누리집에서 직접 취소해야 해요.`, { links: old.url ? [["먼저 예약한 곳", old.url]] : [] });
+    mark("정함");
     trip.peers = peersOf(trip).length;
     // 이미 전날 저녁이나 당일이면 방금 챙겨 드린 것을 또 보내지 않는다.
     if (t.date <= dayAfter(1) && new Date().getHours() >= 18) trip.sent.eve = true;
