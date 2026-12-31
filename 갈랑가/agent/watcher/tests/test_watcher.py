@@ -160,7 +160,7 @@ def test_guardian_takes_a_seat_only_where_counted():
     slot = Slot("2027-01-09", 1, "13:40", "14:40", 1)
     cfg = {"birth_years": [2021], "people": 2, "time_from": "10:00", "time_to": "18:00"}
     assert core.fits(cfg, slot, sites.VENUES["bitgoeul_sprout"])
-    assert not core.fits(cfg, slot, sites.VENUES["bitgoeul_fire"]) and not core.fits(cfg, slot, sites.VENUES["city_hall"])
+    assert not core.fits(cfg, slot, sites.VENUES["bitgoeul_fire"]) and core.fits(cfg, slot, sites.VENUES["city_hall"])  # 시청은 전화로 아이만 센다고 확인했다
 
 
 def test_once_keeps_failures_between_runs_and_rests_a_blocked_site(tmp_path, monkeypatch):

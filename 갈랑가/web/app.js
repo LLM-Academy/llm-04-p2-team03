@@ -178,8 +178,10 @@ const spotsOn = (d) => {
 const unsureOf = (s) => checks(s).filter((c) => c.state === "ask" && !c.small).map((c) => c.text).join(", ");
 const spotView = (s, doubt = unsureOf(s)) => ({ other: { kind: doubt ? STATE.ask[0] : SPOT[s.how], ask: doubt, phone: doubt && s.phone, title: s.name, facts: spotFacts(s), seen: `${short(s.checked)} ${s.db ? "안내" : "공식 안내"}에서 확인한 내용이에요.`, url: s.url, action: s.how === "예매" && !doubt ? "예매 화면에서 자리 보기" : "이용 안내 보기",
   sub: s.how === "예매" ? "남은 자리는 신청처에서 확인해 주세요." : "붐비면 기다릴 수 있어요. 갑자기 쉬는 날도 있으니 가기 전에 공식 안내를 봐 주세요." } });
+// 자동으로 읽는 전시는 시립미술관 것이다. 2026-12-31에 본 관람 안내에 나이 조건이 없었다.
+const EXHIBIT_AGE = { ages: [0, 99], target: "나이 제한 안내 없음" };
 const showView = (s) => ({ other: { kind: "공연", title: s.title, facts: [["📍", "장소", s.place], ["🕘", "시간", s.times], ["💳", "요금", feeAs(s.fee)], ["👧", "나이", ageAs(s.target)]], url: s.url, action: "예매 안내" } });
-const exhibitionView = (e) => ({ other: { kind: "전시", title: e.title, facts: [["📍", "장소", e.place], ["📅", "기간", `${short(e.end)}까지`], ["💳", "요금", feeAs(e.fee)], ["👧", "나이", ""]], url: e.url, action: "전시 안내" } });
+const exhibitionView = (e) => ({ other: { kind: "전시", title: e.title, facts: [["📍", "장소", e.place], ["📅", "기간", `${short(e.end)}까지`], ["💳", "요금", feeAs(e.fee)], ["👧", "나이", ageAs(EXHIBIT_AGE.target)]], url: e.url, action: "전시 안내" } });
 // 안내에 적힌 시간으로 오전이나 오후에 여는지 본다. "평일 …, 토요일 …"이나 "화~금 …, 주말 …"이면 그 요일 것만, "10:00~17:00"이면 그 사이를 모두 여는 것으로 본다.
 function hoursOn(hours, d) {
   const text = hours.replace(/\([^)]*\)/g, ""), marks = [...text.matchAll(/(^|[\s,])(평일|주말|[월화수목금토일](?:요일)?(?:[~·][월화수목금토일](?:요일)?)*)(?:·공휴일)?(?=\s)/g)], w = parts(d).w;
@@ -197,7 +199,7 @@ const outside = (x) => !!x.outdoor || prepOf(x).where === "실외";
 const visitsOn = (d, kind = "") => [
   ...spotsOn(d).filter((s) => !s.db).map((s) => ({ ...s, ...spotView(s) })),
   ...(kind !== "공연·영화" ? [] : data.shows.filter((s) => s.days.includes(d)).map((s) => ({ kind: "show", days: s.days, name: s.title, gu: s.place, hours: s.times, how: "예매", ages: ageLimit(s.target), kinds: [kind], ...showView(s) }))),
-  ...(kind !== "전시" ? [] : data.exhibitions.filter((e) => showing(e, d)).map((e) => ({ kind: "exhibit", name: e.title, gu: e.place, hours: "", how: "현장", ages: null, kinds: [kind], ...exhibitionView(e) }))),
+  ...(kind !== "전시" ? [] : data.exhibitions.filter((e) => showing(e, d)).map((e) => ({ kind: "exhibit", name: e.title, gu: e.place, hours: "", how: "현장", ...EXHIBIT_AGE, kinds: [kind], ...exhibitionView(e) }))),
   ...spotsOn(d).filter((s) => s.db).map((s) => ({ ...s, ...spotView(s) })),
 ].filter((x) => who(x).length === family.kids.length && `visit|${x.name}|${d}` !== family.not && !(family.dry && (outside(x) || x.kinds?.includes("동물"))) && openAt(x.hours, d, family.after >= "12:00" ? "pm" : family.time) && (!kind || x.kinds?.includes(kind)));
 function instead({ src, date: d }) {
@@ -223,7 +225,7 @@ function instead({ src, date: d }) {
       ...data.shows.filter((s) => s.days.includes(d) && s.times.split(",").some((t) => timeFits({ start: t.trim() }, family.time)))
         .map((s) => other("공연", { ages: ageLimit(s.target) }, s.title, s.url, [`같은 날 ${s.times}`, s.place, s.target])),
       ...data.exhibitions.filter((e) => showing(e, d)).sort((a, b) => /어린이/.test(b.title) - /어린이/.test(a.title))
-        .map((e) => other("전시", { ages: null }, e.title, e.url, ["같은 날 여는 전시", e.place, e.fee])),
+        .map((e) => other("전시", EXHIBIT_AGE, e.title, e.url, ["같은 날 여는 전시", e.place, e.fee])),
       ...data.cafes.filter((c) => !c.closed[d] && !c.ask?.[d]).map((c) => other("키즈카페", { ages: ageLimit(c.limit) }, c.name, c.url, ["확인된 휴무 없음", c.gu, cafeLimit(c)])),
     ].filter((o) => fits(o.x)).sort((a, b) => !a.x.ages - !b.x.ages);
   }
@@ -487,7 +489,7 @@ function listOf(d) {
   // 마감됐거나 자리가 모자란 것은 흐리게 두고, 종으로 맡겨 둘 수 있게 한다.
   for (const i of fullItems().filter((x) => x.date === d)) add(i.src.venue ? "play" : "book", { wait: i.key }, { big: i.left ? `${i.left}뿐` : "마감", name: course(i.name)[0], info: [i.src.venue ? i.src.start || "하루 전체" : i.src.library, shortSite(course(i.name)[1]), i.only], dim: true, watch: i });
   for (const s of data.shows.filter((x) => x.days.includes(d))) add("show", { ...showView(s), date: d, visit: { kind: "show", name: s.title, gu: s.place, hours: s.times, how: "예매", url: s.url } }, { big: "공연", name: s.title, info: [s.times, s.place] });
-  for (const e of data.exhibitions.filter((x) => showing(x, d))) add("show", { ...exhibitionView(e), date: d, visit: { kind: "exhibit", name: e.title, gu: e.place, how: "현장", url: e.url } }, { big: "전시", name: e.title, info: [e.place, e.fee] });
+  for (const e of data.exhibitions.filter((x) => showing(x, d))) add("show", { ...exhibitionView(e), date: d, visit: { kind: "exhibit", name: e.title, gu: e.place, how: "현장", ...EXHIBIT_AGE, url: e.url } }, { big: "전시", name: e.title, info: [e.place, e.fee] });
   for (const e of data.events.filter((x) => x.start <= d && d <= x.end)) add("show", { date: d, visit: { kind: "event", name: e.title, gu: e.place, how: "", tip: `${short(e.end)}까지` }, other: { kind: "행사", title: e.title, lines: [e.place.replace("전남광주통합특별시 ", ""), `${short(e.end)}까지`, "아이가 볼 만한지는 확인 못 함"], phone: e.phone } }, { big: "행사", name: e.title, info: [`${short(e.end)}까지`] });
   for (const s of spotsOn(d)) add(s.db && SEE.includes(s.kinds[0]) ? "show" : "play", { ...spotView(s), date: d, visit: s }, { big: s.how, name: s.name, info: [SPOT[s.how], s.fee.length < 9 ? s.fee : s.gu], tags: flag(s) }, !!s.db);
   for (const c of data.cafes) {

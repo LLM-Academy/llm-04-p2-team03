@@ -19,10 +19,10 @@ PLAY = "https://www.gjicare.or.kr/page/playground/play_list"
 # guardian: 예약 인원에 보호자를 넣는지. True 넣음, False 아이만 셈, None 공식 안내에서 확인 못 함.
 VENUES = {
     "city_hall": {
-        "kind": "city", "kinds": ["안전체험"], "name": "시청 어린이 안전체험관", "target": "5~13세", "age": (5, 13), "fee": "무료",
-        "guardian": None, "place": "광주시청 1층", "phone": "062-613-5559",
-        "notes": ["신청이 5명 미만이면 취소될 수 있음", "마스크와 양말 준비", "보호자도 인원에 넣는지 문의"],
-        "rules": [{"kind": "age_basis"}],
+        "kind": "city", "kinds": ["안전체험"], "name": "시청 어린이 안전체험관", "target": "만 4~13세", "age": (4, 13), "fee": "무료",
+        # 나이와 인원은 2026-12-28에 전화로 확인했다. 누리집에는 5~13세로 적혀 있다.
+        "guardian": False, "place": "광주시청 1층", "phone": "062-613-5559",
+        "notes": ["신청이 5명 미만이면 취소될 수 있음", "마스크와 양말 준비", "아이만 예약하고 보호자는 인원에서 제외(전화로 확인)", "누리집에는 5~13세로 적혀 있지만 전화로는 만 4세부터 된다고 함"],
     },
     "bitgoeul_sprout": {
         "kind": "safety", "kinds": ["안전체험"], "category": "A", "name": "빛고을국민안전체험관 새싹안전",

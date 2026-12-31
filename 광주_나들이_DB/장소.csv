@@ -9,7 +9,7 @@ P007,광주미디어아트플랫폼 G.MAP,나들이 장소,미술관·갤러리,
 P008,광주시립수목원,나들이 장소,숲·산·물가,광주시 수목원관리과,공공,남구,남구 도동길 142,062-613-7864,"방문자센터·전시온실: 1월 1일, 설날, 추석, 매주 월요일",무료,아니오,https://www.gwangju.go.kr/envi/contentsView.do?pageId=envi297,2026-12-30,1차
 P009,빛고을농촌테마공원,나들이 장소,농장·농촌 체험,미확인,미확인,남구,남구 포충로 966-15,062-607-3852~3,"매주 월요일(공휴일이면 다음 날), 2027-01-01",무료,아니오,https://korean.visitkorea.or.kr/detail/ms_detail.do?cotid=f4574266-f41c-4eaf-8f6f-8b9442b024b5,2026-12-30,1차
 P010,남구안전교육센터,프로그램 운영처,소방·안전 기관,광주시 체험기획과,공공,남구,남구 봉선1로 106,미확인,미확인,미확인,아니오,https://www.gwangju.go.kr/reserve/bookingList.do?pageId=reserve2&searchCate1=B,2026-12-30,1차
-P011,덕남정수장,프로그램 운영처,환경·에너지·연구 기관,광주시 덕남정수사업소,공공,남구,남구 덕남1길 27,미확인,"주말, 공휴일(견학은 평일만)",미확인,아니오,https://www.gwangju.go.kr/reserve/bookingList.do?pageId=reserve2&searchCate1=B ; 휴관일: https://gjeec.or.kr/educationRoadView.es?mid=a10907000000&ter_seq=26,2026-12-31,1차
+P011,덕남정수장,프로그램 운영처,환경·에너지·연구 기관,광주시 덕남정수사업소,공공,남구,남구 덕남1길 27,062-609-6729,"주말, 공휴일(견학은 평일만)",미확인,아니오,https://www.gwangju.go.kr/reserve/bookingList.do?pageId=reserve2&searchCate1=B ; 휴관일: https://gjeec.or.kr/educationRoadView.es?mid=a10907000000&ter_seq=26,2026-12-31,1차
 P012,빛고을공예창작촌,나들이 장소,공방·만들기·요리,미확인,미확인,남구,남구 포충로 937,062-674-2070,미확인,미확인,아니오,https://www.gjcf.or.kr/cf/cultureart/group/experience.do,2026-12-30,1차
 P013,구민영도예공방,나들이 장소,공방·만들기·요리,민간,민간,남구,남구 포충로 937 1층 105호,0507-1361-7991,미확인,'주차' 표시,아니오,https://m.place.naver.com/place/34983863/home,2026-12-30,1차
 P014,아이키친 광주점,나들이 장소,공방·만들기·요리,민간,민간,남구,남구 서문대로812번길 4-8 골드클래스어반시티 상가동 2층,0507-1336-3491,1월 1일(그 외 미확인),'주차' 표시,아니오,https://m.place.naver.com/restaurant/1509108283/home,2026-12-30,1차
@@ -24,7 +24,7 @@ P022,남도향토음식박물관,나들이 장소,박물관·기념관·전시�
 P023,광주어린이교통공원,나들이 장소,공원·놀이터,광주교통문화연수원,공공,북구,북구 임방울대로 877,062-972-0054,"공휴일, 일요일",미확인,아니오,https://kasem.safekorea.go.kr/ptlCont.do?url=sftCnterDtl&pgParam=T000000024//////all//1/Detail,2026-12-30,1차
 P024,광주패밀리랜드,나들이 장소,공원·놀이터,광주패밀리랜드(주),민간,북구,북구 우치로 677,062-607-8000,없음(연중무휴),미확인,아니오,https://www.gjfamilyland.com/sub.php?PID=876415 ; 휴관일: https://tour.gwangju.go.kr/home/tour/info/sports.cs?act=view&infoId=1274,2026-12-31,1차
 P025,광주호 호수생태원,나들이 장소,숲·산·물가,광주시,공공,북구,북구 충효샘길 7,단체예약 062-613-7856,없음(연중무휴),미확인,아니오,https://www.gwangju.go.kr/envi/contentsView.do?pageId=envi53 ; 휴관일: https://www.ktriptips.com/kor/tourspot/129443,2026-12-31,1차
-P026,무등산 평촌마을,프로그램 운영처,마을·거리·시장,평촌마을(시 농업동물정책과가 바로예약으로 모집),미확인,북구,북구 평촌길 15,마을 062-266-2287,미확인,미확인,아니오,https://www.gwangju.go.kr/reserve/bookingView.do?pageId=reserve2&bookingCode=1412,2026-12-30,1차
+P026,무등산 평촌마을,프로그램 운영처,마을·거리·시장,평촌마을(시 농업동물정책과가 바로예약으로 모집),미확인,북구,북구 평촌길 15,마을 062-266-2287,월요일,미확인,아니오,https://www.gwangju.go.kr/reserve/bookingView.do?pageId=reserve2&bookingCode=1412 ; 휴관일: https://gjeec.or.kr/educationRoadProgramView.es?mid=a10906000000&terp_seq=146,2026-12-31,1차
 P027,전남광주통합특별시예술의전당,나들이 장소,공연장,전남광주통합특별시,공공,북구,북구 북문대로 60,062-613-8333,미확인,"주차시설 있음, 요금 미확인",아니오,https://gjart.gwangju.go.kr/ko/cmd.do?opencode=p0101&YYYYMM=2027-01&ffeild=&fval=,2026-12-30,1차
 P029,북구통합도서관,프로그램 운영처,도서관,북구,공공,북구,미확인,미확인,미확인,미확인,아니오,https://lib.bukgu.gwangju.kr/main/cultureReq.do?PID=0401,2026-12-30,1차
 P030,아임보울 도자기 페인팅 공방,나들이 장소,공방·만들기·요리,민간,민간,북구,북구 황계로55번길 24-7 2층,0507-1424-2073,미확인,미확인,아니오,https://m.place.naver.com/place/1226330578/home,2026-12-30,1차
@@ -40,7 +40,7 @@ P039,광주실내빙상장,나들이 장소,체육 시설,광주광역시도시�
 P040,광주도시공사 실내수영장,나들이 장소,체육 시설,광주광역시도시공사,공공,서구,서구 금화로 278,미확인,"매월 둘째·넷째 일요일, 설·추석 연휴","167대, 요금 미확인",아니오,https://www.gmcc.co.kr/menu.es?mid=a10105010100,2026-12-30,1차
 P041,치평동탄소중립거점센터,프로그램 운영처,환경·에너지·연구 기관,미확인,미확인,서구,서구 상무공원로 60 1층,미확인,미확인,미확인,아니오,https://www.seogu.gwangju.kr/info/,2026-12-30,1차
 P042,리틀코지하우스,나들이 장소,공방·만들기·요리,민간,민간,서구,서구 서광주로106번길 39 위파크마륵공원아파트 후문상가 126동 204호,0507-1325-0581,미확인,상가주차장 2시간 무료,아니오,https://m.place.naver.com/place/2032874133/home,2026-12-30,1차
-P043,광주시청 어린이 안전체험관,나들이 장소,소방·안전 기관,광주시 안전정책과,공공,서구,광주시청 1층,미확인,미확인,미확인,예,https://www.gwangju.go.kr/reserve/bookingList.do?pageId=reserve2&searchCate1=B,2026-12-30,1차
+P043,광주시청 어린이 안전체험관,나들이 장소,소방·안전 기관,광주시 안전정책과,공공,서구,광주시청 1층,062-613-5559,미확인,미확인,예,https://www.gwangju.go.kr/reserve/bookingList.do?pageId=reserve2&searchCate1=B,2026-12-30,1차
 P044,광주지방기상청 기상홍보관,프로그램 운영처,환경·에너지·연구 기관,광주지방기상청,공공,미확인,미확인,미확인,미확인,미확인,아니오,https://www.weather.go.kr/kma/exp/preview_07.jsp,2026-12-30,1차
 P045,국립5·18민주묘지,나들이 장소,박물관·기념관·전시관,국가보훈부 국립5·18민주묘지,공공,미확인,미확인,미확인,없음(연중무휴),미확인,아니오,https://www.mpva.go.kr/518/contents.do?key=438 ; 휴관일: https://www.ktriptips.com/kor/tourspot/126425,2026-12-31,1차
 P046,중외공원,나들이 장소,공원·놀이터,전남광주통합특별시 도시공원관리사무소,공공,북구,전남광주통합특별시 북구 하서로 50,062-613-7100,없음(연중무휴),"1,700 ㎡ (자가용 200대 수용), 비엔날레 주차장 (600대 수용)",아니오,https://tour.gwangju.go.kr/home/tour/info/park/003.cs?act=view&infoId=4&m=334,2026-12-30,2차
@@ -145,7 +145,7 @@ P144,광주폴리,나들이 장소,마을·거리·시장,미확인,공공,북�
 P145,시리단길,나들이 장소,마을·거리·시장,미확인,공공,광산구,전남광주통합특별시 광산구 임방울대로826번길 19-20 (쌍암동),062-365-8733,매장별 상이,매장별 상이,아니오,https://www.ktriptips.com/kor/tourspot/2950185,2026-12-30,2차
 P146,창작농성골,나들이 장소,마을·거리·시장,미확인,공공,서구,전남광주통합특별시 서구 농성동,062-360-7114,없음(연중무휴),가능,아니오,https://www.ktriptips.com/kor/tourspot/3032325,2026-12-30,2차
 P147,5·18민주광장,나들이 장소,공원·놀이터,미확인,공공,동구,전남광주통합특별시 동구 문화전당로 38,062-613-2082,없음(연중무휴),미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/history.cs?act=view&infoId=215&m=328,2026-12-30,2차
-P148,구 전남도청,나들이 장소,유적·고택·서원,미확인,공공,동구,전남광주통합특별시 동구 문화전당로 38,062-613-2082,없음(연중무휴),미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/history.cs?act=view&infoId=233&m=328,2026-12-30,2차
+P148,구 전남도청,나들이 장소,유적·고택·서원,미확인,공공,동구,전남광주통합특별시 동구 문화전당로 38,062-613-2082,"매주 월요일(공휴일이면 다음날), 1월 1일",미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/history.cs?act=view&infoId=233&m=328 ; 휴관일: https://www.518history.go.kr/webContents/page005.do,2026-12-31,2차
 P149,광주 도보관광(문화관광해설사),프로그램 운영처,박물관·기념관·전시관,전남광주통합특별시,공공,미확인,전남광주통합특별시 동구·남구 일대(코스별 집결지 다름),062-611-3624,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/sub.cs?m=287,2026-12-30,2차
 P150,고원희 가옥,나들이 장소,유적·고택·서원,미확인,공공,남구,전남광주통합특별시 남구 압촌길 78,062-607-2332,없음(연중무휴),없음,아니오,https://tour.gwangju.go.kr/home/tour/info/history.cs?act=view&infoId=140&m=328,2026-12-30,2차
 P151,김봉호 가옥,나들이 장소,유적·고택·서원,김봉호가옥,공공,광산구,전남광주통합특별시 광산구 하남대로54번안길 161,062-960-8253,없음(연중무휴),미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/history.cs?act=view&infoId=141&m=328,2026-12-30,2차
@@ -166,38 +166,38 @@ P165,원각사,나들이 장소,사찰·종교 시설,미확인,공공,동구,�
 P166,원효사,나들이 장소,사찰·종교 시설,원효사,공공,북구,전남광주통합특별시 북구 무등로 1514-35,062-266-0326,없음(연중무휴),원효사지구 : 160,아니오,https://tour.gwangju.go.kr/home/tour/info/history.cs?act=view&infoId=212&m=328,2026-12-30,2차
 P167,희경루,나들이 장소,유적·고택·서원,광주문화재단,공공,남구,전남광주통합특별시 남구 천변좌로 344,062-613-3491,없음(연중무휴),2면,아니오,https://tour.gwangju.go.kr/home/tour/info/history.cs?act=view&infoId=1428&m=328,2026-12-30,2차
 P168,505보안부대 옛터,나들이 장소,공원·놀이터,미확인,공공,서구,전남광주통합특별시 서구 상무대로956번길 16,062-613-2082,없음(연중무휴),미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/history.cs?act=view&infoId=217&m=328,2026-12-30,2차
-P169,광주향교,나들이 장소,유적·고택·서원,미확인,공공,남구,전남광주통합특별시 남구 중앙로107번길 5,062-672-7008,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=657&m=329,2026-12-30,2차
+P169,광주향교,나들이 장소,유적·고택·서원,미확인,공공,남구,전남광주통합특별시 남구 중앙로107번길 5,062-672-7008,일요일,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=657&m=329 ; 휴관일: https://hyanggyo.co.kr/,2026-12-31,2차
 P170,월봉서원,나들이 장소,유적·고택·서원,미확인,공공,광산구,전남광주통합특별시 광산구 광곡길 133,062-951-6434,"월요일, 일요일, 공휴일",미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/nightscape.cs?act=view&infoId=1165&m=241,2026-12-30,2차
-P171,무양서원,나들이 장소,유적·고택·서원,미확인,공공,광산구,전남광주통합특별시 광산구 산월로21번길 26,062-960-8255,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=650&m=329,2026-12-30,2차
+P171,무양서원,나들이 장소,유적·고택·서원,미확인,공공,광산구,전남광주통합특별시 광산구 산월로21번길 26,062-960-8255,없음,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=650&m=329 ; 휴관일: https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=650&m=329,2026-12-31,2차
 P172,벽진서원,나들이 장소,유적·고택·서원,서구,공공,서구,전남광주통합특별시 서구 송풍로 42,미확인,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/sub.cs?m=287,2026-12-30,2차
 P173,포충사,나들이 장소,유적·고택·서원,미확인,공공,남구,전남광주통합특별시 남구 포충로 767,062-613-3461,"없음(연중무휴, 4월 15일 제향일만 휴무)",미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=645&m=329 ; 휴관일: https://www.gwangju.go.kr/pochungsa/contentsView.do?pageId=pochungsa10,2026-12-31,2차
-P174,충장사,나들이 장소,유적·고택·서원,미확인,공공,북구,전남광주통합특별시 북구 송강로 13,062-266-6355,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=661&m=329,2026-12-30,2차
-P175,경열사,나들이 장소,유적·고택·서원,미확인,공공,북구,전남광주통합특별시 북구 망월동 922,062-266-7032,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=659&m=329,2026-12-30,2차
-P176,충민사,나들이 장소,유적·고택·서원,미확인,공공,북구,전남광주통합특별시 북구 무등로 1050,062-266-0718,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=660&m=329,2026-12-30,2차
+P174,충장사,나들이 장소,유적·고택·서원,미확인,공공,북구,전남광주통합특별시 북구 송강로 13,062-266-6355,없음,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=661&m=329 ; 휴관일: https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=661&m=329,2026-12-31,2차
+P175,경열사,나들이 장소,유적·고택·서원,미확인,공공,북구,전남광주통합특별시 북구 망월동 922,062-266-7032,없음,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=659&m=329 ; 휴관일: https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=659&m=329,2026-12-31,2차
+P176,충민사,나들이 장소,유적·고택·서원,미확인,공공,북구,전남광주통합특별시 북구 무등로 1050,062-266-0718,없음,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=660&m=329 ; 휴관일: https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=660&m=329,2026-12-31,2차
 P177,광주백범기념관,나들이 장소,박물관·기념관·전시관,광주백범기념관,민간,동구,전남광주통합특별시 동구 천변우로 599,062-233-2477,"월요일, 1월 1일",있음,아니오,https://tour.gwangju.go.kr/home/sub.cs?m=287,2026-12-31,2차
 P178,고싸움놀이테마파크,나들이 장소,공원·놀이터,남구,공공,남구,전남광주통합특별시 남구 고싸움로 2,062-607-2342,"매주 월요일(공휴일이면 다음날), 1월 1일, 설날·추석 당일",미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=394&m=329 ; 휴관일: https://www.ktriptips.com/kor/tourspot/3378995,2026-12-31,2차
 P179,병천사,나들이 장소,유적·고택·서원,미확인,공공,서구,전남광주통합특별시 서구 금호운천길 31,062-360-7225,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=656&m=329,2026-12-30,2차
-P180,부용정,나들이 장소,유적·고택·서원,미확인,공공,남구,전남광주통합특별시 남구 칠석동 129,062-607-2332,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=651&m=329,2026-12-30,2차
-P181,양과동정,나들이 장소,유적·고택·서원,미확인,공공,남구,전남광주통합특별시 남구 이장동 266,062-607-2332,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=652&m=329,2026-12-30,2차
-P182,용진정사,나들이 장소,유적·고택·서원,미확인,공공,광산구,전남광주통합특별시 광산구 왕동 산3,062-960-8253,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=653&m=329,2026-12-30,2차
-P183,취가정,나들이 장소,유적·고택·서원,미확인,공공,북구,전남광주통합특별시 북구 충효동 397-3,062-510-1225,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=662&m=329,2026-12-30,2차
-P184,풍암정,나들이 장소,유적·고택·서원,미확인,공공,북구,전남광주통합특별시 북구 금곡동 718,062-510-1225,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=663&m=329,2026-12-30,2차
-P185,풍영정,나들이 장소,유적·고택·서원,미확인,공공,광산구,전남광주통합특별시 광산구 풍영정길 21,062-960-8253,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=654&m=329,2026-12-30,2차
-P186,호가정,나들이 장소,유적·고택·서원,미확인,공공,광산구,전남광주통합특별시 광산구 동곡분토길 195,062-960-8253,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=655&m=329,2026-12-30,2차
+P180,부용정,나들이 장소,유적·고택·서원,미확인,공공,남구,전남광주통합특별시 남구 칠석동 129,062-607-2332,없음,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=651&m=329 ; 휴관일: https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=651&m=329,2026-12-31,2차
+P181,양과동정,나들이 장소,유적·고택·서원,미확인,공공,남구,전남광주통합특별시 남구 이장동 266,062-607-2332,없음,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=652&m=329 ; 휴관일: https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=652&m=329,2026-12-31,2차
+P182,용진정사,나들이 장소,유적·고택·서원,미확인,공공,광산구,전남광주통합특별시 광산구 왕동 산3,062-960-8253,없음,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=653&m=329 ; 휴관일: https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=653&m=329,2026-12-31,2차
+P183,취가정,나들이 장소,유적·고택·서원,미확인,공공,북구,전남광주통합특별시 북구 충효동 397-3,062-510-1225,없음,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=662&m=329 ; 휴관일: https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=662&m=329,2026-12-31,2차
+P184,풍암정,나들이 장소,유적·고택·서원,미확인,공공,북구,전남광주통합특별시 북구 금곡동 718,062-510-1225,없음,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=663&m=329 ; 휴관일: https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=663&m=329,2026-12-31,2차
+P185,풍영정,나들이 장소,유적·고택·서원,미확인,공공,광산구,전남광주통합특별시 광산구 풍영정길 21,062-960-8253,없음,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=654&m=329 ; 휴관일: https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=654&m=329,2026-12-31,2차
+P186,호가정,나들이 장소,유적·고택·서원,미확인,공공,광산구,전남광주통합특별시 광산구 동곡분토길 195,062-960-8253,없음,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=655&m=329 ; 휴관일: https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=655&m=329,2026-12-31,2차
 P187,환벽당,나들이 장소,유적·고택·서원,미확인,공공,북구,전남광주통합특별시 북구 환벽당길 10,062-510-1225,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=647&m=329,2026-12-30,2차
-P188,만귀정,나들이 장소,유적·고택·서원,미확인,공공,서구,전남광주통합특별시 서구 동하길 10,062-360-7225,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=648&m=329,2026-12-30,2차
-P189,화담사,나들이 장소,유적·고택·서원,미확인,공공,서구,전남광주통합특별시 서구 화운로156번길 17-8,062-360-7225,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=646&m=329,2026-12-30,2차
-P190,지산재,나들이 장소,유적·고택·서원,미확인,공공,남구,전남광주통합특별시 남구 지산재길 51,062-607-2332,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=658&m=329,2026-12-30,2차
-P191,명화동 장고분,나들이 장소,유적·고택·서원,미확인,공공,광산구,전남광주통합특별시 광산구 명화동 170-5,062-960-8225,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=101&m=329,2026-12-30,2차
-P192,월계동 장고분,나들이 장소,유적·고택·서원,미확인,공공,광산구,전남광주통합특별시 광산구 월계로 155,062-960-8225,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=106&m=329,2026-12-30,2차
-P193,삼거동 고인돌,나들이 장소,유적·고택·서원,미확인,공공,광산구,전남광주통합특별시 광산구 삼거동(삼거동),062-960-8259,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=1261&m=329,2026-12-30,2차
-P194,용두동 지석묘,나들이 장소,유적·고택·서원,미확인,공공,서구,전남광주통합특별시 서구 용두동 25,062-360-7225,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=150&m=329,2026-12-30,2차
-P195,무진고성지,나들이 장소,유적·고택·서원,미확인,공공,북구,전남광주통합특별시 북구 두암동 136,062-264-8578,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=94&m=329,2026-12-30,2차
-P196,무등산 주상절리대,나들이 장소,숲·산·물가,미확인,공공,동구,전남광주통합특별시 동구 용연동 산354-1,062-227-1187,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=197&m=329,2026-12-30,2차
-P197,운천사 마애여래좌상,나들이 장소,유적·고택·서원,미확인,공공,서구,전남광주통합특별시 서구 쌍촌동 99-7,062-360-7225,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=181&m=329,2026-12-30,2차
-P198,칠석동 은행나무,나들이 장소,숲·산·물가,미확인,공공,남구,전남광주통합특별시 남구 칠석동 120,062-607-2332,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=111&m=329,2026-12-30,2차
-P199,충효동 왕버들군,나들이 장소,숲·산·물가,미확인,공공,북구,전남광주통합특별시 북구 충효샘길 7(충효동),062-510-1225,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=404&m=329,2026-12-30,2차
-P200,수완동 왕버들,나들이 장소,숲·산·물가,미확인,공공,광산구,"전남광주통합특별시 광산구 수완동 870-1,700-12",062-960-8225,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=148&m=329,2026-12-30,2차
+P188,만귀정,나들이 장소,유적·고택·서원,미확인,공공,서구,전남광주통합특별시 서구 동하길 10,062-360-7225,없음,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=648&m=329 ; 휴관일: https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=648&m=329,2026-12-31,2차
+P189,화담사,나들이 장소,유적·고택·서원,미확인,공공,서구,전남광주통합특별시 서구 화운로156번길 17-8,062-360-7225,"토요일, 일요일, 공휴일",미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=646&m=329 ; 휴관일: https://travel.makka.co.kr/place/1622343/,2026-12-31,2차
+P190,지산재,나들이 장소,유적·고택·서원,미확인,공공,남구,전남광주통합특별시 남구 지산재길 51,062-607-2332,없음,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=658&m=329 ; 휴관일: https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=658&m=329,2026-12-31,2차
+P191,명화동 장고분,나들이 장소,유적·고택·서원,미확인,공공,광산구,전남광주통합특별시 광산구 명화동 170-5,062-960-8225,없음,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=101&m=329 ; 휴관일: https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=101&m=329,2026-12-31,2차
+P192,월계동 장고분,나들이 장소,유적·고택·서원,미확인,공공,광산구,전남광주통합특별시 광산구 월계로 155,062-960-8225,월요일,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=106&m=329 ; 휴관일: https://www.ktriptips.com/kor/tourspot/129200,2026-12-31,2차
+P193,삼거동 고인돌,나들이 장소,유적·고택·서원,미확인,공공,광산구,전남광주통합특별시 광산구 삼거동(삼거동),062-960-8259,없음(연중무휴),미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=1261&m=329 ; 휴관일: https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=1261&m=329,2026-12-31,2차
+P194,용두동 지석묘,나들이 장소,유적·고택·서원,미확인,공공,서구,전남광주통합특별시 서구 용두동 25,062-360-7225,없음,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=150&m=329 ; 휴관일: https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=150&m=329,2026-12-31,2차
+P195,무진고성지,나들이 장소,유적·고택·서원,미확인,공공,북구,전남광주통합특별시 북구 두암동 136,062-264-8578,없음,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=94&m=329 ; 휴관일: https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=94&m=329,2026-12-31,2차
+P196,무등산 주상절리대,나들이 장소,숲·산·물가,미확인,공공,동구,전남광주통합특별시 동구 용연동 산354-1,062-227-1187,없음,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=197&m=329 ; 휴관일: https://www.knps.or.kr/portal/main/contents.do?menuNo=8000198,2026-12-31,2차
+P197,운천사 마애여래좌상,나들이 장소,유적·고택·서원,미확인,공공,서구,전남광주통합특별시 서구 쌍촌동 99-7,062-360-7225,없음,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=181&m=329 ; 휴관일: https://www.seogu.gwangju.kr/menu.es?mid=a70902070000,2026-12-31,2차
+P198,칠석동 은행나무,나들이 장소,숲·산·물가,미확인,공공,남구,전남광주통합특별시 남구 칠석동 120,062-607-2332,없음,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=111&m=329 ; 휴관일: https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=111&m=329,2026-12-31,2차
+P199,충효동 왕버들군,나들이 장소,숲·산·물가,미확인,공공,북구,전남광주통합특별시 북구 충효샘길 7(충효동),062-510-1225,없음,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=404&m=329 ; 휴관일: https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=404&m=329,2026-12-31,2차
+P200,수완동 왕버들,나들이 장소,숲·산·물가,미확인,공공,광산구,"전남광주통합특별시 광산구 수완동 870-1,700-12",062-960-8225,없음,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=148&m=329 ; 휴관일: https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=148&m=329,2026-12-31,2차
 P201,양림동 선교사 묘지,나들이 장소,유적·고택·서원,미확인,공공,남구,전남광주통합특별시 남구 제중로 77(양림동),062-607-2332,없음(연중무휴),미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/history.cs?act=view&infoId=1254&m=328,2026-12-30,2차
 P202,분청사기전시실,나들이 장소,박물관·기념관·전시관,광주역사민속박물관,공공,북구,전남광주통합특별시 북구 풍암제길 14,062-613-5379,"매주 월요일, 신정",있음(승용차 17대 주차가능) 대형버스는 전시실 진입로 주변에 주차 가능,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?act=view&infoId=1041&m=329,2026-12-30,2차
 P203,운암서원(광주),나들이 장소,유적·고택·서원,미확인,공공,북구,전남광주통합특별시 북구 무등로 1040,062-410-8000,없음(연중무휴),가능,아니오,https://www.ktriptips.com/kor/tourspot/1955608,2026-12-30,2차
@@ -209,15 +209,15 @@ P208,말바우시장,나들이 장소,마을·거리·시장,미확인,공공,�
 P209,무등시장,나들이 장소,마을·거리·시장,미확인,공공,남구,전남광주통합특별시 남구 군분로 27,062-674-4585,없음(연중무휴),미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/shopping/002.cs?act=view&infoId=341&m=269,2026-12-30,2차
 P210,송정5일장,나들이 장소,마을·거리·시장,미확인,공공,광산구,전남광주통합특별시 광산구 광산로30번길 65,062-944-1026,"3, 8, 13, 18, 23, 28일 열림",미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/shopping/002.cs?act=view&infoId=342&m=269,2026-12-30,2차
 P211,대인예술시장,나들이 장소,마을·거리·시장,미확인,공공,동구,전남광주통합특별시 동구 제봉로 184번길 9-10,062-223-3001,"둘째주,넷째주 일요일",대인시장 내 제 1 주차장 제 2 주차장 보유(유료),아니오,https://tour.gwangju.go.kr/home/tour/info/shopping/002.cs?act=view&infoId=410&m=269,2026-12-30,2차
-P212,비아5일시장,나들이 장소,마을·거리·시장,미확인,공공,광산구,전남광주통합특별시 광산구 비아중앙로 26-1,062-960-3868,점포별로 상이함,가능,아니오,https://www.ktriptips.com/kor/shopping/2783789,2026-12-30,2차
+P212,비아5일시장,나들이 장소,마을·거리·시장,미확인,공공,광산구,전남광주통합특별시 광산구 비아중앙로 26-1,062-960-3868,"1, 6, 11, 16, 21, 26, 31일 열림",가능,아니오,https://www.ktriptips.com/kor/shopping/2783789,2026-12-31,2차
 P213,우산월곡시장,나들이 장소,마을·거리·시장,미확인,공공,광산구,전남광주통합특별시 광산구 사암로 300 (월곡동),062-951-6114,"매월 첫째, 셋째주 일요일",가능요금 (전통시장 이용 시 1시간 무료 / 최초 30분 200원 / 이후 15분마다 100원),아니오,https://www.ktriptips.com/kor/shopping/2783776,2026-12-30,2차
-P214,월산근린공원 야영장,나들이 장소,캠핑장,송원스포츠클럽(남구 위탁),공공,남구,전남광주통합특별시 남구 월산동 167 일대,미확인,미확인,미확인,아니오,https://www.wikitree.co.kr/articles/1140236,2026-12-30,2차
+P214,월산근린공원 야영장,나들이 장소,캠핑장,송원스포츠클럽(남구 위탁),공공,남구,전남광주통합특별시 남구 월산동 167 일대,미확인,"매주 화요일, 수요일",미확인,아니오,https://www.wikitree.co.kr/articles/1140236,2026-12-31,2차
 P215,국민여가친환경오토캠핑장(휴파크 광산점),나들이 장소,캠핑장,미확인,공공,광산구,전남광주통합특별시 광산구 탑동길 345 (지산동),미확인,없음(연중무휴),미확인,아니오,https://www.ktriptips.com/kor/leisure/4172126,2026-12-30,2차
 P216,광주패밀리랜드 카라반캠핑장,나들이 장소,캠핑장,패밀리랜드카라반캠핑장,민간,북구,전남광주통합특별시 북구 우치로 677 (생용동),062-607-8088,없음(연중무휴),미확인,아니오,https://www.ktriptips.com/kor/leisure/2739385,2026-12-30,2차
 P217,주노글램핑,나들이 장소,캠핑장,062문화타운,민간,서구,전남광주통합특별시 서구 상무자유로 29-1 (치평동),062-385-7014,없음(연중무휴),미확인,아니오,https://www.ktriptips.com/kor/leisure/2763536,2026-12-30,2차
 P218,낭만글램핑,나들이 장소,캠핑장,낭만글램핑&낭만카페,민간,광산구,전남광주통합특별시 광산구 풍영철길로 106-4,미확인,미확인,미확인,아니오,https://www.gwangsan.go.kr/culture/clturBsshList.do?pageId=culture138&searchBsshSe=002&searchCtgry=004,2026-12-30,2차
 P219,송산목장,나들이 장소,농장·농촌 체험,송산목장,민간,광산구,전남광주통합특별시 광산구 가삼안길 68-100,휴대전화(비공개),"매주 월요일 (단, 공휴일인 경우 제외)",가능,아니오,https://www.ktriptips.com/kor/tourspot/3002685,2026-12-30,2차
-P220,우리밀생명학교,나들이 장소,농장·농촌 체험,미확인,민간,광산구,전남광주통합특별시 광산구 삼도지정길 100,미확인,미확인,미확인,아니오,https://www.gwangsan.go.kr/culture/contentsView.do?pageId=culture76,2026-12-30,2차
+P220,우리밀생명학교,나들이 장소,농장·농촌 체험,미확인,민간,광산구,전남광주통합특별시 광산구 삼도지정길 100,미확인,설·추석 연휴,미확인,아니오,https://www.gwangsan.go.kr/culture/contentsView.do?pageId=culture76 ; 휴관일: http://milschool.kr/?c=4/404,2026-12-31,2차
 P221,광주콩종합센터,나들이 장소,농장·농촌 체험,미확인,공공,남구,전남광주통합특별시 남구 압촌길 78,062-385-0455,"공휴일, 주말",있음,아니오,https://tour.gwangju.go.kr/home/tour/info/sports.cs?act=view&infoId=42&m=330,2026-12-30,2차
 P222,무등산 수박마을,나들이 장소,농장·농촌 체험,무등산수박마을,공공,북구,전남광주통합특별시 북구 송강로 236-3 (금곡동),062-510-1465,없음(연중무휴),가능,아니오,https://tour.gwangju.go.kr/home/tour/info/sports.cs?act=view&infoId=1145&m=330,2026-12-30,2차
 P223,더아람,나들이 장소,숲·산·물가,미확인,민간,광산구,전남광주통합특별시 광산구 박뫼길 20 (박호동),062-953-6243,연중무휴※ 사전 예약으로 운영,가능,아니오,https://www.ktriptips.com/kor/tourspot/4068240,2026-12-30,2차
@@ -225,7 +225,7 @@ P224,휴심정,나들이 장소,공원·놀이터,미확인,민간,광산구,전
 P225,광주벅스랜드,나들이 장소,동물 체험,농업회사법인 주식회사 광주벅스랜드,민간,북구,전남광주통합특별시 북구 우치로 677 (생용동),0507-1344-0068,없음(연중무휴),가능,아니오,https://www.ktriptips.com/kor/tourspot/4086193,2026-12-30,2차
 P226,광주자동차극장,나들이 장소,공연장,광주자동차극장,민간,북구,전남광주통합특별시 북구 우치로 649 (생용동),062-575-6263,홈페이지 상영시간표 확인,미확인,아니오,https://www.ktriptips.com/kor/culture/3380159,2026-12-30,2차
 P227,어등산승마클럽,나들이 장소,체육 시설,어등산승마클럽,민간,광산구,전남광주통합특별시 광산구 고봉로185번길 50 (산정동),062-959-8360,매주 월요일,미확인,아니오,https://www.ktriptips.com/kor/leisure/3029295,2026-12-30,2차
-P228,국제롤러스케이트장,나들이 장소,체육 시설,국제롤러스케이트,민간,광산구,전남광주통합특별시 광산구 고봉로 53 4층,062-514-3333,매주 월요일~화요일,"요금 / 10분당 1,000원 / 일일 최대 20,000원",아니오,https://www.ktriptips.com/kor/leisure/3000404,2026-12-30,2차
+P228,국제롤러스케이트장,나들이 장소,체육 시설,국제롤러스케이트,민간,광산구,전남광주통합특별시 광산구 고봉로 53 4층,062-514-3333,"월요일, 화요일","요금 / 10분당 1,000원 / 일일 최대 20,000원",아니오,https://www.ktriptips.com/kor/leisure/3000404,2026-12-31,2차
 P229,수완인라인롤러경기장,나들이 장소,체육 시설,광산구,공공,광산구,전남광주통합특별시 광산구 장덕로96번길 15,062-959-9950,없음(연중무휴),미확인,아니오,https://www.ktriptips.com/kor/leisure/2999377,2026-12-30,2차
 P230,광산구양궁체험장,나들이 장소,체육 시설,광산구,공공,광산구,전남광주통합특별시 광산구 광주여대길 6,미확인,미확인,미확인,아니오,https://www.gwangsan.go.kr/culture/clturTourList.do?pageId=culture23&searchPrgrmSe=B&searchCtgry=B02,2026-12-30,2차
 P231,광산농악전수교육관,나들이 장소,공연장,광산구,공공,광산구,전남광주통합특별시 광산구 하남지실길 255-94,미확인,미확인,미확인,아니오,https://www.gwangsan.go.kr/culture/clturTourList.do?pageId=culture23&searchPrgrmSe=B&searchCtgry=B02,2026-12-30,2차
@@ -295,11 +295,11 @@ P294,풍금어린이공원,나들이 장소,공원·놀이터,서구,공공,서�
 P295,첨단1동 일반광장,프로그램 운영처,공원·놀이터,광산구,공공,광산구,전남광주통합특별시 광산구 쌍암동 666-11 일대,062-960-4250,미확인,미확인,아니오,https://www.gwangsan.go.kr/culture/contentsView.do?pageId=culture160,2026-12-30,2차
 P296,광주비엔날레전시관,나들이 장소,미술관·갤러리,(재)광주비엔날레,공공,북구,광주광역시 북구 비엔날레로 115(용봉동),062-608-4114,매주 월요일,있음,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?m=329&act=view&infoId=1242,2026-12-30,2차
 P297,나눔하우스 2호점 마을미술관,나들이 장소,미술관·갤러리,사단법인 고려인마을,민간,광산구,"광주광역시 광산구 산정로 58-9, 1층",062-961-1925,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?m=329&act=view&infoId=1454,2026-12-30,2차
-P298,오방 최흥종 기념관,나들이 장소,박물관·기념관·전시관,남구청 문화관광과,공공,남구,광주광역시 남구 제중로 64,062-654-1920,"매월 월요일, 1월1일, 설날 및 추석연휴",미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?m=329&act=view&infoId=1166,2026-12-30,2차
-P299,월곡고려인문화관 결,나들이 장소,박물관·기념관·전시관,사단법인 고려인마을,민간,광산구,광주광역시 광산구 산정공원로50번길 29,062-955-1925,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?m=329&act=view&infoId=1451,2026-12-30,2차
+P298,오방 최흥종 기념관,나들이 장소,박물관·기념관·전시관,남구청 문화관광과,공공,남구,광주광역시 남구 제중로 64,062-654-1920,"매주 월요일, 1월 1일, 설날, 추석",미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?m=329&act=view&infoId=1166 ; 휴관일: http://www.obangmuseum.or.kr/index.php,2026-12-31,2차
+P299,월곡고려인문화관 결,나들이 장소,박물관·기념관·전시관,사단법인 고려인마을,민간,광산구,광주광역시 광산구 산정공원로50번길 29,062-955-1925,"매주 월요일, 1월 1일, 설날, 추석",미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?m=329&act=view&infoId=1451 ; 휴관일: http://www.koryeoinm.com/theme/kor/html/business/01.php,2026-12-31,2차
 P300,이이남스튜디오,나들이 장소,미술관·갤러리,이이남스튜디오,민간,남구,광주광역시 남구 제중로47번길 10,062-655-5030,연중무휴,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?m=329&act=view&infoId=1179,2026-12-30,2차
 P301,소촌아트팩토리,나들이 장소,박물관·기념관·전시관,광산구청 문화예술과,공공,광산구,광주광역시 광산구 소촌로85번길 14-9,062-960-3689,매주 월요일 및 공휴일,무료,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?m=329&act=view&infoId=1031,2026-12-30,2차
-P302,광주교육대학교 교육박물관,나들이 장소,박물관·기념관·전시관,광주교육대학교,공공,북구,광주광역시 북구 필문대로 55 광주교육대학교 교육박물관,062-520-4283,"토요일, 일요일, 국경일, 개교기념일(3월31일)",학교 주차장 이용,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?m=329&act=view&infoId=295,2026-12-30,2차
+P302,광주교육대학교 교육박물관,나들이 장소,박물관·기념관·전시관,광주교육대학교,공공,북구,광주광역시 북구 필문대로 55 광주교육대학교 교육박물관,062-520-4283,"토요일, 일요일, 국경일, 3월 31일",학교 주차장 이용,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?m=329&act=view&infoId=295 ; 휴관일: http://museum.gnue.ac.kr/index.9is?contentUid=4a9f18ab7591d6de017591f91970003c,2026-12-31,2차
 P303,광주여성전시관 Herstory,나들이 장소,박물관·기념관·전시관,광주여성가족재단,공공,동구,광주광역시 동구 금남로 238 무등빌딩 3층,062-670-0563,"매주 주말, 공휴일",지하주차장(유료),아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?m=329&act=view&infoId=389,2026-12-30,2차
 P304,국윤미술관,나들이 장소,미술관·갤러리,국윤미술관,민간,동구,광주광역시 동구 의재로 82,062-232-7335,"매주 월요일(신정, 설날, 추석) / 일요일 휴관은 전시일정에 따라 달라질 수 있음",미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?m=329&act=view&infoId=1027,2026-12-30,2차
 P305,무등갤러리,나들이 장소,미술관·갤러리,광주광역시 동구청,공공,동구,광주광역시 동구 중앙로196번길 15-12 미로센터 1층,062-236-2520,연중무휴,주변주차장이용(유료주차장),아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?m=329&act=view&infoId=310,2026-12-30,2차
@@ -307,19 +307,19 @@ P306,무등현대미술관,나들이 장소,미술관·갤러리,무등현대미
 P307,광주신세계갤러리,나들이 장소,미술관·갤러리,신세계갤러리,민간,서구,광주광역시 서구 무진대로 932,1588-1234,홈페이지에서 확인,있음/신세계백화점 주차장,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?m=329&act=view&infoId=307,2026-12-30,2차
 P308,양림미술관,나들이 장소,미술관·갤러리,남구청 문화관광과,공공,남구,광주광역시 남구 제중로 70,062-607-2315,"매주 월요일, 법정공휴일 휴관",유진벨선교기념관 공영주차장이용(무료),아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?m=329&act=view&infoId=1029,2026-12-30,2차
 P309,오지호기념관,나들이 장소,박물관·기념관·전시관,오지호기념관,민간,동구,광주광역시 동구 지호로 81-22,062-222-7160,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?m=329&act=view&infoId=304,2026-12-30,2차
-P310,우제길미술관,나들이 장소,미술관·갤러리,우제길미술관,민간,동구,광주광역시 동구 의재로 140-6,062-224-6601,"매주 일요일, 월요일",미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?m=329&act=view&infoId=297,2026-12-30,2차
-P311,은암미술관,나들이 장소,미술관·갤러리,은암미술관,민간,동구,광주광역시 동구 서석로85번길 8-12,062-226-6677,"공휴일,명절(당일),일요일",주변 유료주차장 이용가능,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?m=329&act=view&infoId=382,2026-12-30,2차
+P310,우제길미술관,나들이 장소,미술관·갤러리,우제길미술관,민간,동구,광주광역시 동구 의재로 140-6,062-224-6601,매주 월요일,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?m=329&act=view&infoId=297 ; 휴관일: https://www.wooart.co.kr/visit-information,2026-12-31,2차
+P311,은암미술관,나들이 장소,미술관·갤러리,은암미술관,민간,동구,광주광역시 동구 서석로85번길 8-12,062-226-6677,"일요일, 공휴일, 명절 당일",주변 유료주차장 이용가능,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?m=329&act=view&infoId=382 ; 휴관일: https://daljin.com/?BC=gdv&GNO=D113314&WS=21&area=&cate=&date=202612&genre=&kind=&sfl=&stx=,2026-12-31,2차
 P312,의재미술관,나들이 장소,미술관·갤러리,의재미술관,민간,동구,광주광역시 동구 증심사길 155,062-222-3040,"매주 월요일, 설날, 추석",증심사 입구 주차장(유료) / ※ 도로 20분 이동,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?m=329&act=view&infoId=298,2026-12-30,2차
 P313,일곡갤러리,나들이 장소,도서관,일곡도서관,공공,북구,광주광역시 북구 일곡로 55,062-510-1631,"첫번째, 세번째 월요일",있음,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?m=329&act=view&infoId=303,2026-12-30,2차
 P314,자미갤러리,나들이 장소,미술관·갤러리,자미갤러리,공공,북구,광주광역시 북구 향토문화로 65,062-523-0912,매주 월요일,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?m=329&act=view&infoId=302,2026-12-30,2차
-P315,조선대학교미술관,나들이 장소,미술관·갤러리,조선대학교,민간,동구,광주광역시 동구 필문대로 309,062-230-7832,"- 토, 일요일 / - 공휴일, 명절",있음,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?m=329&act=view&infoId=305,2026-12-30,2차
+P315,조선대학교미술관,나들이 장소,미술관·갤러리,조선대학교,민간,동구,광주광역시 동구 필문대로 309,062-230-7832,"토요일, 일요일, 공휴일, 명절",있음,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?m=329&act=view&infoId=305 ; 휴관일: https://www4.chosun.ac.kr/bbs/artmuseum/887/235486/artclView.do,2026-12-31,2차
 P316,하정웅미술관,나들이 장소,미술관·갤러리,하정웅 미술관,공공,서구,광주광역시 서구 상무대로 1165,062-613-5390,"매주 월요일, 1월 1일, 설날·추석 당일",있음,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?m=329&act=view&infoId=300,2026-12-31,2차
-P317,한국미용박물관,나들이 장소,박물관·기념관·전시관,한국미용박물관,민간,북구,광주광역시 북구 용봉로 116,062-514-6622,"매주 월요일, 신정, 설날, 추석",박물관 관림 시 주차는 무료입니다. 주차공간 확보를 위해 미리 확인전화를 주시기 바랍니다.,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?m=329&act=view&infoId=386,2026-12-30,2차
+P317,한국미용박물관,나들이 장소,박물관·기념관·전시관,한국미용박물관,민간,북구,광주광역시 북구 용봉로 116,062-514-6622,"일요일, 월요일, 공휴일",박물관 관림 시 주차는 무료입니다. 주차공간 확보를 위해 미리 확인전화를 주시기 바랍니다.,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?m=329&act=view&infoId=386 ; 휴관일: https://www.kbeautymuseum.org/bbs/content_code=about_02.php.html,2026-12-31,2차
 P318,한희원미술관,나들이 장소,미술관·갤러리,한희원미술관,민간,남구,광주광역시 남구 양촌길 27-6,062-653-5435,매주 월요일 휴관,양림역사문화마을 제1공영주차장(도보3분거리),아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?m=329&act=view&infoId=1030,2026-12-30,2차
-P319,4·19민주혁명 역사관,나들이 장소,박물관·기념관·전시관,4.19,민간,동구,광주광역시 동구 중앙로 302,062-225-0419,미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/history.cs?m=328&act=view&infoId=1146,2026-12-30,2차
+P319,4·19민주혁명 역사관,나들이 장소,박물관·기념관·전시관,4.19,민간,동구,광주광역시 동구 중앙로 302,062-225-0419,없음,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/history.cs?m=328&act=view&infoId=1146 ; 휴관일: https://tour.gwangju.go.kr/home/tour/info/history.cs?m=328&act=view&infoId=1146,2026-12-31,2차
 P320,4·19혁명기념관,나들이 장소,박물관·기념관·전시관,4.19,공공,동구,광주광역시 동구 계림동 562-6,"062-234-0149, 062-224-0419",미확인,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/history.cs?m=328&act=view&infoId=1171,2026-12-30,2차
 P321,소심당 조아라기념관,나들이 장소,박물관·기념관·전시관,"광주YWCA, 광주광역시 남구",민간,남구,광주광역시 남구 제중로46번길 3-6 (양림동),062-673-8681/062-682-8682~3,"매주 월요일(공휴일이면 다음날), 1월 1일, 설날·추석 연휴",미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/history.cs?m=328&act=view&infoId=1449 ; 휴관일: https://jachiro.kr/ordin/ordinance/2140845,2026-12-31,2차
-P322,빛고을국악전수관,나들이 장소,공연장,빛고을국악전수관,공공,서구,광주광역시 서구 풍금로 182,062-350-4557,"박물관 : 월요일, 국가공휴일 다음날",있음,아니오,https://tour.gwangju.go.kr/home/tour/info/sports.cs?m=330&act=view&infoId=313,2026-12-30,2차
+P322,빛고을국악전수관,나들이 장소,공연장,빛고을국악전수관,공공,서구,광주광역시 서구 풍금로 182,062-350-4557,"월요일, 공휴일 다음날",있음,아니오,https://tour.gwangju.go.kr/home/tour/info/sports.cs?m=330&act=view&infoId=313 ; 휴관일: https://tour.gwangju.go.kr/home/tour/info/sports.cs?m=330&act=view&infoId=313,2026-12-31,2차
 P323,기아 오토랜드 광주,나들이 장소,기업·공장 견학,기아자동차,민간,서구,광주광역시 서구 화운로 277,062-370-3304,"주말, 공휴일",단체 버스만 가능(사전 차량 등록),아니오,https://tour.gwangju.go.kr/home/tour/info/sports.cs?m=330&act=view&infoId=335,2026-12-30,2차
 P324,IT스퀘어,나들이 장소,박물관·기념관·전시관,전시운영홍보팀,민간,광산구,광주광역시 광산구 어등대로 417,062-940-5173,일요일 및 공휴일 휴무,미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/sports.cs?m=330&act=view&infoId=387,2026-12-30,2차
 P325,시립광주무등체육관,나들이 장소,체육 시설,광주광역시도시공사,공공,북구,광주광역시 북구 서림로 10,062-512-3360,"매주 월요일, 설·추석 연휴",미확인,아니오,https://www.gmcc.co.kr/menu.es?mid=a10105060100,2026-12-30,2차
@@ -343,12 +343,12 @@ P342,하남다누리체육센터,나들이 장소,체육 시설,광산구청,공
 P343,송정다누리체육관,나들이 장소,체육 시설,광산구청,공공,광산구,미확인,062-960-5246,"첫째·셋째 일요일, 법정·임시공휴일",미확인,아니오,https://sports.gwangsan.go.kr/html/02020100,2026-12-30,2차
 P344,염주승마장,나들이 장소,체육 시설,광주광역시체육회,공공,서구,광주광역시 서구 금화로 278,062-604-1815,미확인,미확인,아니오,https://www.gwangjusportsinfo.org/space/space_view/16,2026-12-30,2차
 P347,송정작은미술관,나들이 장소,미술관·갤러리,광산구,공공,광산구,광주광역시 광산구 송정로30번길 25,미확인,미확인,미확인,아니오,https://www.gwangsan.go.kr/culture/clturTourView.do?pageId=culture44&directYn=Y&tourSn=363,2026-12-30,2차
-P348,동곡미술관·박물관,나들이 장소,미술관·갤러리,(재)보문복지재단,민간,광산구,광주광역시 광산구 어등대로529번길 37,미확인,미확인,미확인,아니오,https://www.gwangsan.go.kr/culture/clturTourView.do?pageId=culture45&directYn=Y&tourSn=374,2026-12-30,2차
+P348,동곡미술관·박물관,나들이 장소,미술관·갤러리,(재)보문복지재단,민간,광산구,광주광역시 광산구 어등대로529번길 37,미확인,"매주 월요일, 1월 1일, 설날·추석 당일",미확인,아니오,https://www.gwangsan.go.kr/culture/clturTourView.do?pageId=culture45&directYn=Y&tourSn=374 ; 휴관일: https://www.donggokart.com/bbs/board.php?bo_table=Notice&wr_id=67,2026-12-31,2차
 P349,광산문화예술회관,나들이 장소,공연장,광산구,공공,광산구,광주광역시 광산구 광산로68번길 13,062-960-8861,미확인,있음,아니오,https://www.gwangsan.go.kr/art/boardList.do?boardId=SHOWGUIDE&pageId=art58,2026-12-30,2차
 P350,서빛마루문화예술회관,나들이 장소,공연장,광주 서구,공공,서구,광주광역시 서구 풍암공원로 30,062-360-7029,미확인,미확인,아니오,https://seobitmaru.seogu.gwangju.kr/user/sub1020?month=2027-01,2026-12-30,2차
 P351,전남대학교 박물관,나들이 장소,박물관·기념관·전시관,전남대학교,공공,북구,광주광역시 북구 용봉로 77,062-530-3593,"법정공휴일, 설·추석 연휴, 6월 9일",있음,아니오,https://museum.jnu.ac.kr/museum/14597/subview.do,2026-12-30,2차
 P352,전남대학교 용봉관(대학역사관),나들이 장소,박물관·기념관·전시관,전남대학교,공공,북구,광주광역시 북구 용봉로 77,062-530-3593,미확인,있음,아니오,https://museum.jnu.ac.kr/museum/index.do,2026-12-30,2차
-P353,전남대박물관 공룡전시실,나들이 장소,박물관·기념관·전시관,전남대학교,공공,북구,광주광역시 북구 용봉로 77,062-530-3586/3593,"법정공휴일, 2ㆍ4주 토요일, 개교기념일(6월 9일)",있음,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?m=329&act=view&infoId=333,2026-12-30,2차
+P353,전남대박물관 공룡전시실,나들이 장소,박물관·기념관·전시관,전남대학교,공공,북구,광주광역시 북구 용봉로 77,062-530-3586/3593,"법정공휴일, 6월 9일",있음,아니오,https://tour.gwangju.go.kr/home/tour/info/culture.cs?m=329&act=view&infoId=333 ; 휴관일: https://www.jnu.ac.kr/MainUniLife/Welfare/Display,2026-12-31,2차
 P354,전남대학교 의학박물관,나들이 장소,박물관·기념관·전시관,전남대학교,공공,동구,광주광역시 동구 백서로 160 (학동),062-220-4381,"주말, 법정공휴일, 6월 9일",미확인,아니오,https://www.ktriptips.com/kor/culture/3380298,2026-12-30,2차
 P355,KJB금융박물관(광주은행),나들이 장소,기업·공장 견학,광주은행,민간,동구,광주광역시 동구 제봉로 225 (대인동) 2층,062-239-5065,"주말, 법정공휴일",무료,아니오,https://www.ktriptips.com/kor/culture/3446993,2026-12-30,2차
 P356,국립광주박물관,나들이 장소,박물관·기념관·전시관,국립광주박물관,공공,북구,광주광역시 북구 하서로 110,062-570-7000,"1월 1일, 설·추석 당일, 4월·11월 첫째 월요일",무료,아니오,https://www.ktriptips.com/kor/culture/129782,2026-12-30,2차
@@ -395,15 +395,15 @@ P397,광주광역시청소년수련원,나들이 장소,청소년·가족·복�
 P398,광주시청자미디어센터,나들이 장소,방송·미디어 기관,시청자미디어센터,공공,서구,광주광역시 서구 회재로 905,062-650-0300,"설,추석,노동절,공휴일",미확인,아니오,https://tour.gwangju.go.kr/home/tour/info/sports.cs?m=330&act=view&infoId=384,2026-12-30,2차
 P399,서구 상록도서관,나들이 장소,도서관,서구청,공공,서구,광주광역시 서구 상무로1171번길 11 (농성동),062-350-4580,"둘째·넷째 월요일, 법정공휴일",미확인,아니오,https://library.seogu.gwangju.kr/info/13492552099.kb,2026-12-30,2차
 P400,서구 서빛마루도서관,나들이 장소,도서관,서구청,공공,서구,광주광역시 서구 풍암공원로 30 (풍암동),062-350-4032,"둘째·넷째 월요일, 법정공휴일",미확인,아니오,https://library.seogu.gwangju.kr/info/13492552099.kb,2026-12-30,2차
-P401,동구 계림꿈나무도서관,나들이 장소,도서관,동구청,공공,동구,광주광역시 동구 경양로247번길 26,062-608-3920,미확인,미확인,아니오,https://lib.donggu.kr/UseGuide,2026-12-30,2차
-P402,동구 책정원도서관,나들이 장소,도서관,동구청,공공,동구,광주광역시 동구 남계길 49,062-608-4700,미확인,미확인,아니오,https://lib.donggu.kr/UseGuide,2026-12-30,2차
-P403,광주광역시립 산수도서관,나들이 장소,도서관,미확인,공공,동구,광주광역시 동구 경양로 355(산수동),062-613-7831,"매월 첫번째, 세번째 월요일, 관공서의 공휴일 (단, 명절이 아닌 일요일은 개관) / 도서관의 사정으로 관장이 지정하여 공고하는 날",있음,아니오,https://tour.gwangju.go.kr/home/tour/info/sports.cs?m=330&act=view&infoId=1279,2026-12-30,2차
-P404,광주광역시립 사직도서관,나들이 장소,도서관,미확인,공공,남구,광주광역시 남구 제중로 56(양림동),062-613-7783,"매월 첫번째, 세번째 월요일, 관공서의 공휴일 (단. 일요일은 개관) / 도서관의 사정으로 관장이 지정하여 공고하는 날",주차 가능 17대 / (07:00 ~ 22:00) - 승용차 요일제 시행,아니오,https://tour.gwangju.go.kr/home/tour/info/sports.cs?m=330&act=view&infoId=1280,2026-12-30,2차
+P401,동구 계림꿈나무도서관,나들이 장소,도서관,동구청,공공,동구,광주광역시 동구 경양로247번길 26,062-608-3920,"매월 첫째, 셋째 월요일, 공휴일",미확인,아니오,https://lib.donggu.kr/UseGuide ; 휴관일: https://jachiro.kr/ordin/ordinance/2148363,2026-12-31,2차
+P402,동구 책정원도서관,나들이 장소,도서관,동구청,공공,동구,광주광역시 동구 남계길 49,062-608-4700,"매월 둘째, 넷째 월요일, 공휴일",미확인,아니오,https://lib.donggu.kr/UseGuide ; 휴관일: https://jachiro.kr/ordin/ordinance/2148363,2026-12-31,2차
+P403,광주광역시립 산수도서관,나들이 장소,도서관,미확인,공공,동구,광주광역시 동구 경양로 355(산수동),062-613-7831,"매월 첫째, 셋째 월요일, 공휴일",있음,아니오,https://tour.gwangju.go.kr/home/tour/info/sports.cs?m=330&act=view&infoId=1279 ; 휴관일: https://braille.gwangju.go.kr/braille/board/15/1/read/3505?query=,2026-12-31,2차
+P404,광주광역시립 사직도서관,나들이 장소,도서관,미확인,공공,남구,광주광역시 남구 제중로 56(양림동),062-613-7783,"매월 첫째, 셋째 월요일, 공휴일",주차 가능 17대 / (07:00 ~ 22:00) - 승용차 요일제 시행,아니오,https://tour.gwangju.go.kr/home/tour/info/sports.cs?m=330&act=view&infoId=1280 ; 휴관일: https://braille.gwangju.go.kr/braille/board/15/1/read/3505?query=,2026-12-31,2차
 P405,금호평생교육관,나들이 장소,도서관,금호평생교육관,공공,남구,광주광역시 남구 중앙로 15,062-360-6600,"매월 첫째,셋째 월요일 / 법정 공휴일 / 개관기념일(4월2일) / 특별한 사유로 관장이 정한 날 / 개관기념일",가능(주차공간 협소),아니오,https://tour.gwangju.go.kr/home/tour/info/sports.cs?m=330&act=view&infoId=1276,2026-12-30,2차
 P406,광주 송정도서관,나들이 장소,도서관,미확인,공공,광산구,광주광역시 광산구 송정공원로 8-13(소촌동),062-940-8900,"매월 둘째, 넷째 월요일 / 개관기념일 (매년 4월 10일) / 특별한 사유로 관장이 지정하는 날",있음,아니오,https://tour.gwangju.go.kr/home/tour/info/sports.cs?m=330&act=view&infoId=1277,2026-12-30,2차
-P407,광주학생교육문화회관,나들이 장소,도서관,광주학생교육문화회관,공공,서구,광주광역시 서구 상무민주로 61,062-380-8800,"- 매월 둘째, 넷째 월요일 / - 공휴일, 명절 / -일요일을 제외한 관공서의 공휴일(일요일과 관공서 공휴일이 겹치면 휴관) / -개관기념일(9월 3일)",있음,아니오,https://tour.gwangju.go.kr/home/tour/info/sports.cs?m=330&act=view&infoId=369,2026-12-30,2차
+P407,광주학생교육문화회관,나들이 장소,도서관,광주학생교육문화회관,공공,서구,광주광역시 서구 상무민주로 61,062-380-8800,"매월 둘째, 넷째 월요일, 공휴일, 9월 3일",있음,아니오,https://tour.gwangju.go.kr/home/tour/info/sports.cs?m=330&act=view&infoId=369 ; 휴관일: https://tour.gwangju.go.kr/home/tour/info/sports.cs?m=330&act=view&infoId=369,2026-12-31,2차
 P408,이야기꽃도서관,나들이 장소,도서관,광산구청,공공,광산구,광주광역시 광산구,062-960-6814,미확인,미확인,아니오,https://www.yugacrew.com/crewletter/gwangju-gwangsan-story-flower-library-picture-book-festival-2026,2026-12-30,2차
-P410,동림다목적체육관,나들이 장소,체육 시설,광주광역시체육회,공공,북구,광주광역시 북구 북문대로 200(동림동),062-714-2002,미확인,미확인,아니오,https://www.gwangju.go.kr/culture/contentsView.do?pageId=culture8,2026-12-30,2차
+P410,동림다목적체육관,나들이 장소,체육 시설,광주광역시체육회,공공,북구,광주광역시 북구 북문대로 200(동림동),062-714-2002,"일요일, 공휴일",미확인,아니오,https://www.gwangju.go.kr/culture/contentsView.do?pageId=culture8 ; 휴관일: https://sportsclub.sports.or.kr/club/gwangju-light,2026-12-31,2차
 P411,염주종합체육관,나들이 장소,체육 시설,광주광역시체육회,공공,서구,광주광역시 서구 금화로 278(풍암동),062-604-1821,미확인,미확인,아니오,https://www.gwangju.go.kr/culture/contentsView.do?pageId=culture8,2026-12-30,2차
 P412,올림픽기념 국민생활관,나들이 장소,체육 시설,광주광역시체육회,공공,서구,광주광역시 서구 금화로 278(풍암동),062-604-1823,미확인,미확인,아니오,https://www.gwangju.go.kr/culture/contentsView.do?pageId=culture8,2026-12-30,2차
 P413,광주광역시 장애인국민체육센터,나들이 장소,체육 시설,광주광역시장애인체육회,공공,서구,광주광역시 서구 금화로 278(풍암동),062-660-3917,미확인,미확인,아니오,https://www.gwangju.go.kr/culture/contentsView.do?pageId=culture8,2026-12-30,2차
@@ -441,7 +441,7 @@ P452,더해피 젤리샵,나들이 장소,공방·만들기·요리,더해피 �
 P454,액티브게임파크 광주전남대점,나들이 장소,키즈카페·실내놀이,액티브게임파크 광주전남대점,민간,북구,광주광역시 북구 우치로 98-1 지하 1층,0507-1347-7162,미확인,가능,아니오,https://mom-mom.net/travel/places/69f029e021b67c213e6ee5fb,2026-12-30,2차
 P455,모하니,나들이 장소,키즈카페·실내놀이,모하니,민간,서구,광주광역시 서구 무진대로 919 호반 써밋 광주,0507-1402-9322,미확인,가능,아니오,https://mom-mom.net/travel/places/69e09ef577541ed99926bbb9,2026-12-30,2차
 P456,포시즌키즈풀,나들이 장소,키즈카페·실내놀이,포시즌키즈풀,민간,광산구,광주광역시 광산구 고봉로125번길 12 1층,휴대전화(비공개),미확인,미확인,아니오,https://mom-mom.net/travel/places/6a16b348157d79dbcdf7edc6,2026-12-30,2차
-P457,빛나는 아이나라,나들이 장소,공방·만들기·요리,빛나는 아이나라,민간,동구,광주광역시 동구 서석로 56 금남지하상가 빛나는아이나라,0507-1396-4326,월·화,가능,아니오,https://mom-mom.net/travel/places/6a0a9f8024ab949c5d9e4c44,2026-12-30,2차
+P457,빛나는 아이나라,나들이 장소,공방·만들기·요리,빛나는 아이나라,민간,동구,광주광역시 동구 서석로 56 금남지하상가 빛나는아이나라,0507-1396-4326,"월요일, 화요일",가능,아니오,https://mom-mom.net/travel/places/6a0a9f8024ab949c5d9e4c44,2026-12-31,2차
 P458,마이리틀보스,나들이 장소,키즈카페·실내놀이,마이리틀보스,민간,북구,전남광주통합특별시 북구 연양로 18-3 마이리틀보스,휴대전화(비공개),미확인,가능,아니오,https://mom-mom.net/travel/places/6aea95fc4be51c1b16721806,2026-12-30,2차
 P459,다온오감,나들이 장소,공방·만들기·요리,다온오감,민간,북구,전남광주통합특별시 북구 임방울대로1042번길 14-1,0507-1332-7998,일,미확인,아니오,https://mom-mom.net/travel/places/6b2cba4897f0801723bb8dbf,2026-12-30,2차
 P460,피어나,나들이 장소,공방·만들기·요리,피어나,민간,서구,전남광주통합특별시 서구 풍암중앙로 90 1층,휴대전화(비공개),미확인,미확인,아니오,https://mom-mom.net/travel/places/6af2e1d05fa6aee460e3cf7a,2026-12-30,2차
@@ -482,7 +482,7 @@ P684,문산돌돌에너지센터,프로그램 운영처,환경·에너지·연�
 P685,광주전남녹색소비자연대,프로그램 운영처,환경·에너지·연구 기관,광주전남녹색소비자연대,민간,북구,북구 태봉로 2-1,062-224-9055,미확인,미확인,아니오,https://gjeec.or.kr/educationRoadProgramView.es?mid=a10906000000&terp_seq=138,2026-12-30,2차
 P686,광주전남녹색연합,프로그램 운영처,환경·에너지·연구 기관,광주전남녹색연합,민간,미확인,미확인,062-233-6501,미확인,미확인,아니오,https://gjeec.or.kr/educationRoadProgramView.es?mid=a10906000000&terp_seq=57,2026-12-30,2차
 P687,광주환경운동연합,프로그램 운영처,환경·에너지·연구 기관,광주환경운동연합,민간,동구,동구 중앙로 349-8,062-514-2470,"주말, 공휴일",미확인,아니오,https://gjeec.or.kr/educationRoadProgramView.es?mid=a10906000000&terp_seq=17,2026-12-30,2차
-P688,환경사랑 홍보교육관(한국환경공단 광주전남제주본부),프로그램 운영처,환경·에너지·연구 기관,한국환경공단,공공,광산구,광산구 무진대로 217,062-949-0700,미확인,미확인,아니오,https://gjeec.or.kr/educationRoadProgramView.es?mid=a10906000000&terp_seq=160,2026-12-30,2차
+P688,환경사랑 홍보교육관(한국환경공단 광주전남제주본부),프로그램 운영처,환경·에너지·연구 기관,한국환경공단,공공,광산구,광산구 무진대로 217,062-949-0700,"토요일, 일요일, 공휴일",미확인,아니오,https://gjeec.or.kr/educationRoadProgramView.es?mid=a10906000000&terp_seq=160 ; 휴관일: https://www.keco.or.kr/ecolove/web/lay1/program/S1T1264C1267/reservation/index.do?org_seq=3,2026-12-31,2차
 P689,원당산청소년문화의집,프로그램 운영처,청소년·가족·복지 기관,원당산청소년문화의집,공공,광산구,광산구 장덕로96번길 15,062-962-1388,미확인,미확인,아니오,https://gjeec.or.kr/educationRoadProgramView.es?mid=a10906000000&terp_seq=161,2026-12-30,2차
 P690,광주기후에너지진흥원,프로그램 운영처,환경·에너지·연구 기관,광주기후에너지진흥원,공공,서구,서구 천변우하로 181,062-601-1331,"주말, 공휴일",미확인,아니오,https://gjeec.or.kr/educationRoadProgramView.es?mid=a10906000000&terp_seq=60,2026-12-30,2차
 P691,양림거점예술여행센터,프로그램 운영처,마을·거리·시장,양림거점예술여행센터,미확인,남구,남구 서서평길 30,미확인,미확인,미확인,아니오,https://gjeec.or.kr/educationRoadProgramView.es?mid=a10906000000&terp_seq=113,2026-12-30,2차
@@ -507,7 +507,7 @@ P709,김대중컨벤션센터,프로그램 운영처,청소년·가족·복지 �
 P710,고마워토토 광주점,프로그램 운영처,키즈카페·실내놀이,고마워토토 광주점,민간,북구,전남광주통합특별시 북구 첨단과기로208번길 17-13,0507-1417-1992,"월, 화",가능,아니오,https://mom-mom.net/travel/places/6ae837cb569c294b803d68aa,2026-12-30,2차
 P711,키키공방,프로그램 운영처,공방·만들기·요리,키키공방,민간,광산구,전남광주통합특별시 광산구 여대길 340 제상가동 1층 105호,0507-1305-4506,없음(매일 운영 표기),정문 상가 주차장 무료,아니오,https://mom-mom.net/travel/places/6af3ecff51ed9ad862fbc6ec,2026-12-30,2차
 P712,카페 엥,프로그램 운영처,공방·만들기·요리,카페 엥,민간,남구,전남광주통합특별시 남구 중앙로107번길 15 광주시민회관 1층,0507-1344-3896,일요일,광주시민회관 주차장 무료,아니오,https://mom-mom.net/travel/places/6af3daa5331b85405bed2685,2026-12-30,2차
-P713,더 블루타이거 광주신세계점,프로그램 운영처,키즈카페·실내놀이,더 블루타이거 광주신세계점,민간,서구,광주광역시 서구 무진대로 932 신세계백화점 광주점 신관(이마트) 2층,062-360-1673,월요일,가능,아니오,https://mom-mom.net/travel/places/6479641871a32b5996f6da64,2026-12-30,2차
+P713,더 블루타이거 광주신세계점,프로그램 운영처,키즈카페·실내놀이,더 블루타이거 광주신세계점,민간,서구,광주광역시 서구 무진대로 932 신세계백화점 광주점 신관(이마트) 2층,062-360-1673,"둘째, 넷째 일요일",가능,아니오,https://mom-mom.net/travel/places/6479641871a32b5996f6da64,2026-12-31,2차
 P714,헤이블루,나들이 장소,공원·놀이터,헤이블루,민간,서구,전남광주통합특별시 서구 서광주로 27,휴대전화(비공개),미확인,가능,아니오,https://mom-mom.net/travel/places/6a868f219380c49a7878ede2,2026-12-30,2차
 P715,광주디자인센터,프로그램 운영처,문화·생활 거점,광주디자인센터(디자인진흥 기관),공공,북구,북구 첨단과기로176번길 27 (오룡동),미확인,미확인,있음,아니오,https://www.kopis.or.kr/por/db/prfplc/prfplcView.do?menuId=MNU_00021&mt10Id=FC001406,2026-12-30,2차
 P716,조선대학교 해오름관,프로그램 운영처,대학,조선대학교,민간,동구,동구 조선대길 146 (서석동),미확인,미확인,있음,아니오,https://www.kopis.or.kr/por/db/prfplc/prfplcView.do?menuId=MNU_00021&mt10Id=FC001934,2026-12-30,2차
@@ -544,11 +544,11 @@ P746,광주서초등학교 운동장,프로그램 운영처,법원·교통·군 
 P747,광주시립미술관,나들이 장소,미술관·갤러리,미확인,미확인,미확인,미확인,미확인,미확인,미확인,예,https://gjartmuse.jeonnam-gwangju.go.kr/,2026-12-30,2차
 P748,광주에너지파크 해담마루,나들이 장소,환경·에너지·연구 기관,미확인,미확인,서구,미확인,062-710-5557,"일요일, 월요일, 공휴일",미확인,예,https://gjeec.or.kr/educationRoadProgramView.es?mid=a10906000000&terp_seq=86,2026-12-30,2차
 P749,우치동물원,나들이 장소,동물 체험,미확인,미확인,북구,미확인,미확인,없음(연중무휴),미확인,예,https://www.gwangju.go.kr/reserve/bookingList.do?pageId=reserve2&searchCate1=B,2026-12-30,2차
-P750,남구청소년수련관,프로그램 운영처,청소년·가족·복지 기관,학교법인 호심학원(수탁),공공,남구,전남광주통합특별시 남구 봉선로 208,062-670-5000,2027-01-01 휴관. 수영장은 매월 넷째 주 일요일 정기휴장,미확인,아니오,http://www.ngyouth.co.kr/page/facilities,2026-12-30,2차
+P750,남구청소년수련관,프로그램 운영처,청소년·가족·복지 기관,학교법인 호심학원(수탁),공공,남구,전남광주통합특별시 남구 봉선로 208,062-670-5000,"1월 1일, 매월 넷째 일요일",미확인,아니오,http://www.ngyouth.co.kr/page/facilities ; 휴관일: http://www.ngyouth.co.kr/notice/1323,2026-12-31,2차
 P751,꿈나무사회복지관 실내놀이터,나들이 장소,키즈카페·실내놀이,꿈나무사회복지관,공공,북구,북구 중문로 58,062-419-8043,"일요일, 공휴일",미확인,예,https://www.ggumnamu.or.kr/page/use/playground,2026-12-28,팀 DB
 P752,모아모아행복센터 실내놀이터,나들이 장소,키즈카페·실내놀이,모아모아행복센터,공공,광산구,"광산구 용아로379번길 77, 2층",062-960-6904,"주말, 공휴일",미확인,예,https://blog.naver.com/moa_6904/224509533408,2026-12-29,팀 DB
 P753,오치복합커뮤니티센터 실내놀이터,나들이 장소,키즈카페·실내놀이,오치복합커뮤니티센터,공공,북구,북구 서하로194번길 6,062-574-0391,주말,미확인,예,https://odcenter.co.kr/spaces/?id=2,2026-12-29,팀 DB
-P754,드림잡스쿨,나들이 장소,기타,미확인,민간,광산구,광산구 남동길 11-19,062-513-7113,일요일 (후기),미확인,예,https://m.blog.naver.com/haru13-/224295447252,2026-12-29,팀 DB
+P754,드림잡스쿨,나들이 장소,기타,미확인,민간,광산구,광산구 남동길 11-19,062-513-7113,미확인,미확인,예,https://m.blog.naver.com/haru13-/224295447252,2026-12-31,팀 DB
 P755,바운스 광주 상무센터,나들이 장소,키즈카페·실내놀이,미확인,민간,서구,"서구 시청로 67, 6층",1599-9583,월요일,미확인,예,https://www.vaunce.co.kr/center/gwangju-sangmu,2026-12-29,팀 DB
 P756,루미잼 광주,나들이 장소,키즈카페·실내놀이,미확인,민간,서구,"서구 죽봉대로78번길 19, 6층",0507-1335-0740,연중무휴,미확인,예,https://www.waug.com/ko/activities/126904,2026-12-29,팀 DB
 P757,키즈베이 광주점,나들이 장소,키즈카페·실내놀이,미확인,민간,북구,북구 문화소통로 170,0504-4643-0884,연중무휴,미확인,예,https://mom-mom.net/travel/map/places/6a17fa90b94c2b9df220622d,2026-12-29,팀 DB
