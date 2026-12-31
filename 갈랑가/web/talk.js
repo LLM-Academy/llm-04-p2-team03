@@ -300,7 +300,7 @@ async function finish(name, a) {
   if (talk.three && picks.every((p) => talk.three.includes(p.id))) picks.sort((a, b) => talk.three.indexOf(a.id) - talk.three.indexOf(b.id));
   const list = picks.length ? await recheck(picks.map((p) => p.id)) : [];
   if (picks.length && !list.length && talk.finds < MAX_FIND) return { error: "그사이 자리가 참. 다른 것을 찾을 것" };
-  if (list.length) mark("결과");  // 못 찾았을 때는 남기지 않는다
+  if (list.length) mark("결과", list.map((c) => { const { when, name } = pack(c).label; return `${when} ${name}`; }).join(" / "));  // 못 찾았을 때는 남기지 않는다
   if (!list.length) showNone();
   else if (name === "suggest_change") {
     [talk.offer] = talk.list = list.slice(0, 1);
@@ -377,7 +377,7 @@ function askFor(raw) {
   } else {
     talk = { text, contents: [{ role: "user", parts: [{ text: `부모의 말: ${text}\n(저장해 둔 아이 정보: ${example && !trial ? "없음" : "있음"})` }] }], seen: new Map(), steps: [], finds: 0, calls: 0, asked: false, trial };
   }
-  mark("보냄");
+  mark("보냄", text);
   step("말을 이해하는 중");
   run();
 }
