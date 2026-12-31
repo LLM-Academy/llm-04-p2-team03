@@ -1,4 +1,6 @@
-"""팀이 고치는 광주_나들이_DB의 CSV를 화면이 읽는 시설(spots)과 공연(shows) 모양으로 바꾼다. 손으로 옮기지 않는다.
+"""팀이 고치는 광주_나들이_DB의 CSV를 화면이 읽는 시설, 키즈카페, 신청 프로그램, 공연 모양으로 바꾼다. 사람이 적는 장소 자료는 이 CSV에만 있다.
+
+화면묶음 칸이 "주요 시설", "키즈카페", "신청 프로그램", "공연"이면 추천판정과 상관없이 그 자리에 보여 준다. 비어 있으면 아래 규칙대로 "더 가 볼 곳"에 넣는다.
 
 넣는 것: 추천판정이 "바로 가능"인 것과, 나이만 몰라 "확인 필요"인 것. 남은 자리는 모르므로 있다고 하지 않는다.
 읽지 못한 값은 짐작하지 않고 ask(확인 필요)로 남긴다.
@@ -13,10 +15,12 @@ from . import screen
 DB = Path(__file__).resolve().parents[3] / "광주_나들이_DB"
 WEEK = "월화수목금토일"
 NTH = {"첫": 1, "둘": 2, "셋": 3, "넷": 4}
-NEW_YEAR, SEOL = "01-01", {"2027-02-07"}  # 설날은 해마다 바뀐다. spots.json의 public_holidays와 함께 고친다
+NEW_YEAR, SEOL = "01-01", {"2027-02-07"}  # 설날과 공휴일은 해마다 바뀐다. 두 줄을 함께 고친다
+HOLIDAYS = ["2027-01-01", "2027-02-06", "2027-02-07", "2027-02-08", "2027-02-09", "2027-03-01"]
+GROUPS = ("주요 시설", "키즈카페", "신청 프로그램", "공연")
 OUTDOOR = ("공원·놀이터", "숲·산·물가", "마을·거리·시장", "유적·고택·서원", "사찰·종교 시설", "캠핑장")
 # 조사하면서 적은 메모. 부모에게 보여 줄 말이 아니다.
-MEMO = re.compile(r"연중 규정 기준|접수 상태|등록 정보|표기 없이|이미 |누리집 안내|한국관광공사|문체부|공식 공원 목록|방문 전 전화 확인|기준\(|목록의|1월 예약 화면")
+MEMO = re.compile(r"연중 규정 기준|접수 상태|등록 정보|표기 없이|이미 |누리집 안내|한국관광공사|문체부|공식 공원 목록|방문 전 전화 확인|기준\(|목록의|1월 예약 화면|팀 DB")
 plain = lambda s: re.sub(r"[\W_]", "", s).lower()
 no_paren = lambda s: re.sub(r"\([^()]*\)", "", s)
 known = lambda s: "" if not s or s.startswith("미확인") else s
@@ -29,6 +33,10 @@ def ages(text):
         return None, []
     if m := re.search(r"(\d+)개월\s*미만.*이용할 수 없", text):
         return [math.ceil(int(m[1]) / 12), 99], []
+    if m := re.search(r"(\d+)개월\s*이하", text):
+        return [0, int(m[1]) // 12 - 1], []
+    if m := re.fullmatch(r"만\s*(\d+)세\s*이하", text.strip()):
+        return [0, int(m[1])], []
     if m := re.search(r"영유아\s*~\s*(\d+)세", text):
         return [0, int(m[1])], []
     if m := re.search(r"(\d+)개월\s*~\s*(?:만\s*)?(?:(\d+)세|미취학)", text):
@@ -46,7 +54,7 @@ def ages(text):
         return [0, 6], []
     if re.search(r"초등학생 이상|초·중·고", text):
         return [7, 99], []
-    if re.search(r"누구나|전체|전 ?연령|모든 연령|문구 없음|^\"?시민|미만은 보호자", text):
+    if re.search(r"누구나|전체|전 ?연령|모든 연령|(?:문구|제한 안내) 없음|^\"?시민|미만은 보호자", text):
         return [0, 99], []
     return None, []
 
@@ -89,6 +97,8 @@ def calendar(hours, rest, holidays):
     # 아는 말을 모두 지우고도 글자가 남으면 우리가 읽지 못한 휴관일이 있는 것이다.
     leftover = re.sub(r"[월화수목금토일]요일|매주|매월|휴무|휴관|주말|법정|임시|국경일|공휴일|근로자의 날|신정|명절|설날?|추석|당일|연휴|및|없음|연중무휴|연중 운영|방문자센터|전시온실|\d+월|\d+일|(?<![가-힣])[월화수목금토일](?![가-힣])", "", left)
     unsure = not known(rest) or bool(re.search("[가-힣]", leftover))
+    # 쉬는 요일만 적혀 있으면 1월 1일 같은 공휴일에 여는지 알 수 없다. 시간에 공휴일이 적혀 있거나 연중무휴면 여는 것으로 본다.
+    silent = known(rest) and not new_year and not public and "공휴일" not in text and not re.search("없음|무휴|연중 운영", rest)
 
     def of(d):
         x = date.fromisoformat(d)
@@ -103,11 +113,15 @@ def calendar(hours, rest, holidays):
         if before in holidays and d not in holidays and (after or shift and any((x - timedelta(days=i)).weekday() in days for i in range(1, 5) if (x - timedelta(days=i)).isoformat() in holidays)):
             return "공휴일 다음 날 휴관", ""
         ask = ["쉬는 날"] if unsure or fixed and x.month not in {m for m, _ in fixed} else []
+        if silent and not unsure and d in holidays:
+            ask.append(f"{'1월 1일' if d.endswith(NEW_YEAR) else '공휴일'}에도 여는지")
         return "", ", ".join(ask + (["이용할 수 있는 시간"] if limited or not known(hours) else []))
     return of
 
 
 def wanted(p):
+    if p.get("화면묶음"):
+        return p["화면묶음"] == "공연"
     if p["프로그램"].endswith(("대여", "대관")):  # 빌리는 것은 갈 곳이 아니다
         return False
     return p["추천판정"] == "바로 가능" or p["추천판정"] == "확인 필요" and p["판정이유"] == "대상 나이 미확인"
@@ -128,21 +142,94 @@ def shown(p, places, days):
     times = lambda s: ", ".join(sorted(set(re.findall(r"\d\d:\d\d", s))))
     if p["대표종류"] != "공연·영화" or not start or not end or not times(text):
         return []
+    year = lambda m: int(start[:4]) + (int(m) < int(start[5:7]))  # 12월에 시작해 1월로 넘어가는 공연
     row = lambda on, at: {"title": p["프로그램"], "place": f"{known(places[p['장소ID']]['구'])} {p['장소']}".strip(), "times": at, "fee": known(p["요금"]) or "요금은 확인 필요", "target": p["대상원문"].strip('"'),
                           "url": url_of(p), "days": on, "checked": p["확인일"]}
     each = re.findall(r"(?<!\d)(\d{1,2})/(\d{1,2}) ((?:\d\d:\d\d[·\s]*)+)", text)
     if each:
-        return [row([f"{start[:4]}-{int(m):02}-{int(d):02}"], times(at)) for m, d, at in each]
+        on = {}
+        for m, d, at in each:
+            on.setdefault(times(at), []).append(f"{year(m)}-{int(m):02}-{int(d):02}")
+        return [row(sorted(dates), at) for at, dates in on.items()]
     return [row([d for d in days if start <= d <= end], times(text))]
+
+
+def tips(p):
+    return [t.strip() for t in p["조건"].split(";") if t.strip() and not MEMO.search(t)]
+
+
+def phone_of(where):
+    m = re.match(r"[\d-]{8,}", where["전화"])
+    return m[0] if m else ""
+
+
+def asked(p, d):
+    return p["물어볼말"] if p["물어볼말"] and WEEK[date.fromisoformat(d).weekday()] in p["물어볼요일"] else ""
+
+
+def chosen(db, group):
+    return [(p, db[0][p["장소ID"]]) for p in db[1] if p.get("화면묶음") == group and p["장소ID"] in db[0]]
+
+
+def facilities(db, days):
+    """먼저 보여 줄 주요 시설. 남은 자리를 읽지 않으므로 여는 날만 정하고, 자리가 있다고 하지 않는다."""
+    out = []
+    for p, where in chosen(db, "주요 시설"):
+        hours, open_on, closed, ask = known(p["운영요일시간_또는_날짜"]), calendar(p["운영요일시간_또는_날짜"], where["휴관일"], HOLIDAYS), {}, {}
+        for d in days:
+            why, unsure = open_on(d)
+            if why:
+                closed[d] = why
+            elif unsure or asked(p, d):
+                ask[d] = ", ".join(filter(None, [unsure, asked(p, d)]))
+        out.append({"name": p["화면이름"] or p["장소"], "kinds": [k for k in (p["대표종류"], p["보조종류"]) if k in screen.KINDS], "gu": known(where["구"]), "how": "예매" if p["신청방식"] == "예약" else "현장",
+                    "target": known(p["대상원문"]) or "안내에 나이가 없음", "ages": ages(p["대상원문"])[0], "fee": known(p["요금"]) or "요금은 확인 필요", "hours": hours or "시간은 확인 필요", "tip": " · ".join(tips(p)),
+                    "url": url_of(p), "phone": phone_of(where), "ask": ask, "checked": p["확인일"], "closed": closed})
+    return out
+
+
+def cafes(db, days):
+    """민간 키즈카페. 요금 칸에서 2시간 요금과 평일 요금을 읽고, 후기에서 본 값이면 언제 후기인지 함께 넘긴다."""
+    out = []
+    for p, where in chosen(db, "키즈카페"):
+        fee, hours, rest = known(p["요금"]), known(p["운영요일시간_또는_날짜"]), known(where["휴관일"])
+        two, heard, weekday = re.match(r"(?:주말 )?2시간 ([\d,]+)원", fee), re.search(r"후기 \d{4}-\d\d-\d\d", fee), re.search(r"평일 .*", fee)
+        shut = p["판정이유"] if "휴관" in p["판정이유"] else ""
+        out.append({"name": p["화면이름"] or p["장소"], "gu": known(where["구"]), "address": known(where["주소"]).removeprefix(where["구"]).strip(), "phone": phone_of(where) or None,
+                    "weekend_hours": hours.removeprefix("주말 ") or None, "weekend_2h_fee": int(two[1].replace(",", "")) if two else None, "fee_from": heard[0] if heard else "", "fee_note": weekday[0] if weekday else None if two else fee or None,
+                    "guardian_fee": int(p["보호자요금"]) if p["보호자요금"].isdigit() else None, "limit": known(p["대상원문"]) or None, "checked": p["확인일"], "url": url_of(p), "ask": {d: asked(p, d) for d in days if asked(p, d)},
+                    "closed": {d: why for d in days if (why := screen.closed_reason({"status": shut, "closed": rest}, d))}})
+    return out
+
+
+def programs(db, now):
+    """누리집이 자동 조회를 막아 손으로 적는 프로그램. 신청이 시작된 뒤의 자리는 알 수 없으므로 접수중이라고 하지 않는다. 접수 기간이 적혀 있으면 끝난 다음 날부터 뺀다."""
+    out, today = [], now.date().isoformat()
+    for p, where in chosen(db, "신청 프로그램"):
+        opens = re.search(r"(\d{4})-(\d\d)-(\d\d) (\d\d:\d\d) 접수 시작", p["신청주소"] + " " + p["조건"])
+        if not iso(p["시작일"]) or not iso(p["종료일"]) or p["종료일"] < today:
+            continue
+        term = re.search(r"접수 (\d{4}-\d\d-\d\d)~(\d{4}-\d\d-\d\d)", p["신청주소"])
+        if term and term[2] < today:
+            continue
+        text, at = known(p["대상원문"]), f"{opens[1]}.{opens[2]}.{opens[3]} {opens[4]}" if opens else ""
+        soon = today < term[1] if term else bool(at) and now.strftime("%Y.%m.%d %H:%M") < at
+        site = re.search(r"(accf)\.or\.kr/.*/(\d+)$|(sciencecenter)\.or\.kr/.*eduSEQ=(\d+)", url_of(p))  # 전에 켜 둔 접수 알림이 이 번호로 저장돼 있다
+        out.append({"id": (f"acc:{site[2]}" if site[1] else f"science:{site[4]}") if site else f"db:{p['장소ID']}:{plain(p['프로그램'])}", "library": p["화면이름"] or no_paren(p["장소"]), "title": p["프로그램"] + (f" ({p['요금']})" if known(p["요금"]) else ""), "target": text, "ages": ages(text)[0], "start": p["시작일"], "end": p["종료일"], "url": url_of(p),
+                    "apply": f"{term[1]} ~ {term[2]}".replace("-", ".") if term else at, "born": screen.born(text), "rules": screen.rules(text), "status": "접수예정" if soon else "신청 가능한지 누리집에서 확인", "remaining": None, "waiting": None, "checked": p["확인일"]})
+    return out
 
 
 def read(folder=DB):
     """(장소, 프로그램, 뒤로 미룰 것의 이유). 파일이 없거나 칸 이름이 바뀌었으면 나머지 화면은 그대로 두고 비워 준다."""
     places, rows = ({r["장소ID"]: r for r in screen.load(folder / "장소.csv")}, screen.load(folder / "프로그램.csv"))
-    need = {"장소ID", "장소", "프로그램", "대표종류", "보조종류", "기간", "신청방식", "시작일", "종료일", "대상원문", "운영요일시간_또는_날짜", "요금", "신청주소", "추천판정", "판정이유", "조건", "출처URL", "확인일"}
+    need = {"장소ID", "장소", "프로그램", "대표종류", "보조종류", "기간", "신청방식", "시작일", "종료일", "대상원문", "운영요일시간_또는_날짜", "요금", "신청주소", "추천판정", "판정이유", "조건", "출처URL", "확인일", "화면묶음", "화면이름", "물어볼요일", "물어볼말", "보호자요금"}
     if not rows or need - set(rows[0]):
         print(f"나들이 DB를 읽지 못함: {', '.join(sorted(need - set(rows[0]))) + ' 칸이 없음' if rows else '파일이 없거나 비어 있음'}")
         return {}, [], {}
+    for r in rows:
+        if r["화면묶음"] and r["화면묶음"] not in GROUPS:
+            print(f"화면묶음을 알 수 없어 보여 주지 않음: {r['장소']} {r['프로그램']} ({r['화면묶음']})")
     later = {(r["장소ID"], r["프로그램"]): r["추천전볼점"] for r in screen.load(folder / "나이확인표.csv") if r["추천전볼점"] and "놀 곳" not in r["추천전볼점"]}
     return places, rows, later
 
@@ -185,8 +272,8 @@ def build(db, days, holidays, names=(), titles=(), sites=()):
                 why, unsure = open_on(d)
                 if why:
                     closed[d] = why
-                elif unsure or once and not end:
-                    ask[d] = ", ".join(filter(None, [unsure, "언제까지 하는지" if once and not end else ""]))
+                elif unsure or asked(p, d) or once and not end:
+                    ask[d] = ", ".join(filter(None, [unsure, asked(p, d), "언제까지 하는지" if once and not end else ""]))
         title = re.sub(r"^\s*(?:\[[^\]]*\]|\([^)]*\))\s*", "", p["프로그램"]).strip()
         many = sum(q["장소ID"] == p["장소ID"] and q["기간"] == "상설" for q, *_ in picked) > 1
         name = title if once else f"{p['장소']} {no_paren(title)}".strip() if many else p["장소"]
@@ -195,10 +282,8 @@ def build(db, days, holidays, names=(), titles=(), sites=()):
         used.add(name)
         times = re.findall(r"\d\d:\d\d", hours)
         note = later.get((p["장소ID"], p["프로그램"]), "") or ("밤에 하는 것" if times and min(times) >= "18:00" or re.search("야간|야경", title) else "")
-        tips = [t.strip() for t in p["조건"].split(";") if t.strip() and not MEMO.search(t)]
-        phone = re.match(r"[\d-]{8,}", where["전화"])
         spots.append({"name": name, "kinds": [k for k in (p["대표종류"], p["보조종류"]) if k in screen.KINDS], "gu": p["장소"] if once else known(where["구"]), "at": p["장소"], "what": title,
                       "how": "예매" if p["신청방식"] == "예약" else "현장", "target": known(p["대상원문"]).strip('"') or "안내에 나이가 없음", "ages": limits, "born": screen.born(p["대상원문"]), "rules": rules, "fee": known(p["요금"]) or "요금은 확인 필요",
-                      "hours": hours or "시간은 확인 필요", "tip": " · ".join(([] if once or many else [no_paren(title)]) + ([note] if note else []) + tips)[:120], "url": url_of(p), "phone": phone[0] if phone else "",
+                      "hours": hours or "시간은 확인 필요", "tip": " · ".join(([] if once or many else [no_paren(title)]) + ([note] if note else []) + tips(p))[:120], "url": url_of(p), "phone": phone_of(where),
                       "ask": ask, "checked": p["확인일"], "closed": closed, "later": bool(note), "outdoor": outside(p, where), "db": True})
     return [s for s in spots if len(s["closed"]) < len(days)], [s for s in shows if s["days"]]

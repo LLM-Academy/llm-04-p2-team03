@@ -99,26 +99,6 @@ def play_days(slots):
     return [Day(d, n, _status(n, True)) for d, n in left.items()]
 
 
-def wood_slots(date, html):
-    """목재놀이터와 나무 키트 날짜를 눌렀을 때 오는 회차 버튼. 쉬는 날은 버튼 없이 안내 글만 오거나 '영업휴일'이라고 적혀 온다.
-
-    키트는 같은 시간에 교실이 둘 이상이다. 한 가족은 한 교실에 들어가므로 더하지 않고 가장 많이 남은 교실을 쓴다.
-    """
-    slots = {}
-    for tag, label in re.findall(r"(<input\b[^>]*>)([^\x00]*?)(?=<input\b|$)", html):
-        left = re.search(r'data-available="(\d+)"', tag)
-        name = re.search(r'data-tmname="(\d+)회차\s*:\s*(\d\d:\d\d)\s*~\s*(\d\d:\d\d)"', tag)
-        if left and name:
-            n = int(left[1])
-            # 자리가 남았는데 누를 수 없으면 예약을 받지 않는 회차다
-            open_ = "영업휴일" not in label and (not n or not re.search(r"\sdisabled\b", tag))
-            slot = Slot(date, int(name[1]), name[2], name[3], n if open_ else 0, _status(n, open_))
-            old = slots.get(slot.start)
-            if not old or (slot.remaining, slot.status == "마감") > (old.remaining, old.status == "마감"):
-                slots[slot.start] = slot
-    return [slots[k] for k in sorted(slots)]
-
-
 def closed_days(rows):
     """빛고을에서 모든 회차가 휴관인 날. 달력에는 이런 날도 '마감'으로 나오지만 다 찬 것이 아니다.
 

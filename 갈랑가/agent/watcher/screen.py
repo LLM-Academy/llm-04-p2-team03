@@ -221,49 +221,26 @@ def closed_reason(cafe, day):
     return f"{rule} 휴무" if hit else ""
 
 
-def spots(saved, days):
-    """남은 자리를 읽지 않는 시설. 날마다 여는지만 정하고, 자리가 있다고 하지 않는다."""
-    def shut(s, day):
-        w = "월화수목금토일"[date.fromisoformat(day).weekday()]
-        if day in s.get("closed_dates", []) or s.get("holidays") and day in saved["public_holidays"]:
-            return "이날 휴관"
-        return f"{w}요일 휴관" if w in s["closed_weekdays"] else ""
-
-    def ask(s):
-        return {d: why for d in days for week, why in s.get("ask", {}).items() if "월화수목금토일"[date.fromisoformat(d).weekday()] in week}
-
-    return [{**{k: s[k] for k in ("name", "kinds", "gu", "how", "target", "ages", "fee", "hours", "tip", "url")}, "phone": s.get("phone", ""), "ask": ask(s), "checked": saved["checked"],
-             "closed": {d: why for d in days if (why := shut(s, d))}} for s in saved["spots"]]
-
-
-def by_hand(manual, now):
-    """손으로 적은 프로그램. 신청이 시작된 뒤의 자리는 알 수 없으므로 접수중이라고 하지 않는다."""
-    return [{**{k: p[k] for k in ("id", "library", "title", "target", "ages", "start", "end", "url")}, "apply": p["opens"], "born": born(p["target"]), "rules": rules(p["target"]),
-             "status": "접수예정" if now < datetime.strptime(p["opens"], "%Y.%m.%d %H:%M") else "신청 가능한지 누리집에서 확인",
-             "remaining": None, "waiting": None, "checked": manual["checked"]}
-            for p in manual["programs"] if p["end"] >= now.date().isoformat()]
-
-
-def build(data, cafes, events, now=None, exhibitions=(), manual=None, places=None, shows=None, prepare=None, weather=None, db=None):
+def build(data, events, now=None, exhibitions=(), shows=None, prepare=None, weather=None, db=None):
     now = now or datetime.now()
     from . import finder, house, outings  # 셋 다 이 파일을 쓰므로 여기서 부른다
     from .shows import merge
 
-    manual = manual or {"programs": [], "shows": [], "checked": ""}
+    db = db or ({}, [], {})
     today = now.date()
     first, last = (today + timedelta(days=1)).isoformat(), (today + timedelta(days=DAYS)).isoformat()
     days = [d.isoformat() for d in (today + timedelta(days=i) for i in range(1, DAYS + 1))]
     rows, saved, read = load(data / "slots.csv"), data / "libraries.json", house.load(data)
     urls = {i: p["url"] for lib in json.loads(saved.read_text(encoding="utf-8")).values() for i, p in lib.items()} if saved.exists() else {}
     iso = lambda s: f"{s[:4]}-{s[4:6]}-{s[6:]}"
-    listed = once(programs(latest(data / "programs.csv", lambda r: r["번호"].split(":")[0]), today.isoformat(), urls) + by_hand(manual, now), finder.programs(data, now))
-    venues, shown = {key: venue_info(key, read) for key in sites.VENUES}, merge(shows, manual, first, last)
+    listed = once(programs([r for r in latest(data / "programs.csv", lambda r: r["번호"].split(":")[0]) if not r["번호"].startswith("science:")], today.isoformat(), urls) + outings.programs(db, now), finder.programs(data, now))
+    venues, shown = {key: venue_info(key, read) for key in sites.VENUES}, merge(shows, first, last)
     exhibitions = [e for e in exhibitions if e["end"] >= first and e["start"] <= last]
-    here = spots(places, [today.isoformat(), *days]) if places else []  # 당일에 급히 갈 곳을 찾을 때 오늘의 휴관도 본다
-    if db and places:
+    here, cafes = outings.facilities(db, [today.isoformat(), *days]), outings.cafes(db, days)  # 당일에 급히 갈 곳을 찾을 때 오늘의 휴관도 본다
+    if db[1]:
         dated = [(s["title"], s["days"]) for s in shown] + [(e["title"], [d for d in days if e["start"] <= d <= e["end"]]) for e in exhibitions] + [(p["title"], [d for d in days if p["start"] <= d <= p["end"]]) for p in listed if p["start"]]
-        more, stage = outings.build(db, [today.isoformat(), *days], places["public_holidays"], [v["name"] for v in venues.values()] + [s["name"] for s in here] + [c["name"] for c in cafes], dated, [e["place"] for e in exhibitions])
-        here, shown = here + more, shown + [s for s in stage if max(s["days"]) >= first]
+        more, stage = outings.build(db, [today.isoformat(), *days], outings.HOLIDAYS, [v["name"] for v in venues.values()] + [s["name"] for s in here] + [c["name"] for c in cafes], dated, [e["place"] for e in exhibitions])
+        here, shown = here + more, sorted(shown + [s for s in stage if max(s["days"]) >= first], key=lambda s: min(d for d in s["days"] if d >= first))
     return {
         "made": now.strftime("%Y-%m-%d %H:%M"),
         "days": days,
@@ -278,9 +255,7 @@ def build(data, cafes, events, now=None, exhibitions=(), manual=None, places=Non
         "spots": here,
         "prepare": prepare or {},  # 준비물, 주차, 실내인지
         "weather": weather or {},
-        "cafes": [{**{k: c[k] for k in ("name", "gu", "address", "phone", "weekend_hours", "weekend_2h_fee", "fee_note", "guardian_fee",
-                                      "limit", "checked")}, "url": c["sources"][0]["url"],
-                   "closed": {d: why for d in days if (why := closed_reason(c, d))}} for c in cafes],
+        "cafes": cafes,
     }
 
 

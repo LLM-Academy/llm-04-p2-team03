@@ -204,6 +204,7 @@ const DROP = [["접을게요", "drop"], ["그대로 갈게요", "keep"]];
 // 묻는 것만 골라 답한다. 자료에 없으면 빈 글을 돌려주고, 화면은 모른다고 말한다. 비슷한 다른 것을 대신 답하지 않는다.
 const infoOf = (t) => (t.venue ? data.venues[t.venue] : listOfKind[t.kind]?.().find((x) => sameOne(t, x))) || {};
 const rowOf = (t) => (t.venue ? [...data.slots, ...data.full].find((x) => x.venue === t.venue && x.date === t.date && x.start === t.start) : t.kind === "program" ? infoOf(t) : null);
+const forWhom = (x) => (noLimit(x) ? "안내에 나이 제한은 없어요." : x.target ? `대상은 ${be(x.target)}.` : "");
 const krw = (n) => `${n.toLocaleString("ko-KR")}원`, be = (word) => josa(word, "이에요", "예요");
 const ABOUT = {
   bring: ["준비물", (t) => bringLine(t)],
@@ -213,7 +214,7 @@ const ABOUT = {
   route: ["가는 길이랑 걸리는 시간", () => ""],
   weather: ["이날 날씨", (t) => skyOf(t)?.text || ""],
   fee: ["요금", (t) => { const x = infoOf(t); return x.fee ? `요금은 ${be(x.fee)}.` : x.weekend_2h_fee ? `요금은 주말 2시간에 ${krw(x.weekend_2h_fee)}이에요.${x.guardian_fee ? ` 보호자는 ${krw(x.guardian_fee)}이에요.` : ""}` : ""; }],
-  age: ["대상 나이", (t) => { const x = infoOf(t); return x.target ? `대상은 ${be(x.target)}.` : x.limit ? `안내에는 "${x.limit}"라고 되어 있어요.` : ""; }],
+  age: ["대상 나이", (t) => { const x = infoOf(t); return x.target ? forWhom(x) : x.limit ? `안내에는 "${x.limit}"라고 되어 있어요.` : ""; }],
   rule: ["이용 규정", (t, text = "") => { const x = infoOf(t), every = (x.notes || t.notes || []).filter((n) => !/준비$/.test(n)), key = [[/키|몸무게/, /키|몸무게/], [/늦|지각/, /시작/], [/보호자|부모|어른/, /보호자/], [/취소/, /취소/]].find(([r]) => r.test(text))?.[1], near = key ? every.filter((n) => key.test(n)) : [], all = near.length ? near : every;  // 콕 집어 물었으면 그 규정만 말한다
     return all.length || x.limit ? `안내에는 이렇게 되어 있어요. ${[...all, x.limit].filter(Boolean).join(" / ")}` : ""; }],
   indoor: ["실내인지", (t) => ({ 실내: "실내예요.", 실외: "실외예요.", "둘 다": "실내랑 실외가 다 있어요." }[prepOf(t).where] || "")],
@@ -223,7 +224,7 @@ const ABOUT = {
   who: ["가는 사람", (t) => `${josa(peopleOf(t.family), "이", "가")} 가요.`],
   phone: ["전화번호", (t) => { const n = t.phone || infoOf(t).phone; return n ? `전화번호는 ${be(n)}.` : ""; }],
   plan: ["일정", (t) => `${[short(t.date), t.start || t.hours, be(t.name)].filter(Boolean).join(" ")}. ${josa(peopleOf(t.family), "이", "가")} 가요.${t.booking ? t.booked ? " 예약은 했어요." : " 예약은 아직이에요." : ""}`],
-  intro: ["어떤 곳인지", (t) => { const x = infoOf(t), k = (x.kinds || []).map((n) => (n === "안전체험" ? "안전체험 하는 곳" : typeName(n)))[0]; return [k && `여기는 ${be(k)}.`, x.target && `대상은 ${be(x.target)}.`].filter(Boolean).join(" "); }],
+  intro: ["어떤 곳인지", (t) => { const x = infoOf(t), k = (x.kinds || []).map((n) => (n === "안전체험" ? "안전체험 하는 곳" : typeName(n)))[0]; return [k && `여기는 ${be(k)}.`, forWhom(x)].filter(Boolean).join(" "); }],
   other: ["그건", () => ""],
 };
 // 나눠 가는 두 곳은 장소마다 따로 답한다.

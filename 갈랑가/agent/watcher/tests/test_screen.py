@@ -19,7 +19,7 @@ def test_old_queries_and_full_slots_are_left_out(tmp_path):
         "2026-12-25 23:04,bitgoeul_quake,2026-12-27,,,,열림,50",
         "2026-12-25 22:39,city_hall,2026-12-27,1,10:00,11:00,열림,5",
     ]), encoding="utf-8-sig")
-    out = screen.build(tmp_path, [], [], datetime(2026, 12, 25, 23, 5))
+    out = screen.build(tmp_path, [], datetime(2026, 12, 25, 23, 5))
     # 장소마다 마지막 조회를 쓰므로 한 곳이 실패해도 그 장소의 이전 기록은 조회 시각과 함께 남는다.
     assert [(s["venue"], s["remaining"], s["checked"][-5:]) for s in out["slots"]] == [
         ("city_hall", 5, "22:39"), ("bitgoeul_quake", 16, "23:04")]
@@ -59,7 +59,7 @@ def test_place_not_read_for_hours_is_not_shown_as_open(tmp_path):
     (tmp_path / "slots.csv").write_text(HEAD + "\n".join([
         "2026-12-25 12:00,city_hall,2026-12-27,1,10:00,11:00,열림,5",
         "2026-12-25 23:04,kiumtteul,2027-01-02,2,13:30,15:00,열림,7"]), encoding="utf-8-sig")
-    out = screen.build(tmp_path, [], [], datetime(2026, 12, 25, 23, 5))
+    out = screen.build(tmp_path, [], datetime(2026, 12, 25, 23, 5))
     assert [(s["venue"], s["url"]) for s in out["slots"]] == [("kiumtteul", screen.sites.PLAY)]
 
 
@@ -71,24 +71,23 @@ def test_science_ages():
     assert screen.ages("초등 저학년 A반") == [7, 12]
 
 
-def test_manual_program_is_never_called_open():
-    manual = {"checked": "2026-12-25", "shows": [], "programs": [{"id": "acc:1", "library": "", "title": "", "target": "", "ages": None,
-              "start": "2027-01-23", "end": "2027-01-31", "opens": "2027.01.05 10:00", "url": ""}]}
-    status = lambda *t: screen.by_hand(manual, datetime(*t))[0]["status"]
-    assert status(2027, 1, 5, 9) == "접수예정"
-    assert status(2027, 1, 5, 10) not in ("접수예정", "접수중")
+def test_hand_written_program_is_never_called_open():
+    row = db_row(프로그램="새해 달력", 화면묶음="신청 프로그램", 대상원문="초등 1~4학년 (2017~2020년생)", 요금="3만원", 시작일="2027-01-23", 종료일="2027-01-31", 신청주소="2027-01-05 10:00 접수 시작", 출처URL="https://www.accf.or.kr/main/product/detail/ko/450")
+    (p,) = outings.programs(from_rows(row), datetime(2027, 1, 5, 9))
+    assert (p["id"], p["status"], p["apply"], p["title"], p["born"]) == ("acc:450", "접수예정", "2027.01.05 10:00", "새해 달력 (3만원)", [2017, 2020])
+    assert outings.programs(from_rows(row), datetime(2027, 1, 5, 10))[0]["status"] not in ("접수예정", "접수중") and outings.programs(from_rows(row), datetime(2027, 2, 1)) == []
 
 
 def test_full_day_that_reopens(tmp_path):
     path = tmp_path / "slots.csv"
     full = "2026-12-25 23:04,city_hall,2027-01-09,,,,마감,0\n2026-12-25 23:04,bitgoeul_quake,2027-01-09,3,13:30,14:40,예약불가,0"
     path.write_text(HEAD + full, encoding="utf-8-sig")
-    out = screen.build(tmp_path, [], [], datetime(2026, 12, 25, 23, 5))
+    out = screen.build(tmp_path, [], datetime(2026, 12, 25, 23, 5))
     assert [(s["venue"], s["start"]) for s in out["full"]] == [("city_hall", "")] and not out["slots"]
     assert out["venues"]["kiumtteul"]["ages"] == [2, 5] and all(out["full"][0][k] == v for k, v in out["venues"]["city_hall"].items())
     again = "\n2026-12-25 23:34,city_hall,2027-01-09,,,,열림,3\n2026-12-25 23:34,city_hall,2027-01-09,2,14:00,15:00,열림,3"
     path.write_text(HEAD + full + again, encoding="utf-8-sig")
-    out = screen.build(tmp_path, [], [], datetime(2026, 12, 25, 23, 35))
+    out = screen.build(tmp_path, [], datetime(2026, 12, 25, 23, 35))
     assert not out["full"] and [(s["venue"], s["remaining"], s["reopened"]) for s in out["slots"]] == [("city_hall", 3, "2026-12-25 23:34")]
 
 
@@ -102,7 +101,7 @@ def test_weekday_slots_stay_until_the_day_total_changes(tmp_path):
     path = tmp_path / "slots.csv"
     first = "2026-12-25 23:04,bitgoeul_quake,2026-12-29,,,,열림,20\n2026-12-25 23:04,bitgoeul_quake,2026-12-29,3,13:30,14:40,열림,20"
     left = lambda text: [s["remaining"] for s in (path.write_text(HEAD + text, encoding="utf-8-sig"), screen.build(
-        tmp_path, [], [], datetime(2026, 12, 25, 23, 40)))[1]["slots"]]
+        tmp_path, [], datetime(2026, 12, 25, 23, 40)))[1]["slots"]]
     assert left(first + "\n2026-12-25 23:34,bitgoeul_quake,2026-12-29,,,,열림,20") == [20]
     # 합계가 바뀌었는데 회차를 못 열었으면 옛 숫자를 보여 주지 않는다.
     assert left(first + "\n2026-12-25 23:34,bitgoeul_quake,2026-12-29,,,,열림,5") == []
@@ -144,20 +143,75 @@ def test_kinds_are_the_same_words_everywhere():
     assert {r["대표종류"] for r in rows} <= {*screen.KINDS, "미확인"} and {r["보조종류"] for r in rows} <= {*screen.KINDS, ""}
 
 
-def test_spots_say_what_to_ask_on_that_day():
-    saved = json.loads((Path(screen.__file__).parent / "spots.json").read_text(encoding="utf-8"))
-    got = {s["name"]: s for s in screen.spots(saved, ["2027-01-08", "2027-01-09"])}
+def test_facilities_say_what_to_ask_on_that_day():
+    got = {s["name"]: s for s in outings.facilities(outings.read(), ["2027-01-08", "2027-01-09"])}
     assert list(got["꿈나무사회복지관 실내놀이터"]["ask"]) == ["2027-01-09"] and list(got["광주솔로몬로파크 법놀이터"]["ask"]) == ["2027-01-08"]
     assert all(s["kinds"] and set(s["kinds"]) <= set(screen.KINDS) for s in got.values())
     assert all(set(v["kinds"]) <= set(screen.KINDS) for v in screen.sites.VENUES.values())
 
 
-def test_spots_know_their_closed_days():
-    saved = json.loads((Path(screen.__file__).parent / "spots.json").read_text(encoding="utf-8"))
-    got = {s["name"]: s["closed"] for s in screen.spots(saved, ["2026-12-31", "2027-01-01", "2027-01-03", "2027-01-04"])}
-    assert len(got) == 11 and all(s["url"].startswith("https://") and s["how"] in ("예매", "현장") for s in saved["spots"])
+def test_facilities_know_their_closed_days_and_ages():
+    made = outings.facilities(outings.read(), ["2026-12-31", "2027-01-01", "2027-01-03", "2027-01-04"])
+    got, limits = {s["name"]: s["closed"] for s in made}, {s["name"]: s["ages"] for s in made}
+    assert len(got) == 13 and all(s["url"].startswith("http") and s["how"] in ("예매", "현장") for s in made)
     assert set(got["국립광주과학관 유아놀이터"]) == {"2027-01-01", "2027-01-04"} and got["우치동물원"] == {}
     assert set(got["꿈나무사회복지관 실내놀이터"]) == {"2027-01-01", "2027-01-03"}  # 공휴일과 일요일
+    assert limits["국립광주박물관 유아놀이터"] == [0, 2] and limits["ACC 유아놀이터 (시범운영)"] == [0, 3] and limits["국립광주과학관 유아놀이터"] == [2, 6] and limits["국립광주박물관 어린이박물관"] is None
+
+
+def test_silent_holiday_is_asked_not_called_open():
+    ask = lambda hours, rest: outings.calendar(hours, rest, outings.HOLIDAYS)("2027-01-01")
+    assert ask("09:00~18:00", "수요일") == ("", "1월 1일에도 여는지")
+    assert ask("평일 09:00~18:00, 공휴일 09:00~17:00", "첫째·셋째 일요일") == ("", "")  # 공휴일 시간이 적혀 있다
+    assert ask("09:00~18:00", "없음(연중무휴)") == ("", "") and ask("09:00~18:00", "월요일, 1월 1일")[0] == "이날 휴관"
+    assert outings.calendar("09:00~18:00", "수요일", outings.HOLIDAYS)("2027-01-02") == ("", "")
+
+
+def test_any_row_can_say_what_to_ask_on_a_weekday():
+    row = db_row(기간="상설", 물어볼요일="토일", 물어볼말="주말에도 여는지")
+    (s,), _ = from_db(row)
+    assert s["ask"] and all(date.fromisoformat(d).weekday() >= 5 for d, why in s["ask"].items() if "주말" in why)
+    db = outings.read()
+    fun = next(p for p in db[1] if p["화면이름"] == "펀노리터 광주점")
+    fun.update(물어볼요일="화", 물어볼말="화요일에도 여는지")
+    cafe = {c["name"]: c for c in outings.cafes(db, ["2027-01-04", "2027-01-05", "2027-01-06"])}["펀노리터 광주점"]
+    assert list(cafe["closed"]) == ["2027-01-04"] and list(cafe["ask"]) == ["2027-01-05"]
+
+
+def test_wood_center_is_a_facility_not_a_seat_source():
+    days = ["2027-01-01", "2027-01-03", "2027-01-04", "2027-01-05", "2027-01-09"]
+    got = {s["name"]: s for s in outings.facilities(outings.read(), days)}
+    for name, limit in (("동구목재문화센터 상상목재놀이터", [0, 8]), ("동구목재문화센터 나무 키트 만들기", [3, 99])):
+        assert got[name]["ages"] == limit and got[name]["how"] == "예매" and set(got[name]["closed"]) == set(days[:3])
+    assert not [v for v in screen.sites.VENUES if v.startswith("wood")]
+
+
+def test_science_center_program_leaves_after_its_application_period():
+    row = db_row(장소="국립광주과학관", 프로그램="AI 캠프", 화면묶음="신청 프로그램", 대상원문="초등학교 4~6학년", 시작일="2027-01-12", 종료일="2027-01-15", 신청주소="누리집 접수 2027-01-02~2027-01-03", 출처URL="https://www.sciencecenter.or.kr/kor/edu/index.do?mode=view&eduSEQ=2994")
+    at = lambda *t: outings.programs(from_rows(row), datetime(*t))
+    (p,) = at(2027, 1, 1, 9)
+    assert (p["id"], p["status"], p["apply"], p["remaining"]) == ("science:2994", "접수예정", "2027.01.02 ~ 2027.01.03", None)
+    assert at(2027, 1, 3, 9)[0]["status"] == "신청 가능한지 누리집에서 확인" and at(2027, 1, 4, 9) == []
+
+
+def test_cafes_are_read_from_the_db():
+    got = {c["name"]: c for c in outings.cafes(outings.read(), ["2027-01-10"])}
+    assert len(got) == 10 and all(c["url"].startswith("http") and c["address"] and not c["address"].startswith(c["gu"]) for c in got.values())
+    c = got["챔피언 홈플러스 하남점"]
+    assert (c["weekend_2h_fee"], c["fee_from"], c["guardian_fee"], c["weekend_hours"], c["closed"]) == (19000, "후기 2026-02-10", 5000, "10:00~21:30", {"2027-01-10": "2·4번째 일요일 휴무"})
+    assert got["바운스 광주 상무센터"]["closed"] and got["펀노리터 광주점"]["weekend_2h_fee"] is None and "1회" in got["펀노리터 광주점"]["fee_note"]
+
+
+def test_show_dates_can_cross_the_new_year():
+    row = db_row(프로그램="백설공주", 대표종류="공연·영화", 기간="기간 한정", 시작일="2026-12-31", 종료일="2027-01-05", **{"운영요일시간_또는_날짜": "12/31 12:00·14:00, 1/2 12:00·14:00·16:00, 1/5 12:00·14:00"})
+    assert [(s["times"], s["days"]) for s in from_db(row)[1]] == [("12:00, 14:00", ["2026-12-31", "2027-01-05"]), ("12:00, 14:00, 16:00", ["2027-01-02"])]
+    known = db_row(프로그램="렛잇고", 대표종류="공연·영화", 기간="기간 한정", 화면묶음="공연", 추천판정="확인 필요", 시작일="2027-01-30", 종료일="2027-01-30", **{"운영요일시간_또는_날짜": "1/30 14:00"})
+    assert len(from_db(known)[1]) == 1 and from_db(db_row(화면묶음="주요 시설")) == ([], [])
+
+
+def test_unknown_group_name_is_reported(capsys):
+    outings.read()
+    assert "화면묶음을 알 수 없어" not in capsys.readouterr().out
 
 
 def test_same_program_is_listed_once():
@@ -196,7 +250,11 @@ HOLIDAYS = ["2027-01-01", "2027-02-06", "2027-02-07", "2027-02-08", "2027-02-09"
 
 def db_row(**kw):
     return {"장소ID": "P1", "장소": "빛고을놀이관", "프로그램": "자유 놀이", "대표종류": "놀이", "보조종류": "", "기간": "상설", "신청방식": "자유 이용", "시작일": "", "종료일": "", "정원": "미확인", "대상원문": "누구나",
-            "운영요일시간_또는_날짜": "09:00~18:00", "요금": "무료", "신청주소": "", "추천판정": "바로 가능", "판정이유": "", "조건": "", "출처URL": "https://a.kr", "확인일": "2026-12-29", **kw}
+            "운영요일시간_또는_날짜": "09:00~18:00", "요금": "무료", "신청주소": "", "추천판정": "바로 가능", "판정이유": "", "조건": "", "출처URL": "https://a.kr", "확인일": "2026-12-29", "화면묶음": "", "화면이름": "", "물어볼요일": "", "물어볼말": "", "보호자요금": "", **kw}
+
+
+def from_rows(*rows, rest="없음(연중무휴)"):
+    return {"P1": {"장소ID": "P1", "장소": "빛고을놀이관", "운영처종류": "실내놀이터", "구": "북구", "주소": "북구 어디로 1", "전화": "062-123-4567", "휴관일": rest}}, list(rows), {}
 
 
 def from_db(*rows, rest="없음(연중무휴)", later=None, first="2026-12-31", n=35, **kw):
@@ -207,7 +265,7 @@ def from_db(*rows, rest="없음(연중무휴)", later=None, first="2026-12-31", 
 
 @pytest.mark.parametrize("text, limits", [
     ("누구나", [0, 99]), ("미확인", None), ("", None), ("36개월 미만은 이용할 수 없음", [3, 99]), ("영유아~10세, 보호자와 함께", [0, 10]), ("24개월~만 6세 미취학", [2, 6]), ("13개월~미취학 아동", [1, 6]),
-    ("48개월 이상 입장 가능하며 만 6세까지는 보호자 동반", [4, 99]), ("7세 이하 미취학", [0, 6]), ("초등학생 이상", [7, 99]), ("만 5세 이상, 만 5세~8세 미만은 보호자 동반", [5, 99]), ("알 수 없는 문구", None)])
+    ("48개월 이상 입장 가능하며 만 6세까지는 보호자 동반", [4, 99]), ("7세 이하 미취학", [0, 6]), ("초등학생 이상", [7, 99]), ("만 5세 이상, 만 5세~8세 미만은 보호자 동반", [5, 99]), ("나이 제한 안내 없음", [0, 99]), ("알 수 없는 문구", None)])
 def test_db_ages(text, limits):
     assert outings.ages(text)[0] == limits
 
@@ -266,6 +324,11 @@ def test_db_that_is_missing_or_changed_does_not_stop_the_screen(tmp_path):
     assert outings.read(tmp_path) == ({}, [], {})
     (tmp_path / "프로그램.csv").write_text("장소ID,이름\nP1,가\n", encoding="utf-8-sig")
     assert outings.read(tmp_path) == ({}, [], {})
+
+
+def test_open_places_say_there_is_no_age_limit_instead_of_everyone():
+    (s,), _ = from_db(db_row(대상원문="나이 제한 안내 없음"))
+    assert s["ages"] == [0, 99] and s["target"] == "나이 제한 안내 없음" and s["rules"] == []
 
 
 def test_the_real_db_can_be_read():

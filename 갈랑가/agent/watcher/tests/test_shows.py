@@ -54,16 +54,13 @@ def test_latest_reuses_then_keeps_old_ones_when_kopis_fails(tmp_path, monkeypatc
     assert shows.latest(tmp_path, "", NOW)[0] is None
 
 
-def test_merge_drops_hand_written_copy_only_when_kopis_worked():
+def test_merge_keeps_only_shows_with_days_left():
     row = {"title": "", "place": "", "times": "11:00", "fee": "", "target": "", "url": "", "days": ["2027-01-09"], "checked": "2026-12-29"}
-    manual = {"checked": "2026-12-25", "shows": [{**row, "title": "겹침", "kopis": "PF1"}, {**row, "title": "손"}, {**row, "title": "지남", "days": ["2026-12-01"]}]}
-    names = lambda k: [s["title"] for s in shows.merge(k, manual, "2026-12-30", "2027-02-02")]
-    assert names(None) == ["겹침", "손"]
-    assert names([{**row, "title": "새것"}]) == ["새것", "손"]
-    assert names([]) == ["손"]
+    names = lambda k: [s["title"] for s in shows.merge(k, "2026-12-30", "2027-02-02")]
+    assert names(None) == [] and names([{**row, "title": "나중"}, {**row, "title": "먼저", "days": ["2027-01-02"]}, {**row, "title": "지남", "days": ["2026-12-01"]}]) == ["먼저", "나중"]
 
 
 def test_screen_uses_kopis_rows(tmp_path):
     rows = [{**r, "checked": "2026-12-29"} for r in shows.convert("북구", detail())]
-    out = screen.build(tmp_path, [], [], NOW, shows=rows)
+    out = screen.build(tmp_path, [], NOW, shows=rows)
     assert [(s["title"], s["kopis"]) for s in out["shows"]] == [("슈퍼 & 윙스", True)]

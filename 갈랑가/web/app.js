@@ -47,6 +47,8 @@ const who = (x) => family.kids.filter((k) => {
   if (x.born && k.year) return x.born[0] <= k.year && k.year <= x.born[1];
   const a = ageOf(k); return !x.ages || (x.ages[0] <= a && a <= x.ages[1]);
 });
+// 공원이나 거리처럼 공식 안내에 나이 조건이 없는 곳. 갈 수는 있지만 "누구나"라고 적힌 것은 아니어서 말을 달리한다.
+const noLimit = (x) => (x.target || "").startsWith("나이 제한 안내 없음");
 const names = (kids) => kids.map((k) => k.name || grade(k)).join(", ");
 // 일부만 갈 수 있을 때만 누가 되는지 알린다.
 const only = (x) => { const k = who(x); return x.ages && k.length < family.kids.length ? `${names(k)}만 대상이에요` : ""; };
@@ -73,7 +75,7 @@ function checks(x) {
   const more = (x.rules || []).find((r) => r.kind === "per_adult_more");  // 조건이 맞으면 더 데려갈 수 있는 예외. 신청한 보호자 한 명에게만 쓴다
   if (!x.ages) add("ask", "대상 나이");
   else if (kids.length < family.kids.length) add("part", `${names(kids)}만 대상`);
-  else add("ok", "나이");
+  else add("ok", noLimit(x) ? "나이 제한 안내 없음" : "나이");
   if (x.venue) x.guardian === null ? add("ask", "보호자도 인원에 넣는지", "", true) : add("ok", x.guardian ? `보호자까지 ${family.people}명 예약` : `아이만 ${kids.length}명 예약`);
   for (const r of x.rules || []) {
     if (r.kind === "under" && kids.some((k) => ageOf(k) < r.n)) add("ask", r.text);  // 어린 아이가 있을 때만 물어볼 것
@@ -121,7 +123,7 @@ const call = (phone) => (phone ? `<a href="tel:${esc(phone.replace(/~.*/, ""))}"
 // 그날 하는 프로그램인지. 제목에 토요일반처럼 요일이 있으면 그 요일만 본다.
 const runs = (p, d) => { if (p.days) return p.days.includes(d); const w = [...p.title.matchAll(/([월화수목금토일])요일/g)].map((m) => m[1]); return !!p.start && p.start <= d && d <= p.end && (!w.length || w.includes(parts(d).w)); };
 const weekend = (d) => "토일".includes(parts(d).w);
-const course = (name) => { const m = name.match(/^(빛고을국민안전체험관|동구목재문화센터) (.+)$/); return m ? [m[2], m[1]] : [name, ""]; };
+const course = (name) => { const m = name.match(/^(빛고을국민안전체험관) (.+)$/); return m ? [m[2], m[1]] : [name, ""]; };
 
 // 지켜보기. 마감됐거나 우리 가족에게 자리가 모자란 것을 골라 두면, 새 자료를 받을 때마다 자리가 났는지 본다.
 const WATCH = "gwangju-kids-watch", REFRESH = 5 * 60 * 1000;
@@ -167,10 +169,10 @@ function ageLimit(text) {
 }
 // 남은 자리를 읽지 않는 시설. 그날 여는 곳만 쓰고, 예매가 필요한지 그냥 가도 되는지를 먼저 말한다.
 const SPOT = { 예매: "신청처에서 확인", 현장: "예약 없이 가요" };
-// 나들이 DB에서 온 곳(db)은 손으로 확인한 시설 뒤에 둔다. 그 안에서는 겨울에 덜 맞는 곳(later)과 나이를 모르는 곳을 뒤로 보내고, 한 장소가 줄줄이 나오지 않게 장소마다 하나씩 돌아가며 놓는다.
+// 나들이 DB에서 온 곳(db)은 손으로 확인한 시설 뒤에 둔다. 그 안에서는 나이가 적힌 곳, 나이 제한 안내가 없는 곳, 나이를 모르는 곳, 겨울에 덜 맞는 곳(later) 순서로 놓고, 한 장소가 줄줄이 나오지 않게 장소마다 하나씩 돌아가며 놓는다.
 const spotsOn = (d) => {
   const on = (data.spots || []).filter((s) => !s.closed[d] && who(s).length).map((s) => (s.ask?.[d] ? { ...s, rules: [...(s.rules || []), { kind: "ask", text: s.ask[d] }] } : s));
-  const met = {}, back = (s) => (s.later ? 2 : 0) + !s.ages, more = on.filter((s) => s.db).sort((a, b) => back(a) - back(b)).map((s) => ({ s, nth: met[s.at] = (met[s.at] || 0) + 1 }));
+  const met = {}, back = (s) => (s.later ? 3 : 0) + (!s.ages ? 2 : noLimit(s) ? 1 : 0), more = on.filter((s) => s.db).sort((a, b) => back(a) - back(b)).map((s) => ({ s, nth: met[s.at] = (met[s.at] || 0) + 1 }));
   return [...on.filter((s) => !s.db), ...more.sort((a, b) => back(a.s) - back(b.s) || a.nth - b.nth).map((x) => x.s)];
 };
 const unsureOf = (s) => checks(s).filter((c) => c.state === "ask" && !c.small).map((c) => c.text).join(", ");
@@ -204,7 +206,7 @@ function instead({ src, date: d }) {
   const minutes = (t) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
   const far = (s) => (src.venue && src.start ? Math.abs(minutes(s.start) - minutes(src.start)) : minutes(s.start));
   const unsure = (x) => checks(x).filter((c) => ["ask", "if"].includes(c.state)).length;
-  const aged = (x) => (x.ages ? `대상(${x.target})에 ${whom} 포함` : "");
+  const aged = (x) => (noLimit(x) ? "나이 제한 안내 없음" : x.ages ? `대상(${x.target})에 ${whom} 포함` : "");
   const slots = [...matches(d), ...partly(d)].filter((s) => fits(s) && s.remaining >= need(s) && s !== src)
     .sort((a, b) => (b.venue === src.venue) - (a.venue === src.venue) || unsure(a) - unsure(b) || far(a) - far(b) || b.remaining - a.remaining).filter(once)
     .map((s) => ({ x: s, group: course(s.name)[1] || s.name, big: s.remaining, unit: "자리", title: s.name, url: s.url, action: "신청",
@@ -222,7 +224,7 @@ function instead({ src, date: d }) {
         .map((s) => other("공연", { ages: ageLimit(s.target) }, s.title, s.url, [`같은 날 ${s.times}`, s.place, s.target])),
       ...data.exhibitions.filter((e) => showing(e, d)).sort((a, b) => /어린이/.test(b.title) - /어린이/.test(a.title))
         .map((e) => other("전시", { ages: null }, e.title, e.url, ["같은 날 여는 전시", e.place, e.fee])),
-      ...data.cafes.filter((c) => !c.closed[d]).map((c) => other("키즈카페", { ages: ageLimit(c.limit) }, c.name, c.url, ["확인된 휴무 없음", c.gu, cafeLimit(c)])),
+      ...data.cafes.filter((c) => !c.closed[d] && !c.ask?.[d]).map((c) => other("키즈카페", { ages: ageLimit(c.limit) }, c.name, c.url, ["확인된 휴무 없음", c.gu, cafeLimit(c)])),
     ].filter((o) => fits(o.x)).sort((a, b) => !a.x.ages - !b.x.ages);
   }
   const [first] = list, second = first && (list.find((o) => o.group !== first.group && !o.x.ages === !first.x.ages) || list[1]);  // 두 번째는 되도록 다른 곳에서
@@ -489,7 +491,7 @@ function listOf(d) {
   for (const e of data.events.filter((x) => x.start <= d && d <= x.end)) add("show", { date: d, visit: { kind: "event", name: e.title, gu: e.place, how: "", tip: `${short(e.end)}까지` }, other: { kind: "행사", title: e.title, lines: [e.place.replace("전남광주통합특별시 ", ""), `${short(e.end)}까지`, "아이가 볼 만한지는 확인 못 함"], phone: e.phone } }, { big: "행사", name: e.title, info: [`${short(e.end)}까지`] });
   for (const s of spotsOn(d)) add(s.db && SEE.includes(s.kinds[0]) ? "show" : "play", { ...spotView(s), date: d, visit: s }, { big: s.how, name: s.name, info: [SPOT[s.how], s.fee.length < 9 ? s.fee : s.gu], tags: flag(s) }, !!s.db);
   for (const c of data.cafes) {
-    const shut = c.closed[d], lines = shut ? [c.gu, shut] : weekend(d) ? [`${c.gu} · ${c.weekend_hours || "시간은 확인 못 함"}`, c.weekend_2h_fee ? `주말 2시간 ${won(c.weekend_2h_fee)}` : c.fee_note, cafeLimit(c)] : [c.gu, c.fee_note?.startsWith("평일") ? c.fee_note : "평일 시간과 요금은 확인 못 함", cafeLimit(c)];
+    const shut = c.closed[d], lines = shut ? [c.gu, shut] : weekend(d) ? [`${c.gu} · ${c.weekend_hours || "시간은 확인 못 함"}`, c.weekend_2h_fee ? `주말 2시간 ${won(c.weekend_2h_fee)}${c.fee_from ? ` (${c.fee_from})` : ""}` : c.fee_note, cafeLimit(c)] : [c.gu, c.fee_note?.startsWith("평일") ? c.fee_note : "평일 시간과 요금은 확인 못 함", cafeLimit(c), c.ask?.[d] && `확인 필요: ${c.ask[d]}`];
     add("cafe", { date: d, ...(!shut && { visit: { kind: "cafe", name: c.name, gu: c.address || c.gu, hours: weekend(d) && c.weekend_hours || "", how: "", tip: c.limit, url: c.url } }), other: { kind: shut ? "쉬는 날" : "키즈카페", title: c.name, lines, sub: `${short(c.checked)}에 확인한 내용이에요. 빈자리는 알 수 없어요.`, url: c.url, action: "업체 안내" } },
       { big: shut ? "휴무" : "카페", name: c.name, info: [c.gu, !shut && weekend(d) && c.weekend_hours], dim: !!shut, tags: !shut && /키 \d/.test(c.limit || "") ? '<i class="yd" role="img" aria-label="확인 필요"></i>' : "" });
   }
@@ -957,7 +959,7 @@ function showSet() {
   $("set-family").innerHTML = `<p>${example ? "아직 넣지 않았어요. 지금은 예시로 보여 드려요." : esc(familyLine())}</p><button type="button" class="btn" id="set-kids">바꾸기</button>`;
   for (const b of $("tab-more").querySelectorAll("[data-size]")) b.setAttribute("aria-pressed", b.dataset.size === look.size);
   for (const b of $("tab-more").querySelectorAll("[data-theme]")) b.setAttribute("aria-pressed", b.dataset.theme === look.theme);
-  $("every").textContent = data ? data.live ? "약 10분마다 빈자리를 다시 확인해요. 도서관은 약 30분마다이고, 동구목재문화센터와 국립광주과학관은 더 늦을 수 있어요." : "약 30분마다 빈자리를 다시 확인해요." : "지금은 자료를 받지 못했어요.";
+  $("every").textContent = data ? data.live ? "약 10분마다 빈자리를 다시 확인해요. 도서관은 약 30분마다예요." : "약 30분마다 빈자리를 다시 확인해요." : "지금은 자료를 받지 못했어요.";
   $("set-wipe").innerHTML = `${wiped ? '<p role="status"><b>이 기기에 저장한 정보를 모두 지웠어요.</b></p>' : ""}${sure === "wipe" ? sureRow("wipe", "아이 정보, 내 나들이와 적은 말, 켜 둔 알림, 화면 설정을 모두 지워요. 되돌릴 수 없어요.", "모두 지우기") : '<button type="button" class="btn" data-sure="wipe">내 정보 모두 지우기</button>'}`;
   $("set-report").innerHTML = `<p class="sub">자리 수나 시간이 다르면 공식 누리집에서 확인해 주세요.</p>${link(REPORT_URL) ? `<a class="btn" href="${link(REPORT_URL)}" target="_blank" rel="noopener">틀린 정보 알리기</a>` : ""}`;
 }
