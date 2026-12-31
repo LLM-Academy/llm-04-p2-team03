@@ -18,7 +18,7 @@ const ranked = (kids) => kids.map((k) => (k.call ? k : { ...k, call: kids.length
 function tripOf(it) {
   const p = it.program, date = it.slot?.date || it.split?.date || it.date || p?.start, { after, not, dry, ...mine } = it.family || family;
   if (it.bad || !date || date < dayAfter(0)) return null;
-  const f = { ...mine, kids: ranked(mine.kids) }, base = { date, family: f, full: f, booked: false, sent: {}, msgs: [], site: "", start: "", end: "", hours: "", phone: "", notes: [], booking: true };
+  const f = { ...mine, kids: ranked(mine.kids) }, base = { date, family: f, full: f, asked: it.asked || "", booked: false, sent: {}, msgs: [], site: "", start: "", end: "", hours: "", phone: "", notes: [], booking: true };
   if (it.slot) { const s = it.slot, [name, site] = course(s.name);
     return { ...base, kind: "slot", key: slotKey(s), venue: s.venue, name, site, start: s.start, end: s.end, place: s.place, url: s.url, phone: s.phone, notes: s.notes || [] }; }
   // 나눠 가기는 두 자리를 함께 챙긴다.
@@ -79,7 +79,7 @@ function decide(it) {
   const t = tripOf(it), old = going() ? trip : null;
   if (!t) return;
   if (trip?.key !== t.key || !old) {
-    trip = old ? { ...t, turn: old.turn, msgs: old.msgs.map((m) => ({ ...m, acts: [] })) } : t;
+    trip = old ? { ...t, asked: t.asked || old.asked || "", turn: old.turn, msgs: old.msgs.map((m) => ({ ...m, acts: [] })) } : t;
     if (applied[t.key]?.state === "done") trip.booked = true;
     newTurn();
     tell2([`${toward(t.name)} ${old ? "바꿨어요" : "정했어요"}! 전날 저녁이랑 당일 아침에 또 챙길게요.`, trip.booking && !trip.booked && "이제 신청부터 챙겨요. 마치면 \"예약했어\"라고 적어 줘요.", (!trip.booking || trip.booked || t.date <= dayAfter(1)) && packLine(trip), "앱을 닫으면 알림을 못 보내요. 다시 열면 여기에 있어요."], { links: trip.booking && !trip.booked ? applyLinks(trip) : [] });
@@ -466,6 +466,8 @@ function drawTrip() {
   if (!t || !data) return;
   $("trip-say").hidden = !!t.over;
   $("trip-ai").hidden = t.msgs.some((m) => m.kind === "review" && m.acts.length);  // 후기는 AI로 보내지 않는다
+  $("trip-asked").hidden = !t.asked;
+  $("trip-asked").innerHTML = t.asked ? `<b>처음 물어본 말</b><p>${esc(t.asked)}</p>` : "";
   $("trip-card").innerHTML = cardOf(t);
   $("trip-now").innerHTML = t.msgs.map((m) => newsOf(t, m)).join("") + (tripBusy ? '<li class="wait"><p>읽고 있어요</p></li>' : "");
 }

@@ -13,6 +13,9 @@ const TRIES = 4;  // 되묻는 화면에서 바로 다시 누르면 앞 듣기�
 const DONE = "맞게 적혔는지 보고 보내기를 눌러 줘요.";
 // 안드로이드 크롬은 계속 듣기를 켜면 같은 말이 겹쳐 적힐 수 있다. 켜지 않고, 끊길 때마다 다시 켜서 이어 붙인다.
 const ANDROID = /Android/.test(navigator.userAgent);
+// 말로 적을 수 있는 칸은 둘이다. 홈의 찾기와 내 나들이의 달라진 것 적기. spot은 지금 듣는 칸이다.
+const SPOTS = [{ text: "talk-text", mic: "talk-mic", note: "talk-mic-note", form: "talk-form" }, { text: "trip-text", mic: "trip-mic", note: "trip-mic-note", form: "trip-form" }];
+let spot = SPOTS[0];
 let mic = null, quiet = 0, hush = 0;
 let closing = null;  // 끄라고 했지만 아직 완전히 끝나지 않은 앞 인식. 이것이 끝나기 전에 새로 시작하면 크롬이 바로 끊는다.
 // 아이폰은 크롬이나 카카오톡 같은 다른 앱 안에서 이 음성 인식을 쓸 수 없다. 대신 어디서나 되는 키보드의 받아쓰기로 이어 준다.
@@ -21,23 +24,23 @@ const SAFARI = /Version\/[\d.]+.* Safari\//.test(navigator.userAgent) && !/CriOS
 const KEYBOARD = "키보드에 있는 마이크를 누르고 말해 줘요. 안 보이면 설정 > 일반 > 키보드에서 받아쓰기를 켜요.";
 let useKeyboard = APPLE && (!Speech || !SAFARI);
 
-const micSays = (text) => { $("talk-mic-note").textContent = text; };
+const micSays = (text) => { $(spot.note).textContent = text; };
 function micOff(note = "") {
   const old = mic;
   mic = null;
   if (old) { if (old.live) closing = old; old.abort(); }
   clearTimeout(quiet);
   clearTimeout(hush);
-  $("talk-text").classList.remove("soft");
-  $("talk-mic").textContent = "마이크로 말하기";
-  $("talk-mic").classList.remove("on");
+  $(spot.text).classList.remove("soft");
+  $(spot.mic).textContent = "마이크로 말하기";
+  $(spot.mic).classList.remove("on");
   micSays(note);
 }
 function micOn() {
   // 누른 순간에 불러야 키보드가 올라온다. 이미 초점이 있으면 focus가 아무 일도 하지 않으므로 한 번 뗐다가 다시 준다.
-  if (useKeyboard) { $("talk-text").blur(); $("talk-text").focus(); return micSays(KEYBOARD); }
+  if (useKeyboard) { $(spot.text).blur(); $(spot.text).focus(); return micSays(KEYBOARD); }
   if (!Speech) return micSays(MIC_FAIL["service-not-allowed"]);
-  const box = $("talk-text"), before = box.value.trim(), me = new Speech();
+  const box = $(spot.text), before = box.value.trim(), me = new Speech();
   let kept = "", heard = "", fail = "", tries = 0, redo = false, last = 0;  // kept: 끊기기 전까지 들은 말, last: 마지막으로 말이 들린 때
   const all = () => `${kept} ${heard}`.trim();
   const listen = () => { last = Date.now(); clearTimeout(hush); hush = setTimeout(() => { if (mic === me) micStop(); }, HUSH); };
@@ -93,8 +96,8 @@ function micOn() {
     try { me.start(); } catch { if (tries >= TRIES) return micOff(kept ? DONE : "마이크를 못 켰어요. 글자로 적어 줘요."); tries++; setTimeout(begin, 300); }
   };
   mic = me;
-  $("talk-mic").textContent = "그만 듣기";
-  $("talk-mic").classList.add("on");
+  $(spot.mic).textContent = "그만 듣기";
+  $(spot.mic).classList.add("on");
   micSays("마이크를 켜고 있어요. 물어보면 허용을 눌러 줘요.");
   // 아이폰과 아이패드는 버튼을 누른 순간에 바로 켜야 한다. 기다렸다 켜면 막는다.
   if (APPLE) { closing = null; return begin(); }
@@ -112,9 +115,14 @@ function micStop() {
   me.stop();
   setTimeout(() => { if (mic === me) end(); }, 1500);
 }
-$("talk-mic").onclick = () => (mic ? micStop() : micOn());
+for (const s of SPOTS) $(s.mic).onclick = () => {
+  if (mic && spot === s) return micStop();
+  if (mic) micOff();  // 다른 칸에서 듣던 것은 끄고 옮겨 온다
+  spot = s;
+  micOn();
+};
 // 직접 고치거나 다른 버튼을 누르면 늦게 온 음성이 덮어쓰지 않게 끈다.
-$("talk-text").addEventListener("input", () => { if (mic) micOff(); });
-$("talk-form").addEventListener("submit", () => micOff());
-for (const id of ["talk-quick", "talk-out", "talk-foot"]) $(id).addEventListener("click", (e) => { if (mic && e.target.closest("button")) micOff(); });
+for (const s of SPOTS) $(s.text).addEventListener("input", () => { if (mic && spot === s) micOff(); });
+for (const s of SPOTS) $(s.form).addEventListener("submit", () => { if (spot === s) micOff(); }, true);  // 보내면서 칸을 비우기 전에 먼저 끈다
+for (const id of ["talk-quick", "talk-out", "talk-foot", "tabs", "trip-now"]) $(id).addEventListener("click", (e) => { if (mic && e.target.closest("button")) micOff(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden && mic) micOff(); });
