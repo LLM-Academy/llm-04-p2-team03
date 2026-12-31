@@ -350,3 +350,10 @@ def test_the_real_db_can_be_read():
 def test_link_uses_the_first_of_many_sources():
     row = {"신청방식": "자유 이용", "신청주소": "예약 없이 방문", "출처URL": "https://a.kr/1 ; 나이: https://b.kr/2"}
     assert outings.url_of(row) == "https://a.kr/1"
+
+
+def test_new_year_sunrise_events_are_places_to_visit_not_ticketed_shows():
+    made, shows = outings.build(outings.read(), ["2027-01-01", "2027-01-02"], HOLIDAYS)
+    got = {s["at"]: s for s in made if s["what"].startswith("2027년 해맞이")}
+    assert set(got) == {"월산근린공원", "금당산 인공폭포 광장", "너릿재(옛길 정상)"} and not any("해맞이" in s["title"] for s in shows)
+    assert all(s["outdoor"] and s["how"] == "현장" and list(s["closed"]) == ["2027-01-02"] for s in got.values())
