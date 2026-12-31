@@ -69,12 +69,12 @@
 
   <div id="tab-alert" hidden>
     <section class="pick lost"></section>
-    <section id="fresh" class="block fresh need" aria-labelledby="fresh-title" hidden></section>
+    <section id="fresh" class="block fresh need" aria-label="새 소식" hidden></section>
     <section id="watch" class="block need" aria-labelledby="watch-title">
-      <h2 id="watch-title">마감된 자리, 나면 알려드려요</h2>
+      <h2 id="watch-title" tabindex="-1">맡겨 둔 알림</h2>
       <p class="lead" id="watch-note" aria-live="polite"></p>
       <ul class="places" id="full"></ul>
-      <details id="full-rest" class="rest"><summary></summary><ul class="places"></ul></details>
+      <button type="button" class="go ghost" id="watch-find" hidden>둘러보기에서 고르기</button>
     </section>
     <section id="soon" class="block need" aria-labelledby="early-title">
       <h2 id="early-title">곧 신청이 열려요</h2>
@@ -169,6 +169,7 @@
 <script src="trip.js"></script>
 <script src="facts.js"></script>
 <script src="app.js"></script>
+<script src="worth.js"></script>
 <script src="rank.js"></script>
 <script src="days.js"></script>
 <script src="move.js"></script>

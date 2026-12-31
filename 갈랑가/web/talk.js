@@ -29,6 +29,7 @@ const asksAge = (a) => /나이|태어난|몇\s*(년|살|세|학년)|년생/.test
 const knowsAge = () => !!talk.home && (!vagueAge(talk.text) || saidAges(talk.text).every(knownKid));
 
 // 부모가 한 말만 모은다. 화면이 되물은 말은 넣지 않는다.
+const CAFE = /키즈\s*카페|키카/;
 const parentSaid = (t) => [t.text, ...t.contents.flatMap((c) => c.parts.map((p) => (p.text?.startsWith("부모의 답: ") ? p.text : "")))].join(" ");
 // AI가 "중학교 2학년"을 초2로 읽을 때가 있다. 부모가 중학생이라고 했으면 그 아이를 중학생으로 바꾼다. 초2도 함께 말했으면 하나 더 넣는다.
 function withTeens(told, said) {
@@ -44,6 +45,8 @@ function withTeens(told, said) {
 function understand(a) {
   // "수영장 가고 싶어"의 수영을 AI가 피할 것(avoid)에도 넣는 일이 있다. 찾는 것과 피할 것이 같으면 피하지 않는다.
   if (a.avoid && a.wish && (a.wish.includes(a.avoid) || a.avoid.includes(a.wish))) a = { ...a, avoid: "" };
+  // 키즈카페나 집 근처를 찾는데 AI가 말하지 않은 시설(키움뜰, 상상목재놀이터)을 고르는 일이 있다. 그 시설 이름이 말에 없으면 쓰지 않는다.
+  if ((CAFE.test(parentSaid(talk)) || NEAR.test(parentSaid(talk))) && !/시청|빛고을|키움|목재|나무|안전/.test(parentSaid(talk))) a = { ...a, place: "any" };
   const now = new Date().getFullYear(), home = talk.home;  // 이미 아는 가족. 정한 나들이를 바꿀 때는 그때의 가족이다
   let told = withTeens((a.kids || []).map(kidOf), parentSaid(talk));
   // "5살"처럼 흐릿하게 말했어도 이미 아는 아이면 알고 있는 나이로 찾는다.
@@ -66,7 +69,7 @@ function understand(a) {
   const venues = PLACES[a.place] ? venuesOf(a.place) : kind ? Object.keys(data.venues).filter((v) => data.venues[v].kinds?.includes(kind)) : [];
   const { guessed, on, at, ...base } = home || family;
   if (told.length && !talk.trial) keepKids({ ...base, kids, people: kids.length + (adults || 1), time: "any", guessed: !adults });
-  return { kind, tilt: tiltOf(kind ? { ...a, more: [] } : a, said), wish: spot || same || (wish && wish.length <= 12 && said.includes(wish) && !(kind && (kind.includes(wish) || wish.includes(kind))) ? wish : wantOf(parentSaid(talk))?.name || ""), dates, guessed: !adults, family: { ...base, kids, people: kids.length + (adults || 1), time: ["am", "pm"].includes(a.time) ? a.time : "any" }, venues: kind && !venues.length ? ["none"] : venues, place: PLACES[a.place] ? a.place : "" };
+  return { kind, tilt: { ...tiltOf(kind ? { ...a, more: [] } : a, said), ...askOf(parentSaid(talk)) }, wish: spot || same || (wish && wish.length <= 12 && said.includes(wish) && !(kind && (kind.includes(wish) || wish.includes(kind))) ? wish : wantOf(parentSaid(talk))?.name || (CAFE.test(parentSaid(talk)) ? "키즈카페" : "")), dates, guessed: !adults, family: { ...base, kids, people: kids.length + (adults || 1), time: ["am", "pm"].includes(a.time) ? a.time : "any" }, venues: kind && !venues.length ? ["none"] : venues, place: PLACES[a.place] ? a.place : "" };
 }
 
 // 왜 못 가는지. AI가 다음 방법을 고를 때 본다.
@@ -110,10 +113,10 @@ function didSteps(u, many, got) {
 }
 
 // 콕 집어 말한 것과 뜻이 같은 말. 자료의 이름이 부모의 말과 달라도 찾게 한다. "새해맞이 송편"은 해맞이가 아니다.
-const SAME = [["해돋이", "일출", "(?<!새)해맞이"], ["도자기", "도예", "물레"], ["베이킹", "제빵", "빵"], ["목공", "목재"]];
+const SAME = [["해돋이", "일출", "(?<!새)해맞이"], ["도자기", "도예", "물레"], ["베이킹", "제빵", "빵"], ["목공", "목재"], ["롤러", "인라인"], ["(?<!롤러)스케이트", "스케이팅", "빙상"], ["키즈카페", "키카"]];
 const wordsOf = (wish) => {
   const w = wish.replace(/\s/g, ""), core = w.replace(/(명소|장소|체험|구경|보기|만들기|따기|타기|하기|놀이|행사)$/, "");
-  return new RegExp((SAME.find((g) => g.some((s) => w.includes(s.replace("(?<!새)", "")))) || [((s) => (s.length > 1 ? s : `(?<![가-힣])${s}`))((core.length > 1 ? core : w).replace(/[^가-힣a-zA-Z0-9]/g, ""))]).join("|"), "i");
+  return new RegExp((SAME.find((g) => g.some((s) => w.includes(s.replace(/^\(\?<!.+?\)/, "")))) || [((s) => (s.length > 1 ? s : `(?<![가-힣])${s}`))((core.length > 1 ? core : w).replace(/[^가-힣a-zA-Z0-9]/g, ""))]).join("|"), "i");
 };
 
 function findSeats(a) {
@@ -128,7 +131,7 @@ function findSeats(a) {
   const what = `${u.dates.map(short).join(", ")} ${u.place ? PLACES[u.place][0] : u.wish || (u.kind ? typeName(u.kind) : "갈 만한 곳")}`;
   const plain = a.how === "together" && !u.place;  // 하는 일을 한 줄씩 자세히 보여 줄 때
   if (!plain) step(a.how === "split" ? `${what}, 나눠서 갈 수 있는지 보는 중` : a.how === "change" ? `${what}, 조건을 하나만 바꿔 찾는 중` : `${what} 자리 확인 중`);
-  if (!plain && tiltText(u.tilt)) step(`"${u.tilt.heard}"라고 해서 ${tiltText(u.tilt)} 보는 중`);
+  if (!plain && tiltText(u.tilt)) step(`"${u.tilt.heard || u.tilt.free || talk.text}"라고 해서 ${tiltText(u.tilt)} 보는 중`);
   return withFamily(u.family, () => {
     if (a.how === "split") {
       const found = u.dates.map(splitPlan).filter((p) => p && !p.parts.every((x) => seenBefore({ slot: x.slot, date: p.date }, u)) && (!u.kind || p.parts.every((x) => x.slot.kinds?.includes(u.kind)))).slice(0, 2);
@@ -148,9 +151,9 @@ function findSeats(a) {
         return [...slots, ...programs];
       });
       // 종류를 말하지 않았으면 공연과 전시도 후보에 넣는다.
-      const visits = !anywhere ? [] : u.dates.flatMap((d) => [...visitsOn(d, kind), ...(kind ? [] : seesOn(d).filter((x) => x.kind === "show" || x.kind === "exhibit"))].map((x) => ({ c: { visit: x, other: x.other, date: d }, date: d, weekday: parts(d).w, name: x.name, ...factsOf(x), status: STATE[stateOf(x)][0] })));
+      const visits = !anywhere ? [] : u.dates.flatMap((d) => [...visitsOn(d, kind), ...(kind ? [] : seesOn(d).filter((x) => x.kind === "show" || x.kind === "exhibit")), ...(!kind || kind === "놀이" ? cafesOn(d, CAFE.test(parentSaid(talk))) : [])].map((x) => ({ c: { visit: x, other: x.other, date: d }, date: d, weekday: parts(d).w, name: x.name, ...factsOf(x), status: STATE[stateOf(x)][0] })));
       // 실내를 바라면 야외는 뒤로 미루지 않고 뺀다. 남는 곳이 없으면 없다고 말한다.
-      const all = [...ready, ...visits].filter((f) => !seenBefore(f.c, u) && !(inside && isOutdoor(itemOf(f))));
+      const all = [...ready, ...visits].filter((f) => !seenBefore(f.c, u) && !(inside && isOutdoor(itemOf(f))) && !(u.tilt.free && !isFree(itemOf(f))));
       talk.many = new Set(all.map((f) => f.name)).size;
       const show = (list) => list.map(({ c, ...rest }) => ({ id: keep(c), ...rest }));
       // 시설을 콕 집었으면 시간 순서 그대로 둔다. 아니면 rank.js의 점수로 순서를 정하고, 종류도 말하지 않았으면 종류가 겹치지 않는 세 곳만 준다.
@@ -289,7 +292,7 @@ const found = (c, why = "", i = 0) => withFamily(c.family, () => {
   const p = parts(c.date), on = `${p.m}월 ${p.d}일 ${p.w}`, tag = safeWhy(why) || c.change || (c.split ? "아이별로 나눠 가기" : i ? "다른 곳" : "AI 추천");
   if (c.split) return `<li><button type="button" class="rc" data-pick="${i}"><span class="t"><small class="tg">${esc(tag)}</small><strong>${esc(on)}</strong><span class="s"><span>${esc(c.split.parts.map(({ slot }) => `${course(slot.name)[0]} ${slot.start}`).join(" + "))}</span></span></span>${CHEV}</button></li>`;
   if (c.visit) { const x = c.visit, state = stateOf(x);
-    return `<li><button type="button" class="rc" data-pick="${i}"><span class="t"><small class="tg">${esc(tag)}</small><strong>${esc(x.name)}</strong><span class="s">${stateTag(x)}<span>${esc([on, shortSite(x.gu)].join(" · "))}</span></span>${briefFacts(x) ? `<span class="s fx">${briefFacts(x)}</span>` : ""}</span><span class="n word"><b>${{ visit: "방문", seat: "예매", ask: x.other.phone ? "전화" : "확인" }[state]}</b></span></button></li>`; }
+    return `<li><button type="button" class="rc" data-pick="${i}"><span class="t"><small class="tg">${esc(tag)}</small><strong>${esc(x.name)}</strong><span class="s">${stateTag(x)}<span>${esc([on, shortSite(x.gu)].join(" · "))}</span></span>${briefFacts(x) ? `<span class="s fx">${briefFacts(x)}</span>` : ""}</span><span class="n word"><b>${{ visit: "방문", seat: x.kind === "cafe" ? "확인" : "예매", ask: x.other.phone ? "전화" : "확인" }[state]}</b></span></button></li>`; }
   const x = c.program || c.slot, [title, site] = c.program ? [x.title, x.library] : course(x.name);
   return `<li><button type="button" class="rc" data-pick="${i}"><span class="t"><small class="tg">${esc(tag)}</small><strong>${esc(c.slot ? `${on} ${x.start}` : on)}</strong><span class="s">${stateTag(x)}<span>${esc([title, shortSite(site)].filter(Boolean).join(" · "))}</span></span></span><span class="n"><b>${x.remaining}</b><small>자리</small></span></button></li>`;
 });
@@ -352,7 +355,7 @@ function lastSaved() {
 }
 const unpack = (o) => {
   const c = { date: o.date, family: o.family, why: o.why, ...(o.change && { change: o.change }) };
-  if (o.visit) { const v = withFamily({ ...o.family, time: "any" }, () => [...visitsOn(o.date), ...seesOn(o.date)].find((x) => x.name === o.visit)); return v && { ...c, visit: v, other: v.other }; }
+  if (o.visit) { const v = withFamily({ ...o.family, time: "any" }, () => [...visitsOn(o.date), ...seesOn(o.date), ...cafesOn(o.date, true)].find((x) => x.name === o.visit)); return v && { ...c, visit: v, other: v.other }; }
   if (o.program) { const p = data.programs.find((x) => x.id === o.program && x.status === "접수중" && x.remaining); return p && { ...c, program: p }; }
   if (o.split) { const split = withFamily(o.family, () => splitPlan(o.date)); return split && { ...c, split }; }
   const slot = seatsOn(o.date, [o.slot.split("|")[0]], { ...o.family, time: "any" }).find((x) => slotKey(x) === o.slot);
