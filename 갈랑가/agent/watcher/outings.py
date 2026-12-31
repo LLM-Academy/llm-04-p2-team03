@@ -45,7 +45,7 @@ def ages(text):
         return [math.ceil(int(m[1]) / 12), 99], []
     if "어린이" in text and "성인" in text:
         # 체육관과 수영장은 어린이 요금만 적고 몇 살부터인지 적지 않은 곳이 많다.
-        return [0, 99], [] if re.search(r"유아|초등학생 이하", text) else [{"kind": "under", "n": 7, "text": "초등학생이 아니어도 되는지"}]
+        return [0, 99], [] if re.search(r"유아|초등학생 이하|7세 이하", text) else [{"kind": "under", "n": 7, "text": "초등학생이 아니어도 되는지"}]
     if screen.born(text) or re.search(r"\d\s*[~-]\s*\d+\s*세|초등.*\d\s*[~-]\s*\d\s*학년", text):
         return screen.ages(text), screen.rules(text)
     if m := re.search(r"(\d+)세\s*(?:이상|부터)", text):
@@ -54,7 +54,7 @@ def ages(text):
         return [0, 6], []
     if re.search(r"초등학생 이상|초·중·고", text):
         return [7, 99], []
-    if re.search(r"누구나|전체|전 ?연령|모든 연령|(?:문구|제한 안내) 없음|^\"?시민|미만은 보호자", text):
+    if re.search(r"누구나|전체|전 ?연령|모든 연령|(?:문구|제한 안내) 없음|^\"?시민|미만은 보호자|미성년자는 (?:성인 )?보호자|유아 포함", text):
         return [0, 99], []
     return None, []
 
@@ -128,12 +128,14 @@ def wanted(p):
 
 
 def outside(p, where):
-    """공원이나 숲처럼 비가 오면 추천하지 않을 곳."""
+    """공원이나 숲처럼 비가 오면 추천하지 않을 곳. 장소와 다르면 `실내외` 칸에 적은 것을 따른다."""
+    if p.get("실내외"):
+        return p["실내외"] == "야외"
     return where["운영처종류"] in OUTDOOR or p["대표종류"] == "자연"
 
 
 def url_of(p):
-    return next((u for u in (p["신청주소"] if p["신청방식"] == "예약" else "", p["출처URL"], p["신청주소"]) if u.startswith("http")), "")
+    return next((u for u in (p["신청주소"] if p["신청방식"] == "예약" else "", p["출처URL"], p["신청주소"]) if u.startswith("http")), "").split(" ")[0]  # 주소 뒤에 다른 출처나 메모를 적었으면 첫 주소로 간다
 
 
 def shown(p, places, days):
