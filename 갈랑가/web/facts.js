@@ -8,7 +8,6 @@ const feeAs = (f) => (!f || UNKNOWN.test(f) ? "" : f);
 // 안내에서 옮기다 끊긴 말("36개월 미만 …")은 숫자로 바꾸고, 자료 담당자가 적어 둔 말은 뺀다.
 const brokenAge = (s) => (/…|"/.test(s.target || "") && s.ages ? `만 ${s.ages[0]}세부터${s.ages[1] < 20 ? ` 만 ${s.ages[1]}세까지` : ""}` : s.target);
 const whatAs = (s) => (s.what || "").replace(/\(?"[^"]*"\)?/g, "").trim().replace(/^(?:시설|공원)?\s*자유 (?:이용|관람)\((.+)\)$/, "$1");
-const whatSay = (s) => `${josa(whatAs(s), "이", "가")} 안내에 적혀 있어요.`;
 const ageAs = (t) => (!t || /안내에 나이가 없음/.test(t) ? "" : NO_LIMIT.test(t) ? "나이 제한 안내가 없어요" : t);
 // 안내의 짧은 말들. 같은 말이 두 번 나오거나 이미 다른 줄에 있는 것은 뺀다.
 const tipsOf = (s) => [...new Set((s.tip || "").split(" · ").map((x) => x.trim()).filter((x) => x && !(s.what || "").includes(x) && !/표기 따름/.test(x)))];
@@ -27,15 +26,14 @@ function briefFacts(s) {
 }
 
 // 부모가 콕 집어 말한 체험. AI가 "농가체험"을 "자연"으로 넓혀 찾으면 못 찾은 것을 알 수 없어 코드가 부모의 말에서 직접 본다.
-// near는 이름이 비슷해 먼저 보여 줄 곳을 찾는 말이다. 비슷한 곳이 있어도 바로 그 체험이라고 하지는 않는다.
-const WANTS = [["농가체험", /농가|농장|농촌|수확|딸기\s*(따|체험)|목장/, /농촌|농장|목장|딸기/]];
+const WANTS = [["농가체험", /농가|농장|농촌|수확|딸기\s*(따|체험)|목장/]];
 // 종류나 때를 말한 것("실내 체험", "갈 만한 체험")은 콕 집은 것이 아니다.
 const LOOSE = /(한|는|은|을|할|갈|볼|던|운|른|로|요일|학생|학년|초[1-6일이삼사오육]|중[1-3]|내일|오늘|모레|에서|이랑|하고)$|^(아이|아기|유아|초등|어린이|가족|주말|평일|겨울|방학|무료|실내|실외|야외|오전|오후|당일|이색|각종|여러|무슨|어떤|이런|그런|다른|좋은|안전|과학|자연|미술|전시|공연|역사|문화|역사문화|운동|놀이|동물|교육|만들기|광주)$/;
 function wantOf(said) {
   const w = WANTS.find(([, re]) => re.test(said));
-  if (w) return { name: /딸기/.test(said) ? "딸기 체험" : /목장/.test(said) ? "목장 체험" : w[0], near: w[2] };  // 부모가 한 말로 부른다
+  if (w) return { name: /딸기/.test(said) ? "딸기 체험" : /목장/.test(said) ? "목장 체험" : w[0] };  // 부모가 한 말로 부른다
   const m = [...said.matchAll(/([가-힣]{2,6})\s*체험/g)].map((x) => x[1]).find((x) => !LOOSE.test(x) && !/체험관/.test(said.slice(said.indexOf(x), said.indexOf(x) + x.length + 4)));
-  return m ? { name: `${m}체험`, near: new RegExp(m) } : null;
+  return m ? { name: `${m}체험` } : null;
 }
 // 못 찾았다는 말은 화면이 한 번만 한다. AI의 이유에서는 그 말을 빼고 무엇을 할 수 있는지만 남긴다.
 // miss를 할 수 있다고 쓴 문장도 뺀다. 제목은 못 찾았다고 하는데 이유는 된다고 하면 어긋난다.

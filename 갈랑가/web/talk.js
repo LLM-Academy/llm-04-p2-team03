@@ -50,12 +50,12 @@ function understand(a) {
   if (!dates.length) return { error: `찾을 수 있는 날은 ${data.days[0]}부터 ${data.days.at(-1)}까지. 날짜를 모르면 ask_parent로 물을 것` };
   if (PLACES[a.place] && !venuesOf(a.place).length) return { error: "그곳은 지금 자료가 없음. place=any로 다른 곳을 찾을 것" };
   // 콕 집어 말한 것(도자기)은 부모의 말에 정말 있을 때만 쓴다.
-  const [spot, type] = LISTED[a.place] || [], kind = type || (TYPES.includes(a.kind) ? a.kind : ""), wish = (a.wish || "").trim(), said = [talk.text, ...talk.contents.flatMap((c) => c.parts.map((p) => p.text || ""))].join(" ");
+  const [spot, type] = LISTED[a.place] || [], kind = type || (TYPES.includes(a.kind) ? a.kind : ""), wish = ((w) => (kind && w.replace(kind, "").trim()) || w)((a.wish || "").trim()), said = [talk.text, ...talk.contents.flatMap((c) => c.parts.map((p) => p.text || ""))].join(" ");
   const same = !talk.prev && home?.at || "";  // 날만 바꿀 때는 가려던 곳을 먼저 찾는다
   const venues = PLACES[a.place] ? venuesOf(a.place) : kind ? Object.keys(data.venues).filter((v) => data.venues[v].kinds?.includes(kind)) : [];
   const { guessed, on, at, ...base } = home || family;
   if (told.length && !talk.trial) keepKids({ ...base, kids, people: kids.length + (adults || 1), time: "any", guessed: !adults });
-  return { kind, tilt: tiltOf(kind ? { ...a, more: [] } : a, said), wish: spot || same || (wish && wish.length <= 12 && said.includes(wish) && !(kind && (kind.includes(wish) || wish.includes(kind))) ? wish : ""), want: spot || same ? null : wantOf(parentSaid(talk)), dates, guessed: !adults, family: { ...base, kids, people: kids.length + (adults || 1), time: ["am", "pm"].includes(a.time) ? a.time : "any" }, venues: kind && !venues.length ? ["none"] : venues, place: PLACES[a.place] ? a.place : "" };
+  return { kind, tilt: tiltOf(kind ? { ...a, more: [] } : a, said), wish: spot || same || (wish && wish.length <= 12 && said.includes(wish) && !(kind && (kind.includes(wish) || wish.includes(kind))) ? wish : wantOf(parentSaid(talk))?.name || ""), dates, guessed: !adults, family: { ...base, kids, people: kids.length + (adults || 1), time: ["am", "pm"].includes(a.time) ? a.time : "any" }, venues: kind && !venues.length ? ["none"] : venues, place: PLACES[a.place] ? a.place : "" };
 }
 
 // 왜 못 가는지. AI가 다음 방법을 고를 때 본다.
@@ -85,18 +85,26 @@ const seenBefore = (c, u) => talk.shown.some((s) => s.name === nameOf(c) && (s.d
 const brief = (s) => ({ date: s.date, weekday: parts(s.date).w, name: s.name, ...factsOf(s), start: s.start, status: STATE[stateOf(s)][0] });
 
 // 찾는 동안 보여 줄 줄. 숫자는 모두 지금 자료에서 센 것이다.
-function didSteps(u, many, got, alike) {
+function didSteps(u, many, got) {
   const day = u.dates.map(short).join(", "), kids = names(family.kids), all = [...(data.spots || []), ...Object.values(data.venues)];
   const shut = (data.spots || []).filter((s) => u.dates.every((d) => s.closed[d])), left = all.filter((s) => !shut.includes(s)), apart = left.filter((s) => who(s).length < family.kids.length).length;
-  const what = u.want?.name || u.wish, kind = u.kind ? typeName(u.kind) : tiltText(u.tilt);
+  const what = u.wish, kind = u.kind ? typeName(u.kind) : tiltText(u.tilt);
   return [
     [`${day}에 여는 곳 확인 중`, shut.length ? `${day}에 쉬는 ${shut.length}곳을 뺐어요` : `${day}에 여는 곳을 확인했어요`],
     [`${kids} 나이에 맞는 체험 검색 중`, apart ? `${kids} 나이에 안 맞는 ${apart}곳을 뺐어요` : `${kids} 나이에 맞는지 확인했어요`],
-    ...(what ? [[`${josa(what, "이", "가")} 있는지 찾는 중`, talk.missed ? `${josa(what, "은", "는")} 못 찾아서 ${alike ? "이름이 비슷한 곳을 먼저 볼게요" : "대신 갈 곳을 볼게요"}` : `${josa(what, "이", "가")} 있는 곳을 찾았어요`]] : []),
+    ...(what ? [[`${josa(what, "이", "가")} 있는지 찾는 중`, talk.missed ? `${josa(what, "은", "는")} 아직 못 찾았어요` : `${josa(what, "이", "가")} 있는 곳을 찾았어요`]] : []),
     [`${kind ? `${kind} 중에서 ` : ""}남은 자리와 이용 규정 확인 중`, many ? `${kind ? `${kind} 중에서 ` : ""}갈 수 있는 ${many}곳을 찾았어요` : "이 조건으로 갈 수 있는 곳이 없어요"],
     ...(got > 1 ? [[`${many > 3 ? `${many}곳 중에서 ` : ""}아이와 갈 곳 고르는 중`, "아이와 갈 곳을 골랐어요"]] : []),
   ];
 }
+
+// 콕 집어 말한 것과 뜻이 같은 말. 자료의 이름이 부모의 말과 달라도 찾게 한다. "새해맞이 송편"은 해맞이가 아니다.
+const SAME = [["해돋이", "일출", "(?<!새)해맞이"], ["도자기", "도예", "물레"], ["베이킹", "제빵", "빵"], ["목공", "목재"]];
+const wordsOf = (wish) => {
+  const w = wish.replace(/\s/g, ""), core = w.replace(/(명소|장소|체험|구경|보기|만들기|따기|타기|하기|놀이|행사)$/, "");
+  return new RegExp((SAME.find((g) => g.some((s) => w.includes(s.replace("(?<!새)", "")))) || [((s) => (s.length > 1 ? s : `(?<![가-힣])${s}`))((core.length > 1 ? core : w).replace(/[^가-힣a-zA-Z0-9]/g, ""))]).join("|"), "i");
+};
+
 function findSeats(a) {
   if (talk.finds >= MAX_FIND) return { error: "더 찾을 수 없음. 지금까지 찾은 것으로 suggest_change나 answer를 부를 것" };
   const u = understand(a);
@@ -120,10 +128,8 @@ function findSeats(a) {
       return { found: found.map((o) => ({ id: keep({ slot: o.slot, date: o.date, change: o.say }), change: o.say, ...brief(o.slot) })) };
     }
     // 자리까지 확인한 것을 앞에, 자리를 우리가 읽지 못하는 곳을 뒤에 둔다. 콕 집어 말한 것이 이름에 있으면 맨 앞이다.
-    const near = (x) => !!u.want && u.want.near.test(x.name);
-    const named = (x) => near(x) || wished(x);
-    const wished = (x) => !!u.wish && x.name.replace(/\s/g, "").includes(u.wish.replace(/\s/g, ""));
-    const look = (venues, kind, anywhere) => {
+    const words = u.wish && wordsOf(u.wish), wished = (x) => !!words && ((s) => words.test(u.wish.length > 1 ? s.replace(/\s/g, "") : s))(`${x.name} ${x.c?.visit?.what || ""}`);
+    const look = (venues, kind, anywhere, only) => {
       const ready = u.dates.flatMap((d) => {
         const slots = seatsOn(d, venues).filter(once).map((s) => ({ c: { slot: s, date: d }, ...brief(s) }));
         const programs = !anywhere || family.after ? [] : data.programs.filter((p) => (p.days || p.start === p.end) && !p.open_end && p.status === "접수중" && p.remaining && `program|${p.id}` !== family.not && runs(p, d) && (!kind || p.kinds?.includes(kind)) && who(p).length === family.kids.length && p.remaining >= need({ ...p, guardian: false }) && !clash(p))
@@ -137,12 +143,15 @@ function findSeats(a) {
       const show = (list) => list.map(({ c, ...rest }) => ({ id: keep(c), ...rest }));
       // 시설을 콕 집었으면 시간 순서 그대로 둔다. 아니면 rank.js의 점수로 순서를 정하고, 종류도 말하지 않았으면 종류가 겹치지 않는 세 곳만 준다.
       if (!anywhere) return show(all.sort((a, b) => wished(b) - wished(a)).slice(0, 9));
-      const called = (f) => wished(f) || near(f), named = byRank(all.filter(called), "", u.tilt), others = all.filter((f) => !called(f));
+      const named = byRank(all.filter(wished), "", u.tilt), others = all.filter((f) => !wished(f));
+      if (named.length || only) { talk.many = new Set(named.map((f) => f.name)).size; return show(named.slice(0, 9)); }
       const three = kind ? null : show(pickThree(others, u.dates[0], u.tilt));
       if (three) talk.three = three.map((f) => f.id);
       return [...show(named.slice(0, 9)), ...(three || show(byRank(others, "", u.tilt).slice(0, 15 - Math.min(named.length, 9))))];
     };
-    const found = look(u.venues, u.kind, !u.place), many = talk.many;
+    let found = look(u.venues, u.kind, !u.place);
+    // 콕 집어 말한 것은 자료에 다른 종류로 적혀 있어도 찾는다(눈썰매는 놀이로 적혀 있다).
+    if (words && u.kind && !u.place && !found.some((f) => wished({ ...f, c: talk.seen.get(f.id) }))) { const other = look(Object.keys(data.venues), "", true, true); if (other.length) found = other; }
     // 가고 싶은 곳이 막혔으면 같은 날 같은 종류의 다른 곳을 AI가 묻기 전에 함께 준다. 같은 종류가 없으면 다른 종류를 준다.
     let instead = [];
     if (u.place && !found.length) {
@@ -150,25 +159,17 @@ function findSeats(a) {
       instead = look(Object.keys(data.venues).filter((v) => !u.venues.includes(v) && data.venues[v].kinds?.includes(type)).concat("none"), type, true);
       if (!instead.length) instead = look([], "", true);
     }
-    // 콕 집은 체험과 이름이 비슷한 곳은 종류가 달라도 맨 앞에 둔다. AI가 종류를 "자연"으로 넓혀 찾아 빠지는 일이 있다.
-    if ((u.want || u.wish) && !u.place && a.how === "together") {
-      const three = talk.three, more = look([], "", true).filter((x) => named(x) && !found.some((f) => f.name === x.name)).slice(0, 2);
-      talk.three = three;
-      found.unshift(...more);
-      found.sort((x, y) => named(y) - named(x));
-      if (found.some(named)) talk.three = null;
-    }
-    const exact = u.want && found.some((x) => x.name.replace(/\s/g, "").includes(u.want.name.replace(/체험$/, "")));
-    if (u.want && !exact) talk.missed = u.want.name;
-    else if (u.wish) talk.missed = found.some(wished) ? "" : u.wish;
-    else if (u.kind) talk.missed = found.length ? "" : typeName(u.kind);
-    if (plain) trail(didSteps(u, many, found.length, found.some(named)));
+    // 못 찾은 뒤에 AI가 그 말을 빼고 다시 찾아도 못 찾았다는 것은 그대로 둔다.
+    if (u.wish) talk.missed = found.some((f) => wished({ ...f, c: talk.seen.get(f.id) })) ? "" : u.wish;
+    else if (u.kind && !talk.lack) talk.missed = found.length ? "" : typeName(u.kind);
+    talk.lack = !!talk.missed && !u.place && (!!u.wish || !!talk.lack);
+    if (plain) trail(didSteps(u, talk.many, found.length));
     const blocked = u.dates.flatMap((d) => (u.venues.length ? u.venues.filter((v) => data.venues[v]) : Object.keys(data.venues)).map((v) => ({ date: d, name: data.venues[v].name, why: blockedBy(v, d) })).filter((b) => b.why));
     // 처음 말한 곳을 기억한다. AI가 대신할 곳을 찾느라 다른 이름을 넣어도 바꾸지 않는다.
     if (u.place && !(talk.wanted?.why && talk.wanted.place !== u.place)) talk.wanted = { ...u, why: found.length ? "" : [...new Set(blocked.map((b) => b.why))][0] || "" };
     if (instead.length) step(`${talk.wanted.why || "자리가 없음"}. 같은 날 다른 곳을 고르는 중`);
     else if (!found.length) step(`${[...new Set(blocked.map((b) => b.why))].slice(0, 2).join(", ") || "자리가 없음"}. 다른 방법을 찾는 중`);
-    return { found, ...(found.length && !u.kind && !u.wish && !u.place && { next: `${tiltText(u.tilt) ? `부모의 말대로 ${tiltText(u.tilt)} 고른 것임. why는 heard와 이어서 쓰되 kind와 where로 확인되는 것만 쓸 것` : "종류를 말하지 않아 서로 다른 종류로 고른 것임"}. 부모가 싫다고 한 것만 빼고 이 순서 그대로 모두 answer에 넣을 것` }), ...(instead.length && { instead, next: "부모가 그곳만 된다고 못박지 않았으면 instead에서 골라 answer로 끝낼 것" }), ...(u.want && talk.missed && { note: `"${u.want.name}"은 찾지 못했고 그 말은 화면이 먼저 함. why에는 못 찾았다거나 다르다는 말을 쓰지 말고, 그곳에서 무엇을 할 수 있는지만 한 문장으로 쓸 것${found.some(near) ? `. ${found.filter(near).map((x) => x.id).join(", ")}은 이름이 비슷한 곳이니 맨 앞에 넣을 것` : ""}` }), ...(!u.want && u.wish && talk.missed && { note: `이름에 "${u.wish}"가 있는 곳은 없음. 대신 갈 곳으로만 고를 것` }), blocked: blocked.slice(0, 10), finds_left: MAX_FIND - talk.finds };
+    return { found, ...(found.length && !u.kind && !u.wish && !u.place && { next: `${tiltText(u.tilt) ? `부모의 말대로 ${tiltText(u.tilt)} 고른 것임. why는 heard와 이어서 쓰되 kind와 where로 확인되는 것만 쓸 것` : "종류를 말하지 않아 서로 다른 종류로 고른 것임"}. 부모가 싫다고 한 것만 빼고 이 순서 그대로 모두 answer에 넣을 것` }), ...(instead.length && { instead, next: "부모가 그곳만 된다고 못박지 않았으면 instead에서 골라 answer로 끝낼 것" }), ...(u.wish && talk.missed && { note: `이름에 "${u.wish}"가 있는 곳은 없음. 대신 갈 곳으로만 고를 것` }), blocked: blocked.slice(0, 10), finds_left: MAX_FIND - talk.finds };
   });
 }
 
@@ -259,10 +260,6 @@ const drawTalk = (html, foot = "") => {
   scrollTo(0, 0);
 };
 // AI가 쓴 이유에 숫자나 자리 이야기가 있으면 코드가 확인한 값이 아니므로 빼고 보여 준다.
-// 이름만 비슷한 곳은 AI가 그 체험을 할 수 있다고 쓰기 쉬워, 안내에 적힌 할 거리를 그대로 보여 준다.
-const nearWhy = (c) => (talk.missed && c.visit?.what && talk.cond?.want?.near.test(c.visit.name) ? whatSay(c.visit) : "");
-// 이름도 안 비슷한 곳을 두고 "농촌 체험을 할 수 있어요"라고 쓴 문장은 뺀다.
-const notNear = (why = "") => (talk.missed && talk.cond?.want ? why.split(/(?<=[.!?])\s+/).filter((s) => !talk.cond.want.near.test(s)).join(" ") : why);
 const safeWhy = (said, miss = "", why = goodWhy(said, miss)) => (why && why.length <= 80 && !/\d|자리|마감|무료|예약/.test(why) ? why : "");
 // 알아들은 날에는 해도 적는다. AI가 해를 잘못 읽어도 부모가 알아볼 수 있다. 같은 해는 한 번만 적는다.
 const daysAs = (dates) => dates.map((d, i) => { const p = parts(d), y = d.slice(0, 4); return `${dates[i - 1]?.slice(0, 4) === y ? "" : `${y}년 `}${p.m}월 ${p.d}일 ${p.w}`; }).join(", ");
@@ -304,7 +301,7 @@ function showResult(note = againNote()) {
   const first = live[0], at = first?.slot ? Object.keys(PLACES).find((k) => PLACES[k][1](first.slot.venue)) : "", nick = at ? at !== w?.place && NICK[at] : first?.visit?.name, there = nick && nick.length <= 7 ? `우리 ${esc(nick)} 갈까요?` : "우리 여기는 어때요?";
   // "챙겨 놨어요"는 나이와 자리를 확인한 곳이 하나라도 있을 때만 말한다.
   const sure = live.some((c) => c.split || withFamily(c.family || family, () => ((x) => !noLimit(x) && ["ready", "visit"].includes(stateOf(x)))(c.slot || c.program || c.visit)));
-  const title = !live.length ? "찾아 둔 곳이<br>그새 다 찼네요" : w ? w.why === "마감" ? `${esc(josa(NICK[w.place], "은", "는"))} 벌써 다 찼네요.<br>${there}` : `${esc(josa(NICK[w.place], "은", "는"))} 어려워요.<br>${there}` : talk.missed ? `${esc(josa(talk.missed, "은", "는"))} 못 찾았어요.<br>${there}` : live.some((c) => c.split) ? "우리 나눠서 갈까요?<br>그러면 갈 수 있어요" : `${live.length}곳 ${sure ? "챙겨 놨어요!" : "찾았어요"}<br>${live.length > 1 ? "어디가 끌려요?" : "여기는 어때요?"}`;
+  const title = !live.length ? "찾아 둔 곳이<br>그새 다 찼네요" : w ? w.why === "마감" ? `${esc(josa(NICK[w.place], "은", "는"))} 벌써 다 찼네요.<br>${there}` : `${esc(josa(NICK[w.place], "은", "는"))} 어려워요.<br>${there}` : talk.lack ? `${esc(talk.missed)} 말고<br>갈 수 있는 곳이에요` : talk.missed ? `${esc(josa(talk.missed, "은", "는"))} 못 찾았어요.<br>${there}` : live.some((c) => c.split) ? "우리 나눠서 갈까요?<br>그러면 갈 수 있어요" : `${live.length}곳 ${sure ? "챙겨 놨어요!" : "찾았어요"}<br>${live.length > 1 ? "어디가 끌려요?" : "여기는 어때요?"}`;
   const card = (c, i) => (c.gone ? `<li><div class="rc gone"><span class="t"><small class="tg">마감됨</small><strong>${esc(c.gone.when)}</strong><span class="s"><span>${esc(c.gone.name)}</span></span></span></div></li>` : found(c, c.why, i));
   drawTalk(`<h2 class="big">${title}</h2>${understood()}${note ? `<p class="sub">${esc(note)}</p>` : ""}${w && w.why !== "마감" ? `<p class="sub">${esc(`${PLACES[w.place][0]}: ${w.why}`)}</p>` : ""}<ul class="cards">${list.map(card).join("")}</ul>${wantedToo()}${seenAt(live)}`,
     `${keepIt()}<button type="button" class="go ghost" data-retry>원하는 곳이 없어요</button>`);
@@ -336,7 +333,7 @@ const pack = (c) => { const p = parts(c.date), x = c.program || c.slot;
 // 처음에 물어본 말. 다시 추천받았어도 맨 처음 말을 쓴다. 내 나들이에서 바꾸려고 앱이 대신 적은 말이면 앞 나들이의 것을 쓴다.
 const firstOf = (t) => t.ask ?? (t.prev ? firstOf(t.prev) : t.text);
 function remember(open = true) {
-  try { sessionStorage.setItem(LAST, JSON.stringify({ at: Date.now(), open, text: talk.text, ask: firstOf(talk), said: saidSoFar(talk), shown: talk.shown, cond: talk.cond, wanted: talk.wanted, missed: talk.missed, list: talk.list.filter((c) => !c.gone).map(pack) })); } catch { /* 기억 없이 계속 */ }
+  try { sessionStorage.setItem(LAST, JSON.stringify({ at: Date.now(), open, text: talk.text, ask: firstOf(talk), said: saidSoFar(talk), shown: talk.shown, cond: talk.cond, wanted: talk.wanted, missed: talk.missed, lack: talk.lack, list: talk.list.filter((c) => !c.gone).map(pack) })); } catch { /* 기억 없이 계속 */ }
 }
 function lastSaved() {
   try { const l = JSON.parse(sessionStorage.getItem(LAST)); return l && Date.now() - l.at < LAST_FOR && l.list?.length ? l : null; } catch { return null; }
@@ -352,7 +349,7 @@ const unpack = (o) => {
 function showLast() {
   const l = lastSaved();
   if (!l || !data || $("talk-go").disabled) return;
-  talk = { text: l.text, ask: l.ask, said: l.said, shown: l.shown, cond: l.cond, wanted: l.wanted, missed: l.missed, steps: [], seen: new Map(), old: true, list: l.list.map((o) => unpack(o) || { gone: o.label, date: o.date }) };
+  talk = { text: l.text, ask: l.ask, said: l.said, shown: l.shown, cond: l.cond, wanted: l.wanted, missed: l.missed, lack: l.lack, steps: [], seen: new Map(), old: true, list: l.list.map((o) => unpack(o) || { gone: o.label, date: o.date }) };
   titleTalk(titleOf(l.text));
   if (stack.at(-1)?.name !== "talk") open({ name: "talk" });
   const m = Math.floor((Date.now() - l.at) / 60000);
@@ -365,6 +362,22 @@ function showNone(note = againNote()) {
   const v = data.venues[venuesOf(talk.wanted?.place)[0]], w = talk.wanted?.why ? talk.wanted : null;
   drawTalk(`${ART.find}<h2 class="big">${talk.prev ? "다른 곳은 더 못 찾았어요.<br>다른 날도 볼까요?" : "이번엔 못 찾았어요.<br>우리 다른 날도 볼까요?"}</h2>${understood()}${note ? `<p class="sub">${esc(note)}</p>` : ""}${w ? `<p class="sub">${esc(`${w.dates.map(short).join(", ")} ${PLACES[w.place][0]}: ${w.why}`)}</p>` : ""}${talk.cond ? "" : '<p class="sub">가고 싶은 날이랑 아이 나이를 같이 적어 줘요.</p>'}${wantedToo()}`,
     `${keepIt()}${v ? `<a class="txt" href="${link(v.url)}" target="_blank" rel="noopener">공식 예약 페이지 보기</a>` : ""}<button type="button" class="go" data-browse>직접 둘러보기</button>${seenBtn()}`);
+}
+
+// 콕 집어 말한 것이 자료에 없으면 상관없는 곳을 추천처럼 내놓지 않는다. 없다고 먼저 말하고, 보겠다고 할 때만 보여 준다.
+function showLack(note = againNote()) {
+  talk.show = showLack;
+  const kind = talk.cond.kind;
+  drawTalk(`${ART.find}<h2 class="big">${esc(talk.missed)}에 맞는 곳은<br>아직 못 찾았어요</h2>${understood()}${note ? `<p class="sub">${esc(note)}</p>` : ""}<p class="sub">우리 자료에서 그날 갈 수 있는 곳을 못 찾은 거예요. 다른 데서는 할 수도 있어요.</p>`,
+    `<button type="button" class="go" data-instead>${kind ? `다른 ${esc(typeName(kind))} 보기` : "다른 나들이 보기"}</button>${seenBtn()}`);
+  boxDock("다르게 말해 보기");
+  $("talk-text").value = "";
+}
+function showInstead() {
+  talk.list = talk.held;
+  mark("결과", talk.list.map((c) => { const { when, name } = pack(c).label; return `${when} ${name}`; }).join(" / "));
+  showResult();
+  remember();
 }
 
 function showOffer(note = againNote()) {
@@ -398,16 +411,17 @@ async function finish(name, a) {
   if (talk.three && picks.every((p) => talk.three.includes(p.id))) picks.sort((a, b) => talk.three.indexOf(a.id) - talk.three.indexOf(b.id));
   const why = new Map(picks.map((p) => [talk.seen.get(p.id), p.why])), list = picks.length ? await recheck(picks.map((p) => p.id)) : [];
   if (picks.length && !list.length && talk.finds < MAX_FIND) return { error: "그사이 자리가 참. 다른 것을 찾을 것" };
-  if (list.length) mark("결과", list.map((c) => { const { when, name } = pack(c).label; return `${when} ${name}`; }).join(" / "));  // 못 찾았을 때는 남기지 않는다
+  const lack = name === "answer" && list.length && talk.lack;
+  if (list.length && !lack) mark("결과", list.map((c) => { const { when, name } = pack(c).label; return `${when} ${name}`; }).join(" / "));  // 못 찾았을 때는 남기지 않는다
   if (!list.length) showNone();
   else if (name === "suggest_change") {
     [talk.offer] = talk.list = list.slice(0, 1);
     showOffer();
   } else {
     const whyOf = (c) => [...why].find(([k]) => k.date === c.date && (k.slot?.venue === c.slot?.venue) && k.program?.id === c.program?.id && k.visit?.name === c.visit?.name)?.[1];
-    talk.list = list.map((c) => ({ ...c, why: nearWhy(c) || safeWhy(notNear(whyOf(c)), talk.missed), ...(talk.missed && { miss: talk.missed }) }));
-    showResult();
-    remember();
+    const made = list.map((c) => ({ ...c, why: safeWhy(whyOf(c), talk.missed) }));
+    if (lack) { talk.held = made.map((c) => ({ ...c, why: "다른 나들이", miss: talk.missed })); talk.list = []; showLack(); }
+    else { talk.list = made; showResult(); remember(); }
   }
   return null;
 }
@@ -561,6 +575,7 @@ $("scr-talk").addEventListener("click", (e) => {
   if (b.dataset.edit !== undefined) { const said = talk.text; after = () => { $("talk-text").value = said; $("talk-text").focus(); }; back(); }
   if (b.dataset.again !== undefined) readAgain();
   if (b.dataset.retry !== undefined) askWhy();
+  if (b.dataset.instead !== undefined) showInstead();
   if (b.dataset.seen !== undefined) showSeen();
   if (b.dataset.browse !== undefined) leave(() => goTab("find"));
 });
