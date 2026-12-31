@@ -69,8 +69,8 @@ function pickThree(list, day, tilt = NO_TILT) {
   const some = (from, test) => { const left = from.filter(test); return left.length ? left : from; };  // 맞는 곳이 있으면 그것만, 없으면 그대로
   const single = (f) => new Set(fine.filter((o) => sure(o) && kind(o) === kind(f)).map((o) => o.name)).size < 2;
   const roomy = (from) => (tilt.where === "outdoor" ? from : some(from, (f) => wanted(f) || sure(f) && !single(f)));
-  // 맨 앞에 있는 곳과 같은 종류에서 점수가 비슷한 곳을 모아, 그날 차례인 곳을 고른다.
-  const spin = (from, n = turnOf(day)) => {
+  // 맨 앞에 있는 곳과 같은 종류에서 점수가 비슷한 곳을 모아, 그날 차례인 곳을 고른다. 하루에 한 칸씩 간다. turnOf처럼 두 칸씩 가면 두 곳뿐일 때 한 주 내내 같은 곳이 나온다.
+  const spin = (from, n = Math.round(Date.parse(day) / 86400000)) => {
     if (!from.length) return null;
     const score = (f) => rankScore(itemOf(f), false, tilt), near = from.filter((f) => kind(f) === kind(from[0]) && score(f) >= score(from[0]) - SPREAD);
     const names = [...new Set(near.map((f) => f.name))].sort((a, b) => mix(a) - mix(b));
