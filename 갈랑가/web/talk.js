@@ -12,8 +12,8 @@ let talk = null;
 
 // "5살"은 만 나이인지 세는 나이인지 알 수 없다. 태어난 해나 학년을 말했으면 괜찮다.
 const vagueAge = (text) => /(\d+|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s*살/.test(text) && !/만\s*(\d|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)/.test(text);
-// 태어난 달을 모르면 6월로 본다.
-const kidOf = (k) => (k.birth_year ? { year: k.birth_year, ...(!inSchool(k.birth_year) && { month: 6 }) } : k.grade ? { age: k.grade + 6 } : k.age ? { age: k.age } : null);
+// 태어난 달을 모르면 6월로 본다. 학년은 태어난 해로 바꿔 둔다. 나이로만 두면 만 나이인지 모르는 것으로 보아 갈 수 있는 곳이 막힌다.
+const kidOf = (k) => (k.birth_year ? { year: k.birth_year, ...(!inSchool(k.birth_year) && { month: 6 }) } : k.grade ? { year: schoolYear(new Date()) - k.grade - 6 } : k.age ? { age: k.age } : null);
 
 function understand(a) {
   const now = new Date().getFullYear(), told = (a.kids || []).map(kidOf), home = talk.trial || family;  // 정한 나들이를 바꿀 때는 그때의 가족으로 찾는다
@@ -180,12 +180,14 @@ const drawTalk = (html, foot = "") => {
 };
 // AI가 쓴 이유에 숫자나 자리 이야기가 있으면 코드가 확인한 값이 아니므로 빼고 보여 준다.
 const safeWhy = (why) => (why && why.length <= 80 && !/\d|자리|마감|무료|예약/.test(why) ? why : "");
-function understood() {
-  const c = talk.cond;
-  if (!c) return "";
+function heardAs(c) {
   const time = c.family.after ? `${c.family.after} 뒤` : { any: "언제든", am: "오전", pm: "오후" }[c.family.time];
-  return `<p class="cond2"><span>${esc([c.dates.map(short).join(", "), names(c.family.kids), `어른 ${c.family.people - c.family.kids.length}명${c.guessed ? "(말하지 않아 한 명으로 봤어요)" : ""}`, time, c.wish || c.kind, c.tilt && tiltText(c.tilt)].filter(Boolean).join(" · "))}</span><button type="button" data-edit>바꾸기</button></p>`;
+  return [c.dates.map(short).join(", "), names(c.family.kids), `어른 ${c.family.people - c.family.kids.length}명${c.guessed ? "(말하지 않아 한 명으로 봤어요)" : ""}`, time, c.wish || c.kind, c.tilt && tiltText(c.tilt)].filter(Boolean).join(" · ");
 }
+// 알아들은 내용. 뜻이 다르면 부모가 눌러 더 꼼꼼한 AI가 같은 말을 한 번 다시 읽게 한다. 기억해 둔 답에는 다시 읽을 말이 남아 있지 않아 두지 않는다.
+const understood = () => (talk.cond ? `<p class="cond2"><span>${esc(heardAs(talk.cond))}</span><button type="button" data-edit>바꾸기</button>${talk.contents && !talk.again ? '<button type="button" data-again>다르게 알아들었어요</button>' : ""}</p>` : "");
+// 다시 읽은 뜻이 처음과 같으면 그렇다고 알린다.
+const againNote = () => (!talk.again || talk.kept || !talk.cond ? "" : talk.before && heardAs(talk.before) === heardAs(talk.cond) ? "다시 읽어도 같은 뜻으로 이해했어요. 바꾸기를 눌러 조금 다르게 말해 줘요." : "말을 다시 읽고 찾은 결과예요.");
 const seenAt = (list) => { const t = list.filter((c) => !c.visit).flatMap((c) => (c.split ? c.split.parts.map((p) => p.slot) : [c.slot || c.program])).map((x) => x.checked).sort()[0]; return t ? `<p class="sub">${esc(`${short(t.slice(0, 10))} ${t.slice(11)}`)} 이후에 확인한 자리예요. 그새 찰 수 있고, 아직 예약된 건 아니에요.</p>` : ""; };
 // 결과 카드. 작은 꼬리표, 큰 날짜, 장소 세 줄에 남은 자리를 오른쪽에 크게 둔다. 누르면 자세히 보는 화면이 열린다.
 const found = (c, why = "", i = 0) => withFamily(c.family, () => {
@@ -209,7 +211,8 @@ function wantedToo() {
   });
 }
 // 결과 화면. 새로 찾았을 때와 기억해 둔 답을 다시 보여 줄 때 함께 쓴다.
-function showResult(note = "") {
+function showResult(note = againNote()) {
+  talk.show = showResult;
   const list = talk.list, live = list.filter((c) => !c.gone), w = talk.wanted?.why ? talk.wanted : null;
   // 대신 갈 곳은 맨 앞 하나의 이름을 부른다. 이름이 길거나 같은 곳이면 "여기"라고 한다.
   const first = live[0], at = first?.slot ? Object.keys(PLACES).find((k) => PLACES[k][1](first.slot.venue)) : "", nick = at ? at !== w?.place && NICK[at] : first?.visit?.name, there = nick && nick.length <= 7 ? `우리 ${esc(nick)} 갈까요?` : "우리 여기는 어때요?";
@@ -250,10 +253,17 @@ function showLast() {
   try { sessionStorage.setItem(LAST, JSON.stringify({ ...l, open: true })); } catch { /* 기억 없이 계속 */ }
 }
 
-function showNone() {
+function showNone(note = againNote()) {
+  talk.show = showNone;
   const v = data.venues[venuesOf(talk.wanted?.place)[0]], w = talk.wanted?.why ? talk.wanted : null;
-  drawTalk(`${ART.find}<h2 class="big">이번엔 못 찾았어요.<br>우리 다른 날도 볼까요?</h2>${understood()}${w ? `<p class="sub">${esc(`${w.dates.map(short).join(", ")} ${PLACES[w.place][0]}: ${w.why}`)}</p>` : ""}${talk.cond ? "" : '<p class="sub">가고 싶은 날이랑 아이 나이를 같이 적어 줘요.</p>'}${wantedToo()}`,
+  drawTalk(`${ART.find}<h2 class="big">이번엔 못 찾았어요.<br>우리 다른 날도 볼까요?</h2>${understood()}${note ? `<p class="sub">${esc(note)}</p>` : ""}${w ? `<p class="sub">${esc(`${w.dates.map(short).join(", ")} ${PLACES[w.place][0]}: ${w.why}`)}</p>` : ""}${talk.cond ? "" : '<p class="sub">가고 싶은 날이랑 아이 나이를 같이 적어 줘요.</p>'}${wantedToo()}`,
     `${keepIt()}${v ? `<a class="txt" href="${link(v.url)}" target="_blank" rel="noopener">공식 예약 페이지 보기</a>` : ""}<button type="button" class="go" data-browse>직접 둘러보기</button>`);
+}
+
+function showOffer(note = againNote()) {
+  const c = talk.offer;
+  talk.show = showOffer;
+  drawTalk(`<h2 class="big">${esc(c.change)}<br>자리가 있어요!</h2>${understood()}${note ? `<p class="sub">${esc(note)}</p>` : ""}<ul class="cards">${found(c)}</ul>`, '<div class="picks big"><button type="button" data-offer="yes">좋아요</button><button type="button" data-offer="no">다른 건 싫어요</button></div>');
 }
 
 // 끝내는 도구. 화면에 냈으면 null, 다시 해야 하면 AI에 돌려줄 말.
@@ -277,10 +287,8 @@ async function finish(name, a) {
   if (picks.length && !list.length && talk.finds < MAX_FIND) return { error: "그사이 자리가 참. 다른 것을 찾을 것" };
   if (!list.length) showNone();
   else if (name === "suggest_change") {
-    const [c] = list;
-    talk.offer = c;
-    talk.list = [c];
-    drawTalk(`<h2 class="big">${esc(c.change)}<br>자리가 있어요!</h2>${understood()}<ul class="cards">${found(c)}</ul>`, '<div class="picks big"><button type="button" data-offer="yes">좋아요</button><button type="button" data-offer="no">다른 건 싫어요</button></div>');
+    [talk.offer] = talk.list = list.slice(0, 1);
+    showOffer();
   } else {
     const whyOf = (c) => [...why].find(([k]) => k.date === c.date && (k.slot?.venue === c.slot?.venue) && k.program?.id === c.program?.id && k.visit?.name === c.visit?.name)?.[1];
     talk.list = list.map((c) => ({ ...c, why: safeWhy(whyOf(c)) }));
@@ -291,7 +299,7 @@ async function finish(name, a) {
 }
 
 async function callAI() {
-  const res = await fetch(ASK, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ contents: talk.contents }), signal: until(60000) });
+  const res = await fetch(ASK, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ contents: talk.contents, ...(talk.again && talk.contents.length === 1 && { again: true }) }), signal: until(60000) });
   if (!res.ok) throw new Error(res.status);
   return (await res.json()).content;
 }
@@ -318,10 +326,29 @@ async function run() {
     }
     showNone();
   } catch {
-    if (talk === mine) drawTalk(ART.find + '<h2 class="big">지금은 제가<br>찾을 수 없어요</h2><p class="sub">둘러보기에서 날짜랑 종류를 고르면 바로 볼 수 있어요.</p>', '<button type="button" class="go" data-browse>직접 둘러보기</button>');
+    if (talk === mine && mine.first) keepFirst(mine);
+    else if (talk === mine) drawTalk(ART.find + '<h2 class="big">지금은 제가<br>찾을 수 없어요</h2><p class="sub">둘러보기에서 날짜랑 종류를 고르면 바로 볼 수 있어요.</p>', '<button type="button" class="go" data-browse>직접 둘러보기</button>');
   } finally {
     if (talk === mine) $("talk-go").disabled = false;
   }
+}
+// "다르게 알아들었어요"를 누르면 같은 말을 더 꼼꼼한 AI가 한 번 다시 읽는다. 뜻을 읽는 첫 단계만 맡기고 나머지는 하던 대로 한다.
+function readAgain() {
+  const first = talk;
+  if (!first?.contents || first.again || $("talk-go").disabled) return;
+  if (down) return nudge();
+  // 되물은 것과 그 답도 처음 말에 붙여 한 번에 읽게 한다.
+  const parts = first.contents.flatMap((c) => c.parts), more = parts.flatMap((p) => (p.functionCall?.name === "ask_parent" ? [`되물은 말: ${p.functionCall.args.question}`] : p.text?.startsWith("부모의 답: ") ? [p.text] : []));
+  talk = { text: first.text, contents: [{ role: "user", parts: [{ text: [first.contents[0].parts[0].text, ...more].join("\n") }] }], seen: new Map(), steps: [], finds: 0, calls: 0, asked: first.asked, trial: first.trial, again: true, first, before: first.cond };
+  step("다시 확인하는 중");
+  run();
+}
+// 다시 읽지 못하면 처음 찾은 결과를 그대로 보여 준다.
+function keepFirst(mine) {
+  talk = mine.first;
+  talk.again = talk.kept = true;
+  $("talk-go").disabled = false;
+  talk.show("다시 읽지 못해서 처음 찾은 결과를 그대로 보여 줘요.");
 }
 // 전화번호와 이메일은 보내기 전에 지운다.
 const clean = (text) => text.replace(/[\w.+-]+@[\w.-]+/g, "").replace(/\d{2,3}[-\s.]?\d{3,4}[-\s.]?\d{4}/g, "").trim().slice(0, 200);
@@ -390,6 +417,7 @@ $("scr-talk").addEventListener("click", (e) => {
   if (offer === "no") showNone();
   // 조건이 다르면 홈으로 돌아가 하던 말을 고쳐 쓴다.
   if (b.dataset.edit !== undefined) { const said = talk.text; after = () => { $("talk-text").value = said; $("talk-text").focus(); }; back(); }
+  if (b.dataset.again !== undefined) readAgain();
   if (b.dataset.none !== undefined) leave(() => goTab("alert"));
   if (b.dataset.browse !== undefined) leave(() => goTab("find"));
 });

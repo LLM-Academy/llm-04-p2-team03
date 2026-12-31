@@ -56,20 +56,34 @@ function byRank(list, day = "", tilt = NO_TILT) {
     .sort((a, b) => b.score - a.score || a.later - b.later || a.i - b.i).map((x) => x.f);
 }
 
-// "아무 데나"일 때 보여 줄 세 곳. 1번째는 점수가 가장 높은 곳, 2번째는 다른 종류에서 가장 높은 곳,
-// 3번째는 아직 안 나온 종류를 날마다 돌아가며 한 곳. 물어볼 것이 남은 곳뿐인 종류는 차례에서 뺀다.
+// 같은 장소가 날마다 나오지 않게 하는 규칙. 둘 다 근거 자료가 아니라 팀이 정한 값이다.
+const SPREAD = 15;  // 한 종류 안에서 가장 높은 점수와 이만큼까지 차이 나는 곳은 날마다 돌아가며 보여 준다. 자리를 확인한 곳과 신청처에서 봐야 하는 곳의 차이가 15점이다
+
+// "아무 데나"일 때 보여 줄 세 곳. 1번째는 점수가 가장 높은 종류, 2번째는 다른 종류에서 가장 높은 종류,
+// 3번째는 아직 안 나온 종류를 날마다 돌아가며 한 곳. 물어볼 것이 남은 곳뿐인 종류(만들기, 교육에 많다)도 3번째 차례에는 넣는다. 그래서 물어볼 곳은 많아야 한 곳이다. 이것도 팀이 정한 규칙이다.
+// 그날 갈 곳이 하나뿐인 종류(동물은 우치동물원)는 1, 2번째에 넣으면 늘 같은 곳이 나오므로 3번째 차례에만 넣는다. 종류 점수는 조사 결과라 낮추지 않는다. 부모가 그 종류나 야외를 바라면 이 규칙을 쓰지 않는다.
 // 부모의 말로 올린 종류가 있으면 돌아가며 고르지 않고 바뀐 점수를 따른다. 한 종류만 올렸으면 그 종류를 두 곳까지, 올린 종류는 갈 곳이 있는 한 적어도 한 곳을 넣는다.
 function pickThree(list, day, tilt = NO_TILT) {
-  const all = byRank(list, day, tilt), kind = (f) => kindOf(itemOf(f)), wanted = (f) => isMore(itemOf(f), tilt), fine = all.filter((f) => !isAgainst(itemOf(f), tilt));
+  const all = byRank(list, day, tilt), kind = (f) => kindOf(itemOf(f)), sure = (f) => stateOf(itemOf(f)) !== "ask", wanted = (f) => isMore(itemOf(f), tilt), fine = all.filter((f) => !isAgainst(itemOf(f), tilt));
   const picked = [], other = (f) => !picked.some((p) => p.name === f.name), fresh = (f) => !!kind(f) && other(f) && !picked.some((p) => kind(p) === kind(f)), add = (f) => { if (f) picked.push(f); return !!f; };
+  const some = (from, test) => { const left = from.filter(test); return left.length ? left : from; };  // 맞는 곳이 있으면 그것만, 없으면 그대로
+  const single = (f) => new Set(fine.filter((o) => sure(o) && kind(o) === kind(f)).map((o) => o.name)).size < 2;
+  const roomy = (from) => (tilt.where === "outdoor" ? from : some(from, (f) => wanted(f) || sure(f) && !single(f)));
+  // 맨 앞에 있는 곳과 같은 종류에서 점수가 비슷한 곳을 모아, 그날 차례인 곳을 고른다.
+  const spin = (from, n = turnOf(day)) => {
+    if (!from.length) return null;
+    const score = (f) => rankScore(itemOf(f), false, tilt), near = from.filter((f) => kind(f) === kind(from[0]) && score(f) >= score(from[0]) - SPREAD);
+    const names = [...new Set(near.map((f) => f.name))].sort((a, b) => mix(a) - mix(b));
+    return near.find((f) => f.name === names[n % names.length]);
+  };
   // 남은 자리에 넣을 곳. 야외를 바라면 야외부터, 그다음은 물어볼 것이 남지 않은 곳부터 본다.
-  const rest = () => { const left = fine.filter(fresh), out = tilt.where === "outdoor" ? left.filter((f) => isOutdoor(itemOf(f))) : [], near = out.length ? out : left, sure = near.filter((f) => stateOf(itemOf(f)) !== "ask"); return sure.length ? sure : near; };
-  add(fine[0]);
-  if (tilt.more.length !== 1 || !add(fine.find((f) => wanted(f) && other(f)))) add(fine.find(fresh));
-  if (tilt.more.length) add((!picked.some(wanted) && fine.find((f) => wanted(f) && other(f))) || rest()[0]);
+  const rest = () => { const left = fine.filter(fresh); return some(tilt.where === "outdoor" ? some(left, (f) => isOutdoor(itemOf(f))) : left, sure); };
+  add(spin(roomy(fine)));
+  if (tilt.more.length !== 1 || !add(spin(fine.filter((f) => wanted(f) && other(f))))) add(spin(roomy(fine.filter(fresh))));
+  if (tilt.more.length) add((!picked.some(wanted) && spin(fine.filter((f) => wanted(f) && other(f)))) || spin(roomy(rest())));
   else {
-    const from = rest(), turn = KIND_ORDER.filter((k) => from.some((f) => kind(f) === k));
-    add(from.find((f) => kind(f) === turn[turnOf(day) % turn.length]));
+    const from = tilt.where === "outdoor" ? rest() : fine.filter(fresh), turn = KIND_ORDER.filter((k) => from.some((f) => kind(f) === k));
+    add(spin(some(from.filter((f) => kind(f) === turn[turnOf(day) % turn.length]), sure), mix(day)));  // 종류와 장소를 같은 차례로 돌리면 서로 맞물려 한 곳만 나오므로 장소는 날짜를 섞은 값으로 고른다
   }
   // 종류가 모자라면 점수 순서로 채운다. 부모가 싫다고 한 것은 다른 곳이 없을 때만 들어간다.
   for (const f of [...fine, ...all]) if (picked.length < 3 && other(f)) add(f);

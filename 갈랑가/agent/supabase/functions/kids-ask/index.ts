@@ -1,8 +1,9 @@
 // Supabase 함수. 화면(web/talk.js)과 AI 사이에서 키를 숨기고 말만 전한다. 부모의 말은 저장하거나 기록하지 않는다.
 // 지시문과 도구는 여기에 고정해 두어 다른 용도로 쓰지 못하게 한다. 도구는 화면의 코드가 실행하고 결과를 다시 보낸다.
 const CLAUDE = "claude-haiku-5-5"; // 먼저 쓴다. ANTHROPIC_API_KEY가 없거나 답하지 못하면 아래 구글 AI를 쓴다
+const AGAIN = "claude-sonnet-5-6"; // 부모가 "다르게 알아들었어요"를 누르면 같은 말을 한 번 다시 읽는다. 읽지 못하면 화면이 처음 결과를 그대로 쓴다
 const MODELS = ["gemini-3.5-flash-lite", "gemini-helium", "gemini-3.8-flash"]; // watcher/finder.py와 같은 무료 모델
-const MAX_TURNS = 20, MAX_CHARS = 40000, PER_PERSON = 40, PER_DAY = 400;
+const MAX_TURNS = 20, MAX_CHARS = 40000, PER_PERSON = 40, PER_DAY = 400, AGAIN_PERSON = 5, AGAIN_DAY = 50;
 
 const SYSTEM = `당신은 광주에서 아이와 갈 곳을 찾는 부모를 돕는다. 부모의 말을 이해해 도구로 찾고, 막히면 방법을 바꿔 다시 찾는다. 답은 반드시 도구로만 한다.
 
@@ -99,37 +100,41 @@ const claudeMessages = (contents: Turn[]) => contents.map(({ role, parts }, i) =
       : p.functionResponse ? [{ type: "tool_result", tool_use_id: `t${i - 1}_${results++}`, content: JSON.stringify(p.functionResponse.response ?? {}) }]
       : p.text ? [{ type: "text", text: p.text }] : []) };
 });
-async function askClaude(key: string, contents: Turn[], trip: boolean): Promise<Turn | null> {
+async function askClaude(key: string, contents: Turn[], trip: boolean, model = CLAUDE): Promise<Turn | null> {
+  // Sonnet 5.6은 도구를 강제로 부르게 할 수 없고(400), 생각을 끌 수 없으며 생각도 max_tokens에 든다. 그래서 auto로 부르고 한도와 시간을 늘린다.
+  const free = model === AGAIN;
   for (let again = 0; again < 2; again++) {
     try {
       const res = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST", headers: { "Content-Type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" }, signal: AbortSignal.timeout(10000),
-        body: JSON.stringify({ model: CLAUDE, max_tokens: 2000, output_config: { effort: "low" }, tools: claudeTools(trip ? TRIP_TOOLS : TOOLS), tool_choice: { type: "any", disable_parallel_tool_use: true },
-          system: [{ type: "text", text: `${trip ? TRIP_SYSTEM : SYSTEM}\n\n${calendar()}`, cache_control: { type: "ephemeral" } }], messages: claudeMessages(contents) }),
+        method: "POST", headers: { "Content-Type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" }, signal: AbortSignal.timeout(free ? 20000 : 10000),
+        body: JSON.stringify({ model, max_tokens: free ? 4000 : 2000, output_config: { effort: "low" }, tools: claudeTools(trip ? TRIP_TOOLS : TOOLS), tool_choice: { type: free ? "auto" : "any", disable_parallel_tool_use: true },
+          system: [{ type: "text", text: `${trip ? TRIP_SYSTEM : SYSTEM}${free ? "\n\n글로 답하지 말고 반드시 도구 하나를 부른다." : ""}\n\n${calendar()}`, cache_control: { type: "ephemeral" } }], messages: claudeMessages(contents) }),
       });
       if (res.ok) {
         const out = await res.json(), call = out.stop_reason === "tool_use" && out.content.find((b: { type: string }) => b.type === "tool_use");
         if (call) return { role: "model", parts: [{ functionCall: { id: call.id, name: call.name, args: call.input } }] };
-        console.error(CLAUDE, out.stop_reason);
+        console.error(model, out.stop_reason);
         return null;
       }
-      console.error(CLAUDE, res.status); // 부모의 말은 남기지 않는다
+      console.error(model, res.status); // 부모의 말은 남기지 않는다
       await res.body?.cancel();
       if (res.status !== 429 && res.status < 500) return null; // 키나 크레딧 문제는 다시 불러도 같다
       await new Promise((r) => setTimeout(r, 1000));
-    } catch (e) { console.error(CLAUDE, e instanceof Error ? e.name : "오류"); return null; }
+    } catch (e) { console.error(model, e instanceof Error ? e.name : "오류"); return null; }
   }
   return null;
 }
 
 // 사용량을 한 사람이 다 쓰지 못하게 한다. 함수가 새로 켜지면 다시 센다.
 let today = "", total = 0;
-const used = new Map<string, number>();
-function tooMany(req: Request) {
+const used = new Map<string, number>(), reread = new Map<string, number>();
+function tooMany(req: Request, again: boolean) {
   const d = new Date().toISOString().slice(0, 10), who = req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "";
-  if (d !== today) { today = d; total = 0; used.clear(); }
+  if (d !== today) { today = d; total = 0; used.clear(); reread.clear(); }
   used.set(who, (used.get(who) ?? 0) + 1);
-  return ++total > PER_DAY || used.get(who)! > PER_PERSON;
+  if (again) reread.set(who, (reread.get(who) ?? 0) + 1);
+  const many = again && (reread.get(who)! > AGAIN_PERSON || [...reread.values()].reduce((a, b) => a + b, 0) > AGAIN_DAY);
+  return ++total > PER_DAY || used.get(who)! > PER_PERSON || many;
 }
 
 Deno.serve(async (req) => {
@@ -139,10 +144,11 @@ Deno.serve(async (req) => {
   if (!key && !claudeKey) return reply({ error: "AI 키가 없음" }, 503);
   const raw = await req.text();
   if (raw.length > MAX_CHARS) return reply({ error: "너무 김" }, 413);
-  let contents: Turn[], trip = false;
+  let contents: Turn[], trip = false, again = false;
   try {
     const body = JSON.parse(raw);
     contents = body.contents;
+    again = body.again === true && !body.trip;
     if (body.trip) {
       const short = (v: unknown, n: number) => String(v ?? "").replace(/\s+/g, " ").slice(0, n), say = short(body.text, 200);
       if (!say) return reply({ error: "말이 없음" }, 400);
@@ -151,11 +157,17 @@ Deno.serve(async (req) => {
     }
   } catch { return reply({ error: "읽을 수 없음" }, 400); }
   if (!Array.isArray(contents) || !contents.length || contents.length > MAX_TURNS || contents.some((c) => !["user", "model"].includes(c?.role) || !Array.isArray(c.parts))) return reply({ error: "모양이 다름" }, 400);
-  if (tooMany(req)) return reply({ error: "오늘 쓸 수 있는 만큼 다 씀" }, 429);
+  // 다시 읽기는 부모의 말을 이해하는 첫 단계에서만 쓴다.
+  if (again && contents.length !== 1) return reply({ error: "첫 말만 다시 읽음" }, 400);
+  if (tooMany(req, again)) return reply({ error: "오늘 쓸 수 있는 만큼 다 씀" }, 429);
   const changeOf = (content?: Turn) => {
     const change = content?.parts?.find((p) => p.functionCall)?.functionCall?.args as { what?: unknown } | undefined;
     return Array.isArray(change?.what) ? change : null;
   };
+  if (again) {
+    const content = claudeKey ? await askClaude(claudeKey, contents, false, AGAIN) : null;
+    return content ? reply({ content }) : reply({ error: "다시 읽지 못함" }, 502);
+  }
   if (claudeKey) {
     const content = await askClaude(claudeKey, contents, trip), change = trip && content && changeOf(content);
     if (change) return reply({ change });
