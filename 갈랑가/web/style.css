@@ -2,16 +2,16 @@
 @font-face{font-family:Pretendard;font-weight:700;font-display:swap;src:url(fonts/Pretendard-Bold.subset.woff2) format("woff2")}
 @font-face{font-family:Pretendard;font-weight:900;font-display:swap;src:url(fonts/Pretendard-Black.subset.woff2) format("woff2")}
 /* 통일 기준. 색 역할: 파랑은 누를 것과 강조, 남색은 글자, 흰색과 옅은 회색은 바탕, 초록·노랑·빨강은 상태(배지와 상태 줄)에만.
-   글자 28/20/16/14px + 추천 표의 남은 자리 숫자 전용 40px. 굵기 500/700/900, 간격 4·8·12·16·24px, 모서리 12·16px(칩과 배지는 둥글게), 누르는 곳 44px 이상.
+   글자 28/21/20/16/14px + 추천 표의 남은 자리 숫자 전용 40px. 굵기 500/700/900, 간격 4·8·12·16·24px, 모서리 12·16px(칩과 배지는 둥글게), 누르는 곳 44px 이상.
    부품: 상태 줄(.agent) 조건 줄(.line) 날짜 칩(.days) 시간 칩(.times) 배지(.tag .fit) 시설 카드(.tk .pick .place .card, 한 줄 a) 큰 버튼(.go) 하단 탭(#tabs).
    고른 날짜는 파란 테두리, 고른 시간과 켜 둔 알림은 파랑으로 채운다. 채운 큰 버튼은 화면에 하나만 보인다. */
 :root{--blue:#1746F5;--link:#1746F5;--bar-bg:#15153A;--tap:44px;--tap-m:48px;--tap-l:52px;--blue-deep:#0F33C4;--tint:#EEF2FF;--perf:#9DB0F7;--ink:#15153A;--soft:#5A5A75;--bg:#F3F4F8;--card:#fff;--mute:#E9EAF0;--line:#DADBE5;--edge:#8587A0;
   --ok:#0B5A30;--ok-bg:#DFF3E6;--live:#1E9E57;--ask-bg:#FFEBAD;--no:#A3161A;--no-bg:#FCE1DF;
-  --t0:40px;--t1:28px;--t2:20px;--t3:16px;--t4:14px;--pad:16px;--r:16px;--r-s:12px;--bar:60px;
+  --t0:40px;--t1:28px;--th:21px;--t2:20px;--t3:16px;--t4:14px;--pad:16px;--r:16px;--r-s:12px;--bar:60px;
   --lift:0 1px 2px rgba(21,21,58,.05),0 6px 16px rgba(21,21,58,.06);
   --ease:cubic-bezier(.2,.8,.2,1);--ease-in:cubic-bezier(.4,0,1,1);--spring:cubic-bezier(.34,1.4,.64,1);--d1:.12s;--d2:.16s;--d3:.24s;--d4:.36s}
 /* 큰 글자: 글자 단계와 누르는 곳 높이를 한 단계씩 키운다 */
-html[data-size=big]{--t0:46px;--t1:32px;--t2:24px;--t3:19px;--t4:16px;--tap:50px;--tap-m:54px;--tap-l:60px;--bar:68px}
+html[data-size=big]{--t0:46px;--t1:32px;--th:25px;--t2:24px;--t3:19px;--t4:16px;--tap:50px;--tap-m:54px;--tap-l:60px;--bar:68px}
 /* 어두운 화면: 색 변수의 어두운 짝만 바꾼다. 채우는 파랑은 그대로, 글자로 쓰는 파랑만 밝게 */
 html[data-look=dark]{color-scheme:dark;--link:#A3B6FF;--bar-bg:#2B2F4D;--tint:#1F2747;--perf:#5C73D6;--ink:#EEF0FA;--soft:#A9ACC4;--bg:#0E0F1A;--card:#1A1C2B;--mute:#2A2D40;--line:#34374D;--edge:#7D81A0;
   --ok:#8FE0B0;--ok-bg:#12331F;--live:#35C77A;--ask-bg:#4A3C0A;--no:#FFB3B0;--no-bg:#4A1A1A;--lift:0 1px 2px rgba(0,0,0,.3),0 6px 16px rgba(0,0,0,.25)}
@@ -220,6 +220,8 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--bar) - env
 .kicker{display:flex;align-items:center;gap:6px;font-size:var(--t4);font-weight:700;color:var(--link)}
 .kicker svg{width:16px;height:16px;fill:currentColor;stroke:none}
 .big{font-size:var(--t1);line-height:1.25;letter-spacing:-.02em}
+/* 찾는 화면과 자세히 보는 화면의 제목. 긴 이름이 들어가도 두 줄 안에 읽히게 줄이고, 줄 길이를 고르게 나눈다 */
+#scr-talk .big,#scr-detail .big{font-size:var(--th);line-height:1.35;text-wrap:balance}
 #tab-pick{flex:1;display:flex;flex-direction:column;padding:0 var(--pad) 12px}
 /* 홈에서는 이름을 읽어 주기만 하고, 제목이 설정 단추와 같은 줄에서 시작한다 */
 .top{position:relative;z-index:1}
@@ -234,18 +236,19 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--bar) - env
 #talk-text{flex:1;min-width:0;height:96px;padding:12px 60px 12px 14px;border:0;border-radius:var(--r);background:none;line-height:1.5;resize:none;outline:0}
 #talk-text::placeholder{color:var(--soft)}
 .mic{position:absolute;right:6px;bottom:6px;display:flex}
-#talk-mic{position:relative;width:var(--tap);height:var(--tap);padding:0 0 0 var(--tap);border:0;border-radius:50%;background:var(--tint);font-size:var(--t4);line-height:var(--tap);white-space:nowrap;overflow:hidden}
-#talk-mic::before{content:"";position:absolute;inset:0;background:var(--link);-webkit-mask:var(--mic) center/22px no-repeat;mask:var(--mic) center/22px no-repeat;
+.mic button{position:relative;width:var(--tap);height:var(--tap);padding:0 0 0 var(--tap);border:0;border-radius:50%;background:var(--tint);font-size:var(--t4);line-height:var(--tap);white-space:nowrap;overflow:hidden}
+.mic button::before{content:"";position:absolute;inset:0;background:var(--link);-webkit-mask:var(--mic) center/22px no-repeat;mask:var(--mic) center/22px no-repeat;
   --mic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='3' width='6' height='11' rx='3'/%3E%3Cpath d='M5 11a7 7 0 0 0 14 0M12 18v3'/%3E%3C/svg%3E")}
-#talk-mic.on{background:var(--no-bg)}
-#talk-mic.wait{opacity:.5}
-#talk-mic.on::before{inset:16px;border-radius:3px;background:var(--no);-webkit-mask:none;mask:none}
+.mic button.on{background:var(--no-bg)}
+.mic button.wait{opacity:.5}
+.mic button.on::before{inset:16px;border-radius:3px;background:var(--no);-webkit-mask:none;mask:none}
 .mic i{position:absolute;inset:0;border-radius:50%;border:2px solid var(--no);opacity:0;pointer-events:none}
-#talk-mic.on+i{animation:ring 1.4s var(--ease) infinite}
+.mic button.on+i{animation:ring 1.4s var(--ease) infinite}
 .send{display:none;position:absolute;right:6px;bottom:6px;width:var(--tap);height:var(--tap);align-items:center;justify-content:center;border:0;border-radius:50%;background:var(--blue);color:#fff}
 .send svg{width:20px;height:20px}
-#talk-mic-note{color:var(--ink)}
-#talk-mic-note:not(:empty){margin-top:6px;font-weight:700}
+#talk-mic-note,#trip-mic-note{color:var(--ink)}
+#talk-mic-note:not(:empty),#trip-mic-note:not(:empty){margin-top:6px;font-weight:700}
+#talk-days{margin-top:6px;color:var(--ink)}
 #privacy{margin-top:6px}
 .cond{display:flex;align-items:center;gap:8px;max-width:100%;min-height:var(--tap);margin-top:4px;padding:0;border:0;background:none;font-size:var(--t4);color:var(--soft);text-align:left}
 .cond span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -338,7 +341,7 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--bar) - env
 .txt{display:flex;align-items:center;justify-content:center;min-height:var(--tap);border:0;background:none;color:var(--ink);font-weight:700;text-decoration:none}
 .go.ghost{background:var(--card);color:var(--link);border:2px solid var(--link);box-shadow:none}
 /* 찾는 중, 되묻기, 결과 */
-.said{align-self:flex-end;max-width:calc(100% - 56px);margin:-44px 0 12px;padding:8px 14px;border-radius:18px 18px 4px 18px;background:var(--tint);border:1px solid var(--perf);font-size:var(--t4);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.said{align-self:center;max-width:calc(100% - 96px);margin:-44px 0 12px;min-height:36px;padding:4px 0;font-weight:700;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #talk-out>*+*{margin-top:12px}
 .steps{display:grid;gap:8px;padding:12px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);font-size:var(--t4);list-style:none}
 .steps li{display:flex;align-items:flex-start;gap:8px;color:var(--soft)}
@@ -355,6 +358,16 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--bar) - env
 .cond2{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;margin-top:4px!important;font-size:var(--t4);color:var(--soft)}
 .cond2 span{flex:1 0 100%;min-width:0}
 .cond2 button{flex:none;min-width:var(--tap);min-height:var(--tap);padding:0 2px;border:0;background:none;color:var(--link);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.rc .tg{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal}
+.t .fx{gap:12px;margin-top:2px}.fx i,.facts i{font-style:normal}
+/* 이용 정보: 이름은 왼쪽, 내용은 오른쪽. 줄 사이에 가는 선을 둔다 */
+.facts{border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:4px 16px}
+.facts>div{display:grid;grid-template-columns:92px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.facts>div:first-child{border-top:0}
+.facts dt{display:flex;gap:8px;font-size:var(--t4);line-height:1.7;color:var(--soft)}
+.facts dd{min-width:0;font-weight:700;overflow-wrap:anywhere}.facts dd span{display:block}
+.facts .lost dd{font-weight:500;color:var(--soft)}
+.pickwhy{padding:12px 16px;border-radius:var(--r);background:var(--tint)}.pickwhy b{color:var(--link);font-size:var(--t4)}
 .cards{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 .rc{display:flex;align-items:center;gap:12px;width:100%;min-height:calc(var(--tap) + 44px);padding:8px 12px 8px 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);box-shadow:var(--lift);text-align:left}
 .rc strong{font-size:var(--t2);font-weight:900}
@@ -410,9 +423,11 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--bar) - env
 #trip-none{display:grid;gap:12px;margin:auto 0;padding-bottom:24px}
 #trip-none .lead{padding:0}
 /* 확정한 일정: 접으면 한 줄로 위에 붙어 있고, 펼치면 함께 넘어간다 */
-#trip-ask:not([hidden]){display:grid;gap:4px;justify-items:end;margin:0 0 12px}
+#trip-ask{margin:0 0 12px}
+#trip-ask summary{display:flex;align-items:center;gap:8px;min-height:var(--tap)}
 #trip-ask small{color:var(--soft);font-size:var(--t4)}
-#trip-ask span{max-width:calc(100% - 40px);padding:8px 14px;border-radius:18px 18px 4px 18px;background:var(--tint);border:1px solid var(--perf);font-weight:700;overflow-wrap:anywhere}
+#trip-ask b{color:var(--link)}
+#trip-ask p{overflow-wrap:anywhere}
 #trip-card{flex:none;border-radius:var(--r);background:var(--card);box-shadow:var(--lift)}
 #trip-card:not([open]){position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:3;box-shadow:var(--lift),0 -12px 0 var(--bg)}
 #trip-card summary{gap:12px;min-height:calc(var(--tap) + 16px);padding:8px 16px}
@@ -443,9 +458,10 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--bar) - env
 #trip-say{position:sticky;bottom:calc(var(--bar) + env(safe-area-inset-bottom));z-index:3;margin:0 calc(var(--pad)*-1);padding:8px var(--pad);background:var(--bg)}
 #trip-form{position:relative;display:flex;border:2px solid var(--ink);border-radius:var(--r);background:var(--card)}
 #trip-form:focus-within{box-shadow:0 0 0 2px var(--ink)}
-#trip-text{flex:1;min-width:0;height:calc(var(--tap) + 12px);padding:calc((var(--tap) + 12px - 1.5em)/2) 60px 0 14px;border:0;border-radius:var(--r);background:none;line-height:1.5;resize:none;outline:0}
+#trip-text{flex:1;min-width:0;height:calc(var(--tap) + 12px);padding:calc((var(--tap) + 12px - 1.5em)/2) 108px 0 14px;border:0;border-radius:var(--r);background:none;line-height:1.5;resize:none;outline:0}
 #trip-text::placeholder{color:var(--soft)}
 #trip-form .send{display:flex}
+#trip-form .mic{right:54px}#trip-text.soft{color:var(--soft)}
 #trip-say .sub{margin-top:4px}
 
 /* 끊김 줄, 신청 결과 묻는 창, 기억해 둔 결과 */

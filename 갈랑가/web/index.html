@@ -25,6 +25,7 @@
         </form>
         <p class="sub" id="talk-mic-note" role="status"></p>
       </div>
+      <p class="sub" id="talk-days" hidden></p>
       <p class="sub" id="privacy">적은 말은 AI(클로드, 구글)로 보내요. 이름과 연락처는 빼고 적어 줘요.</p>
       <p class="sub" id="kept-note" hidden>인터뷰 동안 적은 말, 추천받은 곳, 정한 곳과 시각을 저장하고 1월 8일 발표 뒤 모두 지워요.</p>
       <div class="picks" id="talk-quick" role="group" aria-label="한 번 누르면 바로 찾는 말"></div>
@@ -54,11 +55,12 @@
       <button type="button" class="go" data-home>갈 곳 찾기</button>
     </section>
     <section id="trip-room" aria-label="내 나들이" hidden>
-      <p id="trip-ask" hidden></p>
+      <details id="trip-ask" hidden></details>
       <details id="trip-card"></details>
       <ul id="trip-now" class="news" aria-live="polite"></ul>
       <div id="trip-say">
-        <form id="trip-form"><textarea id="trip-text" rows="1" maxlength="200" aria-label="달라진 것 적기" placeholder="첫째는 못 가고 30분 늦을 것 같아"></textarea><button class="send" type="submit" aria-label="보내기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></form>
+        <form id="trip-form"><textarea id="trip-text" rows="1" maxlength="200" aria-label="달라진 것 적기" placeholder="첫째는 못 가고 30분 늦을 것 같아"></textarea><span class="mic"><button id="trip-mic" type="button">마이크로 말하기</button><i></i></span><button class="send" type="submit" aria-label="보내기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></form>
+        <p class="sub" id="trip-mic-note" role="status"></p>
         <p class="sub" id="trip-ai">AI(클로드, 구글)로 보내요. 이름 대신 첫째, 둘째로 적어 줘요.</p>
       </div>
     </section>
@@ -115,7 +117,7 @@
 
   <section class="scr" id="scr-talk" aria-label="AI로 찾기" hidden>
     <button type="button" class="bk" data-back aria-label="뒤로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
-    <p class="said" id="talk-said"></p>
+    <p class="said" id="talk-said" role="heading" aria-level="1"></p>
     <div id="talk-out" aria-live="polite"></div>
     <div id="talk-dock"></div>
     <div class="foot" id="talk-foot"></div>
@@ -164,8 +166,11 @@
 <script src="use.js"></script>
 <script src="plan.js"></script>
 <script src="trip.js"></script>
+<script src="facts.js"></script>
 <script src="app.js"></script>
 <script src="rank.js"></script>
+<script src="days.js"></script>
+<script src="move.js"></script>
 <script src="talk.js"></script>
 <script src="voice.js"></script>
 </body>

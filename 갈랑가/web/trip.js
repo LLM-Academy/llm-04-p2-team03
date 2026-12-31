@@ -16,7 +16,7 @@ const ORDER = ["첫째", "둘째", "셋째", "넷째", "다섯째"];
 const ranked = (kids) => kids.map((k) => (k.call ? k : { ...k, call: kids.length === 1 ? "아이" : kids.filter((o) => o.year === k.year).length > 1 ? "" : ORDER[kids.filter((o) => o.year < k.year).length] || "" }));
 // 자세히 보는 화면에 있는 것을 나들이로 바꾼다. 날짜를 모르거나 규정에 안 맞는 것, 나눠 가는 것은 정할 수 없다.
 function tripOf(it) {
-  const p = it.program, date = it.slot?.date || it.split?.date || it.date || p?.start, { after, not, dry, ...mine } = it.family || family;
+  const p = it.program, date = it.slot?.date || it.split?.date || it.date || p?.start, { after, not, dry, on, at, ...mine } = it.family || family;
   if (it.bad || !date || date < dayAfter(0)) return null;
   const f = { ...mine, kids: ranked(mine.kids) }, base = { date, family: f, full: f, booked: false, sent: {}, msgs: [], site: "", start: "", end: "", hours: "", phone: "", notes: [], booking: true };
   if (it.slot) { const s = it.slot, [name, site] = course(s.name);
@@ -304,8 +304,8 @@ function shortSay(text, asked) {
 }
 
 // 바뀐 조건으로 처음의 찾기(말로 찾기)로 돌아간다. 오늘은 새로 예약할 곳을 확인하지 못하므로 예약 없이 가는 곳만 보여 준다.
-function search() {
-  const t = trip, want = t.want || {}, day = want.date || t.date, f = { ...t.family, time: want.time || "any", not: t.key, ...(want.after && { after: want.after }), ...(want.dry && { dry: true }) };
+function search(wish = "") {
+  const t = trip, want = t.want || {}, day = want.date || t.date, f = { ...t.family, time: want.time || "any", not: t.key, on: day, ...(want.at && { at: want.at }), ...(want.after && { after: want.after }), ...(want.dry && { dry: true }) };
   if (!data.days.includes(day)) {
     const list = day === t.date && day === dayAfter(0) && data.prepare ? withFamily(f, () => spotsOn(day).filter((s) => s.how === "현장" && s.name !== t.name && who(s).length === f.kids.length && !(f.dry && outside(s)))) : [];
     newTurn();
@@ -318,7 +318,7 @@ function search() {
   tell2([(want.date || want.time) && `${short(day)}${{ am: " 오전", pm: " 오후" }[want.time] || ""}에 갈 곳을 찾아볼게요.`, "끌리는 곳에서 \"내 나들이를 여기로 바꾸기\"를 눌러 줘요. 없으면 \"다시 찾아줘\"라고 적어 줘요."], { kind: "ask" });
   redrawTrip();
   trial = f;
-  sayIt(`${p.m}월 ${p.d}일 ${{ am: "오전에 ", pm: "오후에 " }[want.time] || ""}${place ? `${place} 가고 싶어` : "우리 아이랑 갈 곳 찾아줘"}`);
+  sayIt(`${p.m}월 ${p.d}일 ${{ am: "오전에 ", pm: "오후에 " }[want.time] || ""}${place ? `${place} 가고 싶어` : `우리 아이랑 ${wish ? `${wish} ` : ""}갈 곳 찾아줘`}`);
   trial = null;
 }
 
@@ -469,7 +469,7 @@ function drawTrip() {
   $("trip-say").hidden = !!t.over;
   $("trip-ai").hidden = t.msgs.some((m) => m.kind === "review" && m.acts.length);  // 후기는 AI로 보내지 않는다
   $("trip-ask").hidden = !t.ask;
-  $("trip-ask").innerHTML = t.ask ? `<small>처음에 물어본 말</small><span>${esc(t.ask)}</span>` : "";
+  $("trip-ask").innerHTML = t.ask ? `<summary><small>처음에 물어본 말</small><b>${esc(titleOf(t.ask))}</b></summary><p>${esc(t.ask)}</p>` : "";
   $("trip-card").innerHTML = cardOf(t);
   $("trip-now").innerHTML = t.msgs.map((m) => newsOf(t, m)).join("") + (tripBusy ? '<li class="wait"><p>읽고 있어요</p></li>' : "");
 }

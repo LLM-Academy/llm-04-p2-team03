@@ -41,14 +41,14 @@ function ageOf(k, now = new Date()) {
   if (inSchool(k.year, now)) return schoolYear(now) - k.year;
   return Math.min(now.getFullYear() - k.year - (now.getMonth() + 1 < k.month), 6);
 }
-const grade = (k) => { const a = ageOf(k); return AGES[a] || (a < 2 ? `만 ${Math.max(a, 0)}세` : "초등 졸업"); };
+const grade = (k) => { const a = ageOf(k); return AGES[a] || (a < 2 ? `만 ${Math.max(a, 0)}세` : a <= 15 ? `중${a - 12}` : "중학교 졸업"); };
 // 대상에 드는 아이. 안내에 태어난 해가 적혀 있으면 나이 대신 그 해로 바로 비교한다.
 const who = (x) => family.kids.filter((k) => {
   if (x.born && k.year) return x.born[0] <= k.year && k.year <= x.born[1];
   const a = ageOf(k); return !x.ages || (x.ages[0] <= a && a <= x.ages[1]);
 });
 // 공원이나 거리처럼 공식 안내에 나이 조건이 없는 곳. 갈 수는 있지만 "누구나"라고 적힌 것은 아니어서 말을 달리한다.
-const noLimit = (x) => (x.target || "").startsWith("나이 제한 안내 없음");
+const noLimit = (x) => NO_LIMIT.test(x.target || "");
 const names = (kids) => kids.map((k) => k.name || grade(k)).join(", ");
 // 일부만 갈 수 있을 때만 누가 되는지 알린다.
 const only = (x) => { const k = who(x); return x.ages && k.length < family.kids.length ? `${names(k)}만 대상이에요` : ""; };
@@ -176,12 +176,12 @@ const spotsOn = (d) => {
   return [...on.filter((s) => !s.db), ...more.sort((a, b) => back(a.s) - back(b.s) || a.nth - b.nth).map((x) => x.s)];
 };
 const unsureOf = (s) => checks(s).filter((c) => c.state === "ask" && !c.small).map((c) => c.text).join(", ");
-const spotView = (s, doubt = unsureOf(s)) => ({ other: { kind: doubt ? STATE.ask[0] : SPOT[s.how], ask: doubt, phone: doubt && s.phone, title: s.name, lines: [s.gu, s.target, s.hours, s.fee, s.tip, only(s), `${short(s.checked)} ${s.db ? "안내" : "공식 안내"}에서 확인`], url: s.url, action: s.how === "예매" && !doubt ? "예매 화면에서 자리 보기" : "이용 안내 보기",
+const spotView = (s, doubt = unsureOf(s)) => ({ other: { kind: doubt ? STATE.ask[0] : SPOT[s.how], ask: doubt, phone: doubt && s.phone, title: s.name, facts: spotFacts(s), seen: `${short(s.checked)} ${s.db ? "안내" : "공식 안내"}에서 확인한 내용이에요.`, url: s.url, action: s.how === "예매" && !doubt ? "예매 화면에서 자리 보기" : "이용 안내 보기",
   sub: s.how === "예매" ? "남은 자리는 신청처에서 확인해 주세요." : "붐비면 기다릴 수 있어요. 갑자기 쉬는 날도 있으니 가기 전에 공식 안내를 봐 주세요." } });
-const showView = (s) => ({ other: { kind: "공연", title: s.title, lines: [s.times, s.place, s.fee, s.target], url: s.url, action: "예매 안내" } });
 // 자동으로 읽는 전시는 시립미술관 것이다. 2026-12-31에 본 관람 안내에 나이 조건이 없었다.
 const EXHIBIT_AGE = { ages: [0, 99], target: "나이 제한 안내 없음" };
-const exhibitionView = (e) => ({ other: { kind: "전시", title: e.title, lines: [e.place, `${e.fee} · ${short(e.end)}까지`, /어린이/.test(e.title) ? "" : "아이가 볼 만한지는 확인 못 함"], url: e.url, action: "전시 안내" } });
+const showView = (s) => ({ other: { kind: "공연", title: s.title, facts: [["📍", "장소", s.place], ["🕘", "시간", s.times], ["💳", "요금", feeAs(s.fee)], ["👧", "나이", ageAs(s.target)]], url: s.url, action: "예매 안내" } });
+const exhibitionView = (e) => ({ other: { kind: "전시", title: e.title, facts: [["📍", "장소", e.place], ["📅", "기간", `${short(e.end)}까지`], ["💳", "요금", feeAs(e.fee)], ["👧", "나이", ageAs(EXHIBIT_AGE.target)]], url: e.url, action: "전시 안내" } });
 // 안내에 적힌 시간으로 오전이나 오후에 여는지 본다. "평일 …, 토요일 …"이나 "화~금 …, 주말 …"이면 그 요일 것만, "10:00~17:00"이면 그 사이를 모두 여는 것으로 본다.
 function hoursOn(hours, d) {
   const text = hours.replace(/\([^)]*\)/g, ""), marks = [...text.matchAll(/(^|[\s,])(평일|주말|[월화수목금토일](?:요일)?(?:[~·][월화수목금토일](?:요일)?)*)(?:·공휴일)?(?=\s)/g)], w = parts(d).w;
@@ -622,8 +622,8 @@ function slotView(it) {
   const s = it.slot, [title, site] = course(s.name), chips = rounds(s), same = it.want ? samePlaceHtml(it.want, s.date) : "";
   return [`<div class="dh"><div><p class="kicker">${it.bad ? "규정에 안 맞는 곳" : "지금 신청 가능"}</p><h2 class="big">${dayTitle(s.date)}</h2><p class="where">${esc([title, site].filter(Boolean).join(" · "))}</p></div><p class="stub">${seats(s.remaining)}</p></div>
     ${chips ? `<div class="times" id="times" role="group" aria-label="시간 고르기">${chips}</div>` : `<p class="when">${esc(`${s.start}~${s.end}`)}</p>`}
-    <p class="meta">${esc([s.fee, `대상 ${s.target}`].filter(Boolean).join(" · "))}</p>${warn(checks(s))}${it.why ? `<p class="why ai">${esc(it.why)}</p>` : ""}
-    ${before(s, `<p>${esc(s.start)}~${esc(s.end)} · ${esc(s.place)}</p>`)}${same ? `<details><summary>꼭 이곳이면</summary><div class="alts">${same}</div></details>` : ""}`,
+    ${warn(checks(s))}${whyBox(it.why, it.miss)}${factsHtml([["🕘", "시간", `${s.start}~${s.end}`], ["📍", "위치", s.place], ["💳", "요금", feeAs(s.fee)], ["👧", "나이", ageAs(s.target)], ["🅿️", "주차", prepOf(s).parking || "", true], ["🎒", "준비물", (prepOf(s).bring || []).join(", "), true]])}
+    ${before(s)}${same ? `<details><summary>꼭 이곳이면</summary><div class="alts">${same}</div></details>` : ""}`,
   `<div class="acts">${applyTo(s.url, `${s.start} 신청하러 가기`, it.bad, seatOf(s))}<button type="button" class="share" data-share>공유</button></div><p class="sub note">공식 누리집에서 ${esc(s.start)} 시간을 다시 골라 주세요. <span role="status"></span></p>`];
 }
 function splitView(it) {
@@ -638,12 +638,14 @@ function programView(it) {
   const p = it.program, d = it.date || p.start, known = typeof p.remaining === "number" && p.status === "접수중";
   const state = p.status === "접수중" ? (p.remaining === null ? "신청 중 · 남은 자리 미확인" : "신청 중") : p.status === "대기자접수" ? `대기 신청만 가능${p.waiting ? ` · 대기 ${p.waiting}자리` : ""}` : p.status;
   return [`<div class="dh"><div><p class="kicker">${esc(p.library)}</p><h2 class="big">${d ? dayTitle(d) : "날짜 미확인"}</h2><p class="where">${esc(p.title)}</p></div>${known ? `<p class="stub">${seats(p.remaining)}</p>` : ""}</div>
-    <p class="meta">${esc([state, `대상 ${p.target}`, p.open_end && "이날 개강", p.days?.length > 1 && `모두 ${p.days.length}일`, p.when].filter(Boolean).join(" · "))}</p>${p.guardian ? `<p class="meta">${esc(p.guardian)}</p>` : ""}
+    ${factsHtml([["📝", "신청", state], ["👧", "나이", ageAs(p.target)], ["🕘", "시간", p.when || ""], ["📅", "기간", [p.open_end && "이날 개강", p.days?.length > 1 && `모두 ${p.days.length}일`], true], ["👪", "보호자", p.guardian || "", true]])}
     ${it.bad ? warn(checks(p)) : warn(checks(p).filter((c) => c.state !== "no"))}${p.poster ? '<div class="warn"><b>포스터에서 읽었어요</b><p>누리집 글과 맞춰 보지 못했어요. 원문을 확인해 주세요.</p></div>' : ""}${p.ai ? '<p class="meta">AI가 찾은 프로그램이에요. 날짜와 대상을 원문에서 확인해 주세요.</p>' : ""}
-    ${it.why ? `<p class="why ai">${esc(it.why)}</p>` : ""}${before(p)}`,
+    ${whyBox(it.why, it.miss)}${before(p)}`,
   `${applyTo(p.url, p.poster ? "원문 보기" : "신청하러 가기", it.bad, { key: `program|${p.id}`, name: p.title, date: d || "9999-12-31" })}<p class="sub note">신청은 공식 누리집에서 해 주세요.</p>`];
 }
-const otherView = ({ other: o, why, date }) => [`<p class="kicker">${esc([o.kind, why !== undefined && date && dayTitle(date)].filter(Boolean).join(" · "))}</p><h2 class="big">${esc(o.title)}</h2>${o.ask ? `<div class="warn"><b>가기 전에 전화로 확인하세요</b><p>${esc(o.ask)}</p></div>` : ""}${why ? `<p class="why ai">${esc(why)}</p>` : ""}${o.lines.filter(Boolean).map((l) => `<p class="meta">${esc(l)}</p>`).join("")}<p class="sub">${esc(o.sub || "남은 자리는 여기서 알 수 없어요.")}</p>`,
+// AI가 고른 이유. 찾던 체험이 아니면 그 말을 먼저 하고, 왜 권하는지를 이어 말한다.
+const whyBox = (why, miss) => (why || miss ? `<div class="pickwhy"><b>${miss ? `${esc(josa(miss, "은", "는"))} 아니지만 이래서 골랐어요` : "이래서 골랐어요"}</b><p>${esc(why && why !== "다른 나들이" ? why : "같은 날 갈 수 있는 곳이에요.")}</p></div>` : "");
+const otherView = ({ other: o, why, miss, date }) => [`<p class="kicker">${esc([o.kind, why !== undefined && date && dayTitle(date)].filter(Boolean).join(" · "))}</p><h2 class="big">${esc(o.title)}</h2>${o.ask ? `<div class="warn"><b>가기 전에 전화로 확인하세요</b><p>${esc(o.ask)}</p></div>` : ""}${whyBox(why, miss)}${o.facts ? factsHtml(o.facts) : (o.lines || []).filter(Boolean).map((l) => `<p class="meta">${esc(l)}</p>`).join("")}<p class="sub">${esc([o.seen, o.sub || "남은 자리는 여기서 알 수 없어요."].filter(Boolean).join(" "))}</p>`,
   (o.phone ? `<a class="go ghost" href="tel:${esc(o.phone.replace(/~.*/, ""))}">${esc(o.phone)} 전화</a>` : "") + (o.phone && !o.url ? "" : applyTo(o.url, o.action || "안내 보기", true))];
 function drawDetail() {
   const it = stack.at(-1), [html, foot] = withFamily(it.family || family, () => (it.split ? splitView(it) : it.slot ? slotView(it) : it.program ? programView(it) : otherView(it)));
@@ -874,6 +876,9 @@ function quickList() {
 }
 let quick = "", quicks = [];
 function showQuick() {
+  const last = parts(data.days.at(-1));
+  $("talk-days").textContent = `내일부터 ${last.m}월 ${last.d}일까지 찾을 수 있어요.`;
+  $("talk-days").hidden = false;
   $("talk-last").hidden = !lastSaved();
   quicks = quickList();
   const html = quicks.map((q, i) => `<button type="button" data-q="${i}">${esc(q.label)}</button>`).join("");
