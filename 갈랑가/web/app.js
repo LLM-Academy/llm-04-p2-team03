@@ -191,12 +191,12 @@ function openAt(hours, d, time) {
   const list = hoursOn(hours, d).match(/\d\d:\d\d(?:~\d\d:\d\d)?/g) || [];
   return !list.length || list.some((t) => { const [from, to = from] = t.split("~"); return time === "am" ? from < "12:00" : from >= "12:00" || to > "13:00"; });
 }
-// 자리를 읽지 않지만 갈 수 있는 곳. 공연과 전시는 부모가 찾을 때만 넣는다.
+// 자리를 읽지 않지만 갈 수 있는 곳. 공연과 전시는 부모가 그 종류를 찾을 때와, 종류를 말하지 않아 두루 추천할 때(talk.js) 넣는다.
 const SEE = ["공연·영화", "전시"], seesOn = (d) => SEE.flatMap((k) => visitsOn(d, k));
 const outside = (x) => !!x.outdoor || prepOf(x).where === "실외";
 const visitsOn = (d, kind = "") => [
   ...spotsOn(d).filter((s) => !s.db).map((s) => ({ ...s, ...spotView(s) })),
-  ...(kind !== "공연·영화" ? [] : data.shows.filter((s) => s.days.includes(d)).map((s) => ({ kind: "show", name: s.title, gu: s.place, hours: s.times, how: "예매", ages: ageLimit(s.target), kinds: [kind], ...showView(s) }))),
+  ...(kind !== "공연·영화" ? [] : data.shows.filter((s) => s.days.includes(d)).map((s) => ({ kind: "show", days: s.days, name: s.title, gu: s.place, hours: s.times, how: "예매", ages: ageLimit(s.target), kinds: [kind], ...showView(s) }))),
   ...(kind !== "전시" ? [] : data.exhibitions.filter((e) => showing(e, d)).map((e) => ({ kind: "exhibit", name: e.title, gu: e.place, hours: "", how: "현장", ages: null, kinds: [kind], ...exhibitionView(e) }))),
   ...spotsOn(d).filter((s) => s.db).map((s) => ({ ...s, ...spotView(s) })),
 ].filter((x) => who(x).length === family.kids.length && `visit|${x.name}|${d}` !== family.not && !(family.dry && (outside(x) || x.kinds?.includes("동물"))) && openAt(x.hours, d, family.after >= "12:00" ? "pm" : family.time) && (!kind || x.kinds?.includes(kind)));
