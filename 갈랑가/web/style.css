@@ -409,6 +409,9 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--bar) - env
 #trip-none{display:grid;gap:12px;margin:auto 0;padding-bottom:24px}
 #trip-none .lead{padding:0}
 /* 확정한 일정: 접으면 한 줄로 위에 붙어 있고, 펼치면 함께 넘어간다 */
+#trip-ask:not([hidden]){display:grid;gap:4px;justify-items:end;margin:0 0 12px}
+#trip-ask small{color:var(--soft);font-size:var(--t4)}
+#trip-ask span{max-width:calc(100% - 40px);padding:8px 14px;border-radius:18px 18px 4px 18px;background:var(--tint);border:1px solid var(--perf);font-weight:700;overflow-wrap:anywhere}
 #trip-card{flex:none;border-radius:var(--r);background:var(--card);box-shadow:var(--lift)}
 #trip-card:not([open]){position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:3;box-shadow:var(--lift),0 -12px 0 var(--bg)}
 #trip-card summary{gap:12px;min-height:calc(var(--tap) + 16px);padding:8px 16px}

@@ -270,8 +270,10 @@ const LAST = "gwangju-kids-last", LAST_FOR = 30 * 60 * 1000;
 const pack = (c) => { const p = parts(c.date), x = c.program || c.slot;
   return { date: c.date, family: c.family, why: c.why || "", change: c.change || "", ...(c.visit ? { visit: c.visit.name } : c.program ? { program: x.id } : c.split ? { split: true } : { slot: slotKey(x) }),
     label: { when: `${p.m}월 ${p.d}일 ${p.w}${c.slot ? ` ${x.start}` : ""}`, name: c.visit ? c.visit.name : c.split ? "아이별로 나눠 가기" : c.program ? x.title : course(x.name)[0] } }; };
+// 처음에 물어본 말. 다시 추천받았어도 맨 처음 말을 쓴다. 내 나들이에서 바꾸려고 앱이 대신 적은 말이면 앞 나들이의 것을 쓴다.
+const firstOf = (t) => t.ask ?? (t.prev ? firstOf(t.prev) : t.text);
 function remember(open = true) {
-  try { sessionStorage.setItem(LAST, JSON.stringify({ at: Date.now(), open, text: talk.text, said: saidSoFar(talk), shown: talk.shown, cond: talk.cond, wanted: talk.wanted, missed: talk.missed, list: talk.list.filter((c) => !c.gone).map(pack) })); } catch { /* 기억 없이 계속 */ }
+  try { sessionStorage.setItem(LAST, JSON.stringify({ at: Date.now(), open, text: talk.text, ask: firstOf(talk), said: saidSoFar(talk), shown: talk.shown, cond: talk.cond, wanted: talk.wanted, missed: talk.missed, list: talk.list.filter((c) => !c.gone).map(pack) })); } catch { /* 기억 없이 계속 */ }
 }
 function lastSaved() {
   try { const l = JSON.parse(sessionStorage.getItem(LAST)); return l && Date.now() - l.at < LAST_FOR && l.list?.length ? l : null; } catch { return null; }
@@ -287,7 +289,7 @@ const unpack = (o) => {
 function showLast() {
   const l = lastSaved();
   if (!l || !data || $("talk-go").disabled) return;
-  talk = { text: l.text, said: l.said, shown: l.shown, cond: l.cond, wanted: l.wanted, missed: l.missed, steps: [], seen: new Map(), old: true, list: l.list.map((o) => unpack(o) || { gone: o.label, date: o.date }) };
+  talk = { text: l.text, ask: l.ask, said: l.said, shown: l.shown, cond: l.cond, wanted: l.wanted, missed: l.missed, steps: [], seen: new Map(), old: true, list: l.list.map((o) => unpack(o) || { gone: o.label, date: o.date }) };
   $("talk-said").textContent = l.text;
   if (stack.at(-1)?.name !== "talk") open({ name: "talk" });
   const m = Math.floor((Date.now() - l.at) / 60000);
@@ -386,7 +388,7 @@ function readAgain() {
   const first = talk;
   if (!first?.contents || first.again || $("talk-go").disabled) return;
   if (down) return nudge();
-  talk = { text: first.text, contents: [{ role: "user", parts: [{ text: saidSoFar(first).join("\n") }] }], seen: new Map(), steps: [], finds: 0, calls: 0, asked: first.asked, trial: first.trial, home: first.home, shown: first.shown, prev: first.prev, again: true, first, before: first.cond };
+  talk = { text: first.text, ask: first.ask, contents: [{ role: "user", parts: [{ text: saidSoFar(first).join("\n") }] }], seen: new Map(), steps: [], finds: 0, calls: 0, asked: first.asked, trial: first.trial, home: first.home, shown: first.shown, prev: first.prev, again: true, first, before: first.cond };
   step("다시 확인하는 중");
   run();
 }
@@ -413,7 +415,7 @@ function askFor(raw) {
     const about = `(저장해 둔 아이 정보: ${home ? '있음. 나이를 묻지 않는다. "5살"처럼 말했으면 age에 그대로 넣어 찾는다' : "없음"})`;
     const lines = prev ? [...saidSoFar(prev).join("\n").split("\n").filter((l) => !/^\(|^이미 보여 준 곳: /.test(l)), `이미 보여 준 곳: ${shown.map((s) => `${s.name}(${s.kind})`).join(", ")}`, `부모가 마음에 안 들어 하며 더 한 말: ${text}`,
       `(이미 보여 준 곳은 코드가 뺀다. 더 한 말이 앞의 말과 다르면 더 한 말을 따르고, 나머지 조건은 앞의 말 그대로 둔다. ${/다른\s*(종류|거|것|체험|활동)/.test(text) ? "보여 준 곳의 종류를 less에 넣는다" : "보여 준 곳의 종류를 싫어한다고 짐작하지 않는다"}${/다른\s*(날|주|요일)/.test(text) ? ". 앞에서 말한 날은 싫다는 뜻이다. 원하는 날을 말했으면 그날로 찾고, 말하지 않았으면 언제가 좋은지 ask_parent로 묻는다" : ""})`] : [`부모의 말: ${text}`];
-    talk = { text: prev ? `${prev.text} ${text}` : text, contents: [{ role: "user", parts: [{ text: [...lines, about].join("\n") }] }], seen: new Map(), steps: [], finds: 0, calls: 0, asked: false, trial: held, home, shown, prev };
+    talk = { text: prev ? `${prev.text} ${text}` : text, ask: held?.not ? trip?.ask || "" : prev?.ask, contents: [{ role: "user", parts: [{ text: [...lines, about].join("\n") }] }], seen: new Map(), steps: [], finds: 0, calls: 0, asked: false, trial: held, home, shown, prev };
   }
   mark("보냄", text);
   step("말을 이해하는 중");

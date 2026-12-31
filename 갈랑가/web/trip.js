@@ -80,6 +80,8 @@ function decide(it) {
   if (!t) return;
   if (trip?.key !== t.key || !old) {
     trip = old ? { ...t, turn: old.turn, msgs: old.msgs.map((m) => ({ ...m, acts: [] })) } : t;
+    // 말로 찾아 정했으면 처음에 물어본 말을 함께 둔다. 둘러보기에서 정했으면 없다.
+    trip.ask = talk ? firstOf(talk) : "";
     if (applied[t.key]?.state === "done") trip.booked = true;
     newTurn();
     tell2([`${toward(t.name)} ${old ? "바꿨어요" : "정했어요"}! 전날 저녁이랑 당일 아침에 또 챙길게요.`, trip.booking && !trip.booked && "이제 신청부터 챙겨요. 마치면 \"예약했어\"라고 적어 줘요.", (!trip.booking || trip.booked || t.date <= dayAfter(1)) && packLine(trip), "앱을 닫으면 알림을 못 보내요. 다시 열면 여기에 있어요."], { links: trip.booking && !trip.booked ? applyLinks(trip) : [] });
@@ -466,6 +468,8 @@ function drawTrip() {
   if (!t || !data) return;
   $("trip-say").hidden = !!t.over;
   $("trip-ai").hidden = t.msgs.some((m) => m.kind === "review" && m.acts.length);  // 후기는 AI로 보내지 않는다
+  $("trip-ask").hidden = !t.ask;
+  $("trip-ask").innerHTML = t.ask ? `<small>처음에 물어본 말</small><span>${esc(t.ask)}</span>` : "";
   $("trip-card").innerHTML = cardOf(t);
   $("trip-now").innerHTML = t.msgs.map((m) => newsOf(t, m)).join("") + (tripBusy ? '<li class="wait"><p>읽고 있어요</p></li>' : "");
 }
