@@ -11,18 +11,21 @@ const whatAs = (s) => (s.what || "").replace(/\(?"[^"]*"\)?/g, "").trim().replac
 const ageAs = (t) => (!t || /안내에 나이가 없음/.test(t) ? "" : NO_LIMIT.test(t) ? "나이 제한 안내가 없어요" : t);
 // 안내의 짧은 말들. 같은 말이 두 번 나오거나 이미 다른 줄에 있는 것은 뺀다.
 const tipsOf = (s) => [...new Set((s.tip || "").split(" · ").map((x) => x.trim()).filter((x) => x && !(s.what || "").includes(x) && !/표기 따름/.test(x)))];
+// 이름표 앞 그림. 흑백 화면에 맞춘 선 그림이다.
+const LINES = { "📍": "M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.800 12 21 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z", "🎈": "M12 3l2.600 5.600 6.100.700-4.500 4.200 1.200 6L12 16.500 6.600 19.500l1.200-6L3.300 9.300l6.100-.700z", "🕘": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2", "💳": "M3 6h18v12H3zM3 10h18M7 15h3", "👧": "M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 21a7.500 7.500 0 0 1 15 0", "👪": "M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20a6.500 6.500 0 0 1 13 0M17 12a2.500 2.500 0 1 0 0-5M18 15a5 5 0 0 1 3.500 5", "🅿️": "M5 3h14v18H5zM10 17V7h3a3 3 0 0 1 0 6h-3", "🎒": "M6 21V11a6 6 0 0 1 12 0v10zM9.500 5.500V3h5v2.500M9 14h6v3H9z", "💡": "M9 18h6M10 21h4M8.500 15a6 6 0 1 1 7 0v0h-7z", "📅": "M4 5h16v16H4zM4 10h16M8 3v4M16 3v4", "📝": "M6 3h12v18H6zM9 8h6M9 12h6M9 16h4", "❓": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.700.400-1 .900-1 1.700M12 16.500v.1" };
+const ico = (e) => (LINES[e] ? `<svg class="ic" viewBox="0 0 24 24"><path d="${LINES[e]}"/></svg>` : e);
 // rows는 [그림, 이름, 내용]. 내용이 비면 모르는 것으로 센다. 넷째 칸이 true면 비어도 말하지 않는다.
 function factsHtml(rows) {
   const known = rows.filter(([, , text]) => [text].flat().filter(Boolean).length), lost = rows.filter((r) => !known.includes(r) && !r[3]).map((r) => r[1]);
-  const row = ([icon, name, text]) => `<div><dt><i aria-hidden="true">${icon}</i>${esc(name)}</dt><dd>${[text].flat().filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("")}</dd></div>`;
-  return known.length || lost.length ? `<dl class="facts">${known.map(row).join("")}${lost.length ? `<div class="lost"><dt><i aria-hidden="true">❓</i>확인할 것</dt><dd><span>${esc(`${josa(lost.join(", "), "은", "는")} 안내에서 찾지 못했어요.`)}</span></dd></div>` : ""}</dl>` : "";
+  const row = ([icon, name, text]) => `<div><dt><i aria-hidden="true">${ico(icon)}</i>${esc(name)}</dt><dd>${[text].flat().filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("")}</dd></div>`;
+  return known.length || lost.length ? `<dl class="facts">${known.map(row).join("")}${lost.length ? `<div class="lost"><dt><i aria-hidden="true">${ico("❓")}</i>확인할 것</dt><dd><span>${esc(`${josa(lost.join(", "), "은", "는")} 안내에서 찾지 못했어요.`)}</span></dd></div>` : ""}</dl>` : "";
 }
 const placeAs = (s) => [s.gu, isOutdoor(s) ? "야외" : s.outdoor === false || prepOf(s).where === "실내" ? "실내" : ""].filter(Boolean).join(" · ");
 const spotFacts = (s) => { const p = prepOf(s); return [["📍", "위치", placeAs(s)], ["🎈", "할 거리", whatAs(s), true], ["🕘", "시간", hoursAs(s.hours)], ["💳", "요금", feeAs(s.fee)], ["👧", "나이", [ageAs(brokenAge(s)), only(s)]], ["🅿️", "주차", p.parking || "", true], ["🎒", "준비물", (p.bring || []).join(", "), true], ["💡", "알아 두기", tipsOf(s), true]]; };
 // 결과 카드의 마지막 줄. 짧고 분명한 것만 두고 모르는 것은 뺀다.
 function briefFacts(s) {
   const h = hoursAs(s.hours).replace(/^(\d\d:\d\d~\d\d:\d\d) \(.*\)$/, "$1"), f = feeAs(s.fee);
-  return [h && (h.length <= 11 ? h : h.startsWith("언제든") ? "언제든" : ""), f && (/^무료$/.test(f) || /^[\d,]+원$/.test(f) ? f : "")].map((t, i) => t && `<span><i aria-hidden="true">${["🕘", "💳"][i]}</i> ${esc(t)}</span>`).filter(Boolean).join("");
+  return [h && (h.length <= 11 ? h : h.startsWith("언제든") ? "언제든" : ""), f && (/^무료$/.test(f) || /^[\d,]+원$/.test(f) ? f : "")].map((t, i) => t && `<span><i aria-hidden="true">${ico(["🕘", "💳"][i])}</i> ${esc(t)}</span>`).filter(Boolean).join("");
 }
 
 // 부모가 콕 집어 말한 체험. AI가 "농가체험"을 "자연"으로 넓혀 찾으면 못 찾은 것을 알 수 없어 코드가 부모의 말에서 직접 본다.
