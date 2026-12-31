@@ -214,7 +214,7 @@ const ABOUT = {
   place: ["주소", (t) => { const at = [t.place, infoOf(t).address].filter(Boolean).join(" "); return at ? `장소는 ${be(at)}.` : ""; }],
   route: ["가는 길이랑 걸리는 시간", () => ""],
   weather: ["이날 날씨", (t) => skyOf(t)?.text || ""],
-  fee: ["요금", (t) => { const x = infoOf(t); return x.fee ? `요금은 ${be(x.fee)}.` : x.weekend_2h_fee ? `요금은 주말 2시간에 ${krw(x.weekend_2h_fee)}이에요.${x.guardian_fee ? ` 보호자는 ${krw(x.guardian_fee)}이에요.` : ""}` : ""; }],
+  fee: ["요금", (t) => { const x = infoOf(t); return /확인 필요/.test(x.fee) ? "" : /안내 없음/.test(x.fee) ? "입장료 안내는 따로 없었어요." : x.fee ? `요금은 ${be(x.fee)}.` : x.weekend_2h_fee ? `요금은 주말 2시간에 ${krw(x.weekend_2h_fee)}이에요.${x.guardian_fee ? ` 보호자는 ${krw(x.guardian_fee)}이에요.` : ""}` : ""; }],
   age: ["대상 나이", (t) => { const x = infoOf(t); return x.target ? forWhom(x) : x.limit ? `안내에는 "${x.limit}"라고 되어 있어요.` : ""; }],
   rule: ["이용 규정", (t, text = "") => { const x = infoOf(t), every = (x.notes || t.notes || []).filter((n) => !/준비$/.test(n)), key = [[/키|몸무게/, /키|몸무게/], [/늦|지각/, /시작/], [/보호자|부모|어른/, /보호자/], [/취소/, /취소/]].find(([r]) => r.test(text))?.[1], near = key ? every.filter((n) => key.test(n)) : [], all = near.length ? near : every;  // 콕 집어 물었으면 그 규정만 말한다
     return all.length || x.limit ? `안내에는 이렇게 되어 있어요. ${[...all, x.limit].filter(Boolean).join(" / ")}` : ""; }],

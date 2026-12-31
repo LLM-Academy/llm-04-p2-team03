@@ -178,6 +178,12 @@ def test_any_row_can_say_what_to_ask_on_a_weekday():
     assert list(cafe["closed"]) == ["2027-01-04"] and list(cafe["ask"]) == ["2027-01-05"]
 
 
+def test_row_can_say_indoor_or_outdoor_when_the_place_kind_is_wrong():
+    town, museum = {"운영처종류": "마을·거리·시장"}, {"운영처종류": "박물관·기념관·전시관"}
+    assert outings.outside(db_row(), town) and not outings.outside(db_row(), museum)
+    assert not outings.outside(db_row(실내외="실내"), town) and outings.outside(db_row(실내외="야외"), museum)
+
+
 def test_wood_center_is_a_facility_not_a_seat_source():
     days = ["2027-01-01", "2027-01-03", "2027-01-04", "2027-01-05", "2027-01-09"]
     got = {s["name"]: s for s in outings.facilities(outings.read(), days)}
@@ -196,9 +202,10 @@ def test_science_center_program_leaves_after_its_application_period():
 
 def test_cafes_are_read_from_the_db():
     got = {c["name"]: c for c in outings.cafes(outings.read(), ["2027-01-10"])}
-    assert len(got) == 10 and all(c["url"].startswith("http") and c["address"] and not c["address"].startswith(c["gu"]) for c in got.values())
-    c = got["챔피언 홈플러스 하남점"]
-    assert (c["weekend_2h_fee"], c["fee_from"], c["guardian_fee"], c["weekend_hours"], c["closed"]) == (19000, "후기 2026-02-10", 5000, "10:00~21:30", {"2027-01-10": "2·4번째 일요일 휴무"})
+    assert len(got) == 9 and "챔피언 홈플러스 하남점" not in got and all(c["url"].startswith("http") and c["address"] and not c["address"].startswith(c["gu"]) for c in got.values())
+    c = got["히어로플레이파크 광주점"]
+    assert (c["weekend_2h_fee"], c["fee_from"], c["guardian_fee"], c["weekend_hours"], c["closed"]) == (21000, "후기 2026-10-18", 7000, "10:30~20:00", {})
+    assert screen.closed_reason({"status": "", "closed": "2·4번째 일요일"}, "2027-01-10") == "2·4번째 일요일 휴무"
     assert got["바운스 광주 상무센터"]["closed"] and got["펀노리터 광주점"]["weekend_2h_fee"] is None and "1회" in got["펀노리터 광주점"]["fee_note"]
 
 
@@ -272,6 +279,9 @@ def test_db_ages(text, limits):
 
 def test_db_ages_asks_when_only_a_child_price_is_written():
     assert outings.ages("성인·청소년·어린이")[1][0]["kind"] == "under" and outings.ages("성인·청소년·어린이·유아")[1] == []
+    assert outings.ages("어린이(7세 이하)·청소년(초·중·고등학생)·성인") == ([0, 99], [])
+    for text in ("유아 포함 한 자리에 최대 6명", "미성년자는 성인 보호자와 함께"):
+        assert outings.ages(text) == ([0, 99], [])
 
 
 @pytest.mark.parametrize("rest, hours, shut, opened", [
@@ -335,3 +345,8 @@ def test_the_real_db_can_be_read():
     days = [(date(2026, 12, 31) + timedelta(days=i)).isoformat() for i in range(35)]
     made, _ = outings.build(outings.read(), days, HOLIDAYS)
     assert len(made) > 50 and len({s["name"] for s in made}) == len(made) and all(s["what"] and set(s["kinds"]) <= set(screen.KINDS) for s in made)
+
+
+def test_link_uses_the_first_of_many_sources():
+    row = {"신청방식": "자유 이용", "신청주소": "예약 없이 방문", "출처URL": "https://a.kr/1 ; 나이: https://b.kr/2"}
+    assert outings.url_of(row) == "https://a.kr/1"
