@@ -642,7 +642,7 @@ function programView(it) {
   `${applyTo(p.url, p.poster ? "원문 보기" : "신청하러 가기", it.bad, { key: `program|${p.id}`, name: p.title, date: d || "9999-12-31" })}<p class="sub note">신청은 공식 누리집에서 해 주세요.</p>`];
 }
 // AI가 고른 이유. 찾던 체험이 아니면 그 말을 먼저 하고, 왜 권하는지를 이어 말한다.
-const whyBox = (why, miss) => (why || miss ? `<div class="pickwhy"><b>${miss ? `${esc(josa(miss, "은", "는"))} 아니지만 이래서 골랐어요` : "이래서 골랐어요"}</b><p>${esc(why || "같은 날 갈 수 있는 곳이에요.")}</p></div>` : "");
+const whyBox = (why, miss) => (why || miss ? `<div class="pickwhy"><b>${miss ? `${esc(josa(miss, "은", "는"))} 아니지만 이래서 골랐어요` : "이래서 골랐어요"}</b><p>${esc(why && why !== "다른 나들이" ? why : "같은 날 갈 수 있는 곳이에요.")}</p></div>` : "");
 const otherView = ({ other: o, why, miss, date }) => [`<p class="kicker">${esc([o.kind, why !== undefined && date && dayTitle(date)].filter(Boolean).join(" · "))}</p><h2 class="big">${esc(o.title)}</h2>${o.ask ? `<div class="warn"><b>가기 전에 전화로 확인하세요</b><p>${esc(o.ask)}</p></div>` : ""}${whyBox(why, miss)}${o.facts ? factsHtml(o.facts) : (o.lines || []).filter(Boolean).map((l) => `<p class="meta">${esc(l)}</p>`).join("")}<p class="sub">${esc([o.seen, o.sub || "남은 자리는 여기서 알 수 없어요."].filter(Boolean).join(" "))}</p>`,
   (o.phone ? `<a class="go ghost" href="tel:${esc(o.phone.replace(/~.*/, ""))}">${esc(o.phone)} 전화</a>` : "") + (o.phone && !o.url ? "" : applyTo(o.url, o.action || "안내 보기", true))];
 function drawDetail() {
