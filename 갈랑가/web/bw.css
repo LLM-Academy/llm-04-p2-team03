@@ -46,3 +46,22 @@ h1,h2,h3,.big,.rc strong{font-weight:700}
 .news>li{background:var(--tint)}.news>li.me{background:var(--blue)}
 .mine{border:0;background:var(--tint) url(mallang.svg) right 12px center/64px no-repeat;padding-right:88px}.mine .chev{display:none}
 .yd{background:none!important;border:2px solid var(--ink);box-shadow:none}
+
+/* 여백: 카드 안쪽 20px, 줄 사이 8px, 카드 사이 12px */
+.cards{gap:12px}
+.rc{padding:20px;gap:16px}
+.rc .t{display:grid;gap:8px}
+.rc .tg{font-weight:500;line-height:1.45;color:var(--soft)}
+.rc strong{line-height:1.35;white-space:normal}
+.rc .s{line-height:1.45;flex-wrap:wrap;gap:4px 0}.rc .s .tag{margin-right:8px}
+.rc .t .fx{margin-top:0}
+.rc:has(.s .tag.now) .n.word{display:none}  /* "방문"은 아래 "바로 방문"과 같은 말이다 */
+.cards li:first-child .rc .tg{opacity:.8}
+#talk-out>*+*{margin-top:16px}
+.steps{gap:12px;padding:20px}
+.pickwhy{padding:20px}.pickwhy p{margin-top:6px}
+.facts{padding:8px 20px}.facts>div{padding:16px 0}.facts dd{line-height:1.55}
+.mine{padding:20px 96px 20px 20px}.mine .t{gap:6px}
+#trip-card summary{min-height:92px;padding:16px 96px 16px 20px}#trip-card summary .t{gap:6px}#trip-card .in{padding:0 20px 12px}#trip-card dl>div{padding:12px 0}
+.news{gap:12px}.news>li{padding:16px 18px}
+.rows{gap:12px}.r{height:calc(var(--tap) + 36px)}.r.tall{height:calc(var(--tap) + 56px)}.r .t{display:grid;gap:4px}.rm{gap:16px;padding-right:12px}
