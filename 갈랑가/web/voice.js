@@ -30,7 +30,7 @@ function micOff(note = "") {
   clearTimeout(hush);
   $("talk-text").classList.remove("soft");
   $("talk-mic").textContent = "마이크로 말하기";
-  $("talk-mic").classList.remove("on");
+  $("talk-mic").classList.remove("on", "wait");
   micSays(note);
 }
 function micOn() {
@@ -47,9 +47,13 @@ function micOn() {
   me.said = () => !!all();
   me.onstart = () => {
     me.live = true;
-    if (mic !== me || last) return;  // 이어 듣는 중이면 조용한 시간을 처음부터 다시 세지 않는다
+    if (mic !== me || me.done) return;
+    // 실제로 들을 수 있을 때부터 듣는 중으로 보인다.
+    $("talk-mic").classList.remove("wait");
+    $("talk-mic").classList.add("on");
+    if (last) return;  // 이어 듣는 중이면 조용한 시간을 처음부터 다시 세지 않는다
     listen();
-    micSays("듣고 있어요. 다 말하면 그만 듣기를 눌러 줘요.");
+    micSays("듣고 있어요. 다 말하면 네모를 눌러 줘요.");
     // 3초 동안 아무 말도 들리지 않으면 한 번 더 알린다.
     clearTimeout(quiet);
     quiet = setTimeout(() => { if (mic === me && !all()) micSays("편하게 말해 줘요. 듣고 있어요."); }, 3000);
@@ -94,12 +98,12 @@ function micOn() {
   };
   mic = me;
   $("talk-mic").textContent = "그만 듣기";
-  $("talk-mic").classList.add("on");
+  $("talk-mic").classList.add("wait");
   micSays("마이크를 켜고 있어요. 물어보면 허용을 눌러 줘요.");
   // 아이폰과 아이패드는 버튼을 누른 순간에 바로 켜야 한다. 기다렸다 켜면 막는다.
   if (APPLE) { closing = null; return begin(); }
-  // 앞 인식이 끝나기를 기다렸다가 시작한다. 1초가 지나도 안 끝나면 그냥 시작한다.
-  const since = Date.now(), wait = () => (closing && Date.now() - since < 1000 ? setTimeout(wait, 50) : (closing = null, begin()));
+  // 앞 인식이 끝나기를 기다렸다가 시작한다. 5초가 지나도 안 끝나면 그냥 시작한다.
+  const since = Date.now(), wait = () => (closing && Date.now() - since < 5000 ? setTimeout(wait, 50) : (closing = null, begin()));
   wait();
 }
 // 그만 듣기는 들은 데까지 글자로 남긴다.
@@ -110,9 +114,14 @@ function micStop() {
   if (!me.live) return end();
   me.done = true;
   me.stop();
+  // 끝나기를 기다리는 동안에도 화면은 바로 꺼진 것으로 보인다.
+  $("talk-mic").textContent = "마이크로 말하기";
+  $("talk-mic").classList.remove("on", "wait");
+  micSays(me.said() ? DONE : "");
   setTimeout(() => { if (mic === me) end(); }, 1500);
 }
-$("talk-mic").onclick = () => (mic ? micStop() : micOn());
+// 끝나는 중에 누르면 다시 켜려는 것이다. 무시하지 않고 앞 인식을 정리한 뒤 새로 켠다.
+$("talk-mic").onclick = () => { if (mic && !mic.done) return micStop(); if (mic) micOff(); micOn(); };
 // 직접 고치거나 다른 버튼을 누르면 늦게 온 음성이 덮어쓰지 않게 끈다.
 $("talk-text").addEventListener("input", () => { if (mic) micOff(); });
 $("talk-form").addEventListener("submit", () => micOff());
