@@ -3,7 +3,7 @@
 const CLAUDE = "claude-haiku-5-5"; // 먼저 쓴다. ANTHROPIC_API_KEY가 없거나 답하지 못하면 아래 구글 AI를 쓴다
 const AGAIN = "claude-sonnet-5-6"; // 부모가 "다르게 알아들었어요"를 누르면 같은 말을 한 번 다시 읽는다. 읽지 못하면 화면이 처음 결과를 그대로 쓴다
 const MODELS = ["gemini-3.5-flash-lite", "gemini-helium", "gemini-3.8-flash"]; // watcher/finder.py와 같은 무료 모델
-const MAX_TURNS = 20, MAX_CHARS = 40000, PER_PERSON = 40, PER_DAY = 400, AGAIN_PERSON = 5, AGAIN_DAY = 50;
+const MAX_TURNS = 20, MAX_CHARS = 40000, PER_PERSON = 2000, PER_DAY = 2500, AGAIN_PERSON = 100, AGAIN_DAY = 150; // 인터뷰 기간(하루 30명, 한 명 최대 51번)에만. 끝나면 40, 400, 5, 50으로 되돌린다
 
 const SYSTEM = `당신은 광주에서 아이와 갈 곳을 찾는 부모를 돕는다. 부모의 말을 이해해 도구로 찾고, 막히면 방법을 바꿔 다시 찾는다. 답은 반드시 도구로만 한다.
 
