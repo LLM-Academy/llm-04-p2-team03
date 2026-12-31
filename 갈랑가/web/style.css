@@ -240,7 +240,8 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--bar) - env
 .mic button::before{content:"";position:absolute;inset:0;background:var(--link);-webkit-mask:var(--mic) center/22px no-repeat;mask:var(--mic) center/22px no-repeat;
   --mic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='3' width='6' height='11' rx='3'/%3E%3Cpath d='M5 11a7 7 0 0 0 14 0M12 18v3'/%3E%3C/svg%3E")}
 .mic button.on{background:var(--no-bg)}
-.mic button.on::before{background:var(--no)}
+.mic button.wait{opacity:.5}
+.mic button.on::before{inset:16px;border-radius:3px;background:var(--no);-webkit-mask:none;mask:none}
 .mic i{position:absolute;inset:0;border-radius:50%;border:2px solid var(--no);opacity:0;pointer-events:none}
 .mic button.on+i{animation:ring 1.4s var(--ease) infinite}
 .send{display:none;position:absolute;right:6px;bottom:6px;width:var(--tap);height:var(--tap);align-items:center;justify-content:center;border:0;border-radius:50%;background:var(--blue);color:#fff}
@@ -422,6 +423,9 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--bar) - env
 #trip-none{display:grid;gap:12px;margin:auto 0;padding-bottom:24px}
 #trip-none .lead{padding:0}
 /* 확정한 일정: 접으면 한 줄로 위에 붙어 있고, 펼치면 함께 넘어간다 */
+#trip-ask:not([hidden]){display:grid;gap:4px;justify-items:end;margin:0 0 12px}
+#trip-ask small{color:var(--soft);font-size:var(--t4)}
+#trip-ask span{max-width:calc(100% - 40px);padding:8px 14px;border-radius:18px 18px 4px 18px;background:var(--tint);border:1px solid var(--perf);font-weight:700;overflow-wrap:anywhere}
 #trip-card{flex:none;border-radius:var(--r);background:var(--card);box-shadow:var(--lift)}
 #trip-card:not([open]){position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:3;box-shadow:var(--lift),0 -12px 0 var(--bg)}
 #trip-card summary{gap:12px;min-height:calc(var(--tap) + 16px);padding:8px 16px}
@@ -456,8 +460,6 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--bar) - env
 #trip-text::placeholder{color:var(--soft)}
 #trip-form .send{display:flex}
 #trip-form .mic{right:54px}#trip-text.soft{color:var(--soft)}
-/* 처음 물어본 말. 내가 한 말이라 오른쪽 말풍선처럼 보인다 */
-#trip-asked{margin-bottom:12px;padding:12px 16px;border-radius:var(--r);background:var(--tint)}#trip-asked b{display:block;color:var(--link);font-size:var(--t4)}#trip-asked p{overflow-wrap:anywhere}
 #trip-say .sub{margin-top:4px}
 
 /* 끊김 줄, 신청 결과 묻는 창, 기억해 둔 결과 */
