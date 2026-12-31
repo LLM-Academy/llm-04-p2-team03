@@ -26,6 +26,7 @@
         <p class="sub" id="talk-mic-note" role="status"></p>
       </div>
       <p class="sub" id="privacy">적은 말은 AI(클로드, 구글)로 보내요. 이름과 연락처는 빼고 적어 줘요.</p>
+      <p class="sub" id="kept-note" hidden>인터뷰 동안 적은 말, 추천받은 곳, 정한 곳과 시각을 저장하고 1월 8일 발표 뒤 모두 지워요.</p>
       <div class="picks" id="talk-quick" role="group" aria-label="한 번 누르면 바로 찾는 말"></div>
       <div class="under"><button class="cond" id="family" type="button"></button><button class="cond" id="talk-last" type="button" hidden><u>방금 찾은 결과</u></button></div>
     </section>
@@ -53,6 +54,7 @@
       <button type="button" class="go" data-home>갈 곳 찾기</button>
     </section>
     <section id="trip-room" aria-label="내 나들이" hidden>
+      <p id="trip-ask" hidden></p>
       <details id="trip-card"></details>
       <ul id="trip-now" class="news" aria-live="polite"></ul>
       <div id="trip-say">
@@ -95,7 +97,7 @@
           <li>아이 정보, 내 나들이와 적은 말, 켜 둔 알림, 화면 설정은 이 기기의 브라우저에만 저장해요.</li>
           <li>내 나들이에 적은 말은 정한 장소, 날짜, 시각과 함께 AI(클로드, 막히면 구글)로 보내요.</li>
           <li>말로 찾기에 적은 말은 AI(클로드, 막히면 구글)로 보내요. 이름이나 연락처는 적지 마세요. 저장해 둔 아이 정보는 보내지 않아요.</li>
-          <li>인터뷰용 링크로 열었을 때만 접속하고, 말을 보내고, 결과가 나오고, 갈 곳을 정한 시각을 서버에 저장해요. 적은 말과 아이 나이는 저장하지 않고, 1월 8일 발표가 끝나면 모두 지워요.</li>
+          <li>인터뷰용 링크로 열었을 때만 말로 찾기에 적은 말(말에 적은 아이 나이 포함), 추천받은 곳, 정한 곳과 그 시각을 서버에 저장해요. 1월 8일 발표가 끝나면 모두 지워요.</li>
           <li>마이크를 쓰면 목소리가 브라우저 회사로 갈 수 있어요. 저희는 녹음을 저장하지 않아요.</li>
         </ul>
         <div class="in" id="set-wipe"></div></section>
