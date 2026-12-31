@@ -45,15 +45,17 @@ function understand(a) {
   const kids = told.length ? told.sort((x, y) => ageOf(x) - ageOf(y)) : home.kids;
   const adults = Math.min(a.adults || (told.length || home.guessed ? 0 : home.people - home.kids.length), MAX_PEOPLE - kids.length);
   if (a.how === "split" && !adults && !talk.asked) return { error: "나눠 가려면 어른 수를 알아야 함. ask_parent로 물을 것" };
-  const dates = [...new Set(a.dates || [])].filter((d) => data.days.includes(d)).slice(0, 5);
+  // 정한 나들이를 바꿀 날을 부모가 골랐으면 AI가 다르게 읽어도 그날로 찾는다. 다시 추천받을 때는 새로 말한 날을 따른다.
+  const dates = [...new Set(home?.on && !talk.prev ? [home.on] : a.dates || [])].filter((d) => data.days.includes(d)).slice(0, 5);
   if (!dates.length) return { error: `찾을 수 있는 날은 ${data.days[0]}부터 ${data.days.at(-1)}까지. 날짜를 모르면 ask_parent로 물을 것` };
   if (PLACES[a.place] && !venuesOf(a.place).length) return { error: "그곳은 지금 자료가 없음. place=any로 다른 곳을 찾을 것" };
   // 콕 집어 말한 것(도자기)은 부모의 말에 정말 있을 때만 쓴다.
   const [spot, type] = LISTED[a.place] || [], kind = type || (TYPES.includes(a.kind) ? a.kind : ""), wish = (a.wish || "").trim(), said = [talk.text, ...talk.contents.flatMap((c) => c.parts.map((p) => p.text || ""))].join(" ");
+  const same = !talk.prev && home?.at || "";  // 날만 바꿀 때는 가려던 곳을 먼저 찾는다
   const venues = PLACES[a.place] ? venuesOf(a.place) : kind ? Object.keys(data.venues).filter((v) => data.venues[v].kinds?.includes(kind)) : [];
-  const { guessed, ...base } = home || family;
+  const { guessed, on, at, ...base } = home || family;
   if (told.length && !talk.trial) keepKids({ ...base, kids, people: kids.length + (adults || 1), time: "any", guessed: !adults });
-  return { kind, tilt: tiltOf(kind ? { ...a, more: [] } : a, said), wish: spot || (wish && wish.length <= 12 && said.includes(wish) && !(kind && (kind.includes(wish) || wish.includes(kind))) ? wish : ""), want: spot ? null : wantOf(parentSaid(talk)), dates, guessed: !adults, family: { ...base, kids, people: kids.length + (adults || 1), time: ["am", "pm"].includes(a.time) ? a.time : "any" }, venues: kind && !venues.length ? ["none"] : venues, place: PLACES[a.place] ? a.place : "" };
+  return { kind, tilt: tiltOf(kind ? { ...a, more: [] } : a, said), wish: spot || same || (wish && wish.length <= 12 && said.includes(wish) && !(kind && (kind.includes(wish) || wish.includes(kind))) ? wish : ""), want: spot || same ? null : wantOf(parentSaid(talk)), dates, guessed: !adults, family: { ...base, kids, people: kids.length + (adults || 1), time: ["am", "pm"].includes(a.time) ? a.time : "any" }, venues: kind && !venues.length ? ["none"] : venues, place: PLACES[a.place] ? a.place : "" };
 }
 
 // 왜 못 가는지. AI가 다음 방법을 고를 때 본다.
@@ -259,6 +261,8 @@ const drawTalk = (html, foot = "") => {
 // AI가 쓴 이유에 숫자나 자리 이야기가 있으면 코드가 확인한 값이 아니므로 빼고 보여 준다.
 // 이름만 비슷한 곳은 AI가 그 체험을 할 수 있다고 쓰기 쉬워, 안내에 적힌 할 거리를 그대로 보여 준다.
 const nearWhy = (c) => (talk.missed && c.visit?.what && talk.cond?.want?.near.test(c.visit.name) ? whatSay(c.visit) : "");
+// 이름도 안 비슷한 곳을 두고 "농촌 체험을 할 수 있어요"라고 쓴 문장은 뺀다.
+const notNear = (why = "") => (talk.missed && talk.cond?.want ? why.split(/(?<=[.!?])\s+/).filter((s) => !talk.cond.want.near.test(s)).join(" ") : why);
 const safeWhy = (said, miss = "", why = goodWhy(said, miss)) => (why && why.length <= 80 && !/\d|자리|마감|무료|예약/.test(why) ? why : "");
 // 알아들은 날에는 해도 적는다. AI가 해를 잘못 읽어도 부모가 알아볼 수 있다. 같은 해는 한 번만 적는다.
 const daysAs = (dates) => dates.map((d, i) => { const p = parts(d), y = d.slice(0, 4); return `${dates[i - 1]?.slice(0, 4) === y ? "" : `${y}년 `}${p.m}월 ${p.d}일 ${p.w}`; }).join(", ");
@@ -320,7 +324,7 @@ const seenBtn = () => (talk.prev ? '<button type="button" class="txt" data-seen>
 function showSeen() {
   if (!talk.retry) talk = talk.prev;
   talk.retry = false;
-  $("talk-said").textContent = talk.text;
+  titleTalk(talk.trial?.not ? "내 나들이 바꾸기" : titleOf(talk.text));
   $("talk-text").value = "";
   talk.show();
 }
@@ -349,7 +353,7 @@ function showLast() {
   const l = lastSaved();
   if (!l || !data || $("talk-go").disabled) return;
   talk = { text: l.text, ask: l.ask, said: l.said, shown: l.shown, cond: l.cond, wanted: l.wanted, missed: l.missed, steps: [], seen: new Map(), old: true, list: l.list.map((o) => unpack(o) || { gone: o.label, date: o.date }) };
-  $("talk-said").textContent = l.text;
+  titleTalk(titleOf(l.text));
   if (stack.at(-1)?.name !== "talk") open({ name: "talk" });
   const m = Math.floor((Date.now() - l.at) / 60000);
   showResult(`${m < 1 ? "방금" : `${m}분 전에`} 찾은 결과예요. 남은 자리는 지금 자료로 다시 봤어요.`);
@@ -372,6 +376,11 @@ function showOffer(note = againNote()) {
 // 끝내는 도구. 화면에 냈으면 null, 다시 해야 하면 AI에 돌려줄 말.
 async function finish(name, a) {
   if (name === "ask_parent") {
+    // AI가 원래 언제 가기로 했는지 물으려 하면, 적어 둔 나들이가 있을 때는 묻지 않고 거기서 이어 간다. 없으면 없다고 말한다.
+    if (!talk.trial && /원래|이미\s*(예약|정)|예약해\s*(둔|두|놓)|가기로/.test(a.question)) {
+      if (going()) { talk.moving = "what"; titleTalk("내 나들이 바꾸기"); showHeld(); return null; }
+      a = { question: `정해 둔 나들이가 이 기기에는 없어요. ${knowsAge() ? "언제 갈까요?" : "언제, 몇 년생 아이랑 갈까요?"}`, choices: [] };
+    }
     if (knowsAge() && asksAge(a)) return { error: "아이 나이는 이미 앎. 나이를 묻지 말고 use_saved=true로 바로 찾을 것. 날짜를 모르면 날짜만 물을 것" };
     if (talk.asked) return { error: "이미 한 번 물었음. 아는 것만으로 찾거나 answer로 끝낼 것" };
     talk.asked = true;
@@ -396,7 +405,7 @@ async function finish(name, a) {
     showOffer();
   } else {
     const whyOf = (c) => [...why].find(([k]) => k.date === c.date && (k.slot?.venue === c.slot?.venue) && k.program?.id === c.program?.id && k.visit?.name === c.visit?.name)?.[1];
-    talk.list = list.map((c) => ({ ...c, why: nearWhy(c) || safeWhy(whyOf(c), talk.missed), ...(talk.missed && { miss: talk.missed }) }));
+    talk.list = list.map((c) => ({ ...c, why: nearWhy(c) || safeWhy(notNear(whyOf(c)), talk.missed), ...(talk.missed && { miss: talk.missed }) }));
     showResult();
     remember();
   }
@@ -504,9 +513,12 @@ function sayIt(raw) {
   if ($("talk-go").disabled) return tell("아직 찾고 있어요. 끝나면 다시 보내 줘요.");
   // 빈칸으로 누르면 무엇을 적을지 알려 준다.
   if (!text) { $("talk-text").focus(); return tell("가고 싶은 날이랑 아이 나이를 적어 줘요."); }
-  $("talk-said").textContent = text;
   sawNote();
   $("talk-text").value = "";
+  // 정해 둔 나들이를 못 가게 됐다는 말은 새로 찾지 않고 그 나들이부터 챙긴다.
+  if (talk?.moving && !trial) return moveSay(text);
+  if (!trial && !talk?.waiting && !talk?.retry && heldSay(text)) return;
+  titleTalk(trial?.not || talk?.trial?.not ? "내 나들이 바꾸기" : titleOf(`${talk?.waiting || talk?.retry ? talk.text : ""} ${text}`));
   if (stack.at(-1)?.name !== "talk") open({ name: "talk" });
   askFor(text);
 }
@@ -541,6 +553,7 @@ $("scr-talk").addEventListener("click", (e) => {
   if (!b || !talk) return;
   const { say: text, offer, pick } = b.dataset;
   if (text) sayIt(text);
+  if (b.dataset.move) return moveBy(b.dataset.move);
   if (pick !== undefined && !talk.list[pick].gone) openFrom(b, { name: "detail", ...talk.list[pick] });
   if (offer === "yes") { const c = still(talk.offer); if (c) open({ name: "detail", ...c }); else showNone(); }
   if (offer === "no") showNone();

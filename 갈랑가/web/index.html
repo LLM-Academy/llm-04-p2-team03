@@ -55,7 +55,7 @@
       <button type="button" class="go" data-home>갈 곳 찾기</button>
     </section>
     <section id="trip-room" aria-label="내 나들이" hidden>
-      <p id="trip-ask" hidden></p>
+      <details id="trip-ask" hidden></details>
       <details id="trip-card"></details>
       <ul id="trip-now" class="news" aria-live="polite"></ul>
       <div id="trip-say">
@@ -117,7 +117,7 @@
 
   <section class="scr" id="scr-talk" aria-label="AI로 찾기" hidden>
     <button type="button" class="bk" data-back aria-label="뒤로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
-    <p class="said" id="talk-said"></p>
+    <p class="said" id="talk-said" role="heading" aria-level="1"></p>
     <div id="talk-out" aria-live="polite"></div>
     <div id="talk-dock"></div>
     <div class="foot" id="talk-foot"></div>
@@ -170,6 +170,7 @@
 <script src="app.js"></script>
 <script src="rank.js"></script>
 <script src="days.js"></script>
+<script src="move.js"></script>
 <script src="talk.js"></script>
 <script src="voice.js"></script>
 </body>

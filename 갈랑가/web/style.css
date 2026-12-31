@@ -341,7 +341,7 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--bar) - env
 .txt{display:flex;align-items:center;justify-content:center;min-height:var(--tap);border:0;background:none;color:var(--ink);font-weight:700;text-decoration:none}
 .go.ghost{background:var(--card);color:var(--link);border:2px solid var(--link);box-shadow:none}
 /* 찾는 중, 되묻기, 결과 */
-.said{align-self:flex-end;max-width:calc(100% - 56px);margin:-44px 0 12px;padding:8px 14px;border-radius:18px 18px 4px 18px;background:var(--tint);border:1px solid var(--perf);font-size:var(--t4);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.said{align-self:center;max-width:calc(100% - 96px);margin:-44px 0 12px;min-height:36px;padding:4px 0;font-weight:700;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #talk-out>*+*{margin-top:12px}
 .steps{display:grid;gap:8px;padding:12px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);font-size:var(--t4);list-style:none}
 .steps li{display:flex;align-items:flex-start;gap:8px;color:var(--soft)}
@@ -423,9 +423,11 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--bar) - env
 #trip-none{display:grid;gap:12px;margin:auto 0;padding-bottom:24px}
 #trip-none .lead{padding:0}
 /* 확정한 일정: 접으면 한 줄로 위에 붙어 있고, 펼치면 함께 넘어간다 */
-#trip-ask:not([hidden]){display:grid;gap:4px;justify-items:end;margin:0 0 12px}
+#trip-ask{margin:0 0 12px}
+#trip-ask summary{display:flex;align-items:center;gap:8px;min-height:var(--tap)}
 #trip-ask small{color:var(--soft);font-size:var(--t4)}
-#trip-ask span{max-width:calc(100% - 40px);padding:8px 14px;border-radius:18px 18px 4px 18px;background:var(--tint);border:1px solid var(--perf);font-weight:700;overflow-wrap:anywhere}
+#trip-ask b{color:var(--link)}
+#trip-ask p{overflow-wrap:anywhere}
 #trip-card{flex:none;border-radius:var(--r);background:var(--card);box-shadow:var(--lift)}
 #trip-card:not([open]){position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:3;box-shadow:var(--lift),0 -12px 0 var(--bg)}
 #trip-card summary{gap:12px;min-height:calc(var(--tap) + 16px);padding:8px 16px}
