@@ -2,11 +2,11 @@
 // 저장해 둔 아이 정보는 보내지 않는다. AI에는 저장한 정보가 있는지만 알린다.
 const ASK = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? "http://127.0.0.1:8790" : "https://yvpyfujsgappkvtyyvnq.supabase.co/functions/v1/kids-ask";
 const MAX_FIND = 3, MAX_CALLS = 8, MAX_PICKS = 3;  // 처음 한 번과 다시 찾기 두 번
-const PLACES = { city_hall: ["시청 어린이 안전체험관", (v) => v === "city_hall"], bitgoeul: ["빛고을국민안전체험관", (v) => v.startsWith("bitgoeul")], kiumtteul: ["키움뜰 실내놀이터", (v) => v === "kiumtteul"],
-  wood_playground: ["상상목재놀이터", (v) => v === "wood_playground"], wood_kit: ["목재문화센터 나무 키트", (v) => v === "wood_kit"] };
+const PLACES = { city_hall: ["시청 어린이 안전체험관", (v) => v === "city_hall"], bitgoeul: ["빛고을국민안전체험관", (v) => v.startsWith("bitgoeul")], kiumtteul: ["키움뜰 실내놀이터", (v) => v === "kiumtteul"] };
+const LISTED = { wood_playground: ["상상목재놀이터", "놀이"], wood_kit: ["나무 키트", "만들기"] };  // AI가 고를 수 있지만 자리는 읽지 않는 곳. 나들이 DB의 시설에서 이름과 종류로 찾는다
 // 체험 종류. agent/watcher/screen.py의 KINDS와 같은 말이다.
 const TYPES = ["운동", "놀이", "동물", "공연·영화", "자연", "만들기", "과학", "역사문화", "전시", "안전체험", "교육"], typeName = (k) => ({ 만들기: "만들기 체험", 놀이: "놀이하는 곳", 과학: "과학 체험", 동물: "동물 보는 곳", 운동: "운동하는 곳", "공연·영화": "공연과 영화", 자연: "자연을 만나는 곳", 역사문화: "역사와 문화를 만나는 곳", 전시: "전시 보는 곳", 교육: "배우는 프로그램" })[k] || k;
-const NICK = { city_hall: "시청", bitgoeul: "빛고을", kiumtteul: "키움뜰", wood_playground: "상상목재놀이터", wood_kit: "목재문화센터" };  // 말할 때 부르는 짧은 이름
+const NICK = { city_hall: "시청", bitgoeul: "빛고을", kiumtteul: "키움뜰" };  // 말할 때 부르는 짧은 이름
 const venuesOf = (place) => (PLACES[place] ? Object.keys(data.venues).filter(PLACES[place][1]) : []);
 let talk = null;
 
@@ -28,9 +28,9 @@ function understand(a) {
   if (!dates.length) return { error: `찾을 수 있는 날은 ${data.days[0]}부터 ${data.days.at(-1)}까지. 날짜를 모르면 ask_parent로 물을 것` };
   if (PLACES[a.place] && !venuesOf(a.place).length) return { error: "그곳은 지금 자료가 없음. place=any로 다른 곳을 찾을 것" };
   // 콕 집어 말한 것(도자기)은 부모의 말에 정말 있을 때만 쓴다.
-  const kind = TYPES.includes(a.kind) ? a.kind : "", wish = (a.wish || "").trim(), said = [talk.text, ...talk.contents.flatMap((c) => c.parts.map((p) => p.text || ""))].join(" ");
+  const [spot, type] = LISTED[a.place] || [], kind = type || (TYPES.includes(a.kind) ? a.kind : ""), wish = (a.wish || "").trim(), said = [talk.text, ...talk.contents.flatMap((c) => c.parts.map((p) => p.text || ""))].join(" ");
   const venues = PLACES[a.place] ? venuesOf(a.place) : kind ? Object.keys(data.venues).filter((v) => data.venues[v].kinds?.includes(kind)) : [];
-  return { kind, wish: wish && wish.length <= 12 && said.includes(wish) && !(kind && (kind.includes(wish) || wish.includes(kind))) ? wish : "", dates, guessed: !adults, family: { ...home, kids, people: kids.length + (adults || 1), time: ["am", "pm"].includes(a.time) ? a.time : "any" }, venues: kind && !venues.length ? ["none"] : venues, place: PLACES[a.place] ? a.place : "" };
+  return { kind, wish: spot || (wish && wish.length <= 12 && said.includes(wish) && !(kind && (kind.includes(wish) || wish.includes(kind))) ? wish : ""), dates, guessed: !adults, family: { ...home, kids, people: kids.length + (adults || 1), time: ["am", "pm"].includes(a.time) ? a.time : "any" }, venues: kind && !venues.length ? ["none"] : venues, place: PLACES[a.place] ? a.place : "" };
 }
 
 // 왜 못 가는지. AI가 다음 방법을 고를 때 본다.
@@ -204,7 +204,7 @@ function showResult(note = "") {
   // 대신 갈 곳은 맨 앞 하나의 이름을 부른다. 이름이 길거나 같은 곳이면 "여기"라고 한다.
   const first = live[0], at = first?.slot ? Object.keys(PLACES).find((k) => PLACES[k][1](first.slot.venue)) : "", nick = at ? at !== w?.place && NICK[at] : first?.visit?.name, there = nick && nick.length <= 7 ? `우리 ${esc(nick)} 갈까요?` : "우리 여기는 어때요?";
   // "챙겨 놨어요"는 나이와 자리를 확인한 곳이 하나라도 있을 때만 말한다.
-  const sure = live.some((c) => c.split || withFamily(c.family || family, () => ["ready", "visit"].includes(stateOf(c.slot || c.program || c.visit))));
+  const sure = live.some((c) => c.split || withFamily(c.family || family, () => ((x) => !noLimit(x) && ["ready", "visit"].includes(stateOf(x)))(c.slot || c.program || c.visit)));
   const title = !live.length ? "찾아 둔 곳이<br>그새 다 찼네요" : w ? w.why === "마감" ? `${esc(josa(NICK[w.place], "은", "는"))} 벌써 다 찼네요.<br>${there}` : `${esc(josa(NICK[w.place], "은", "는"))} 어려워요.<br>${there}` : talk.missed ? `${esc(talk.missed)} 자리는 못 찾았어요.<br>${there}` : live.some((c) => c.split) ? "우리 나눠서 갈까요?<br>그러면 갈 수 있어요" : `${live.length}곳 ${sure ? "챙겨 놨어요!" : "찾았어요"}<br>${live.length > 1 ? "어디가 끌려요?" : "여기는 어때요?"}`;
   const card = (c, i) => (c.gone ? `<li><div class="rc gone"><span class="t"><small class="tg">마감됨</small><strong>${esc(c.gone.when)}</strong><span class="s"><span>${esc(c.gone.name)}</span></span></span></div></li>` : found(c, c.why, i));
   drawTalk(`<h2 class="big">${title}</h2>${understood()}${note ? `<p class="sub">${esc(note)}</p>` : ""}${w && w.why !== "마감" ? `<p class="sub">${esc(`${PLACES[w.place][0]}: ${w.why}`)}</p>` : ""}<ul class="cards">${list.map(card).join("")}</ul>${wantedToo()}${seenAt(live)}`,

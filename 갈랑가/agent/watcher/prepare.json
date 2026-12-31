@@ -1,5 +1,5 @@
 {
- "note": "준비물, 주차, 실내인지를 공식 안내에서 손으로 옮긴 자료. 열쇠는 sites.VENUES의 장소나 그 앞부분(bitgoeul), 또는 spots.json의 이름이나 그 앞부분. 구역 이름(bitgoeul_rain)이 있으면 그 칸만 덮어쓴다. 안내에 없으면 null이고 화면은 모른다고 말한다.",
+ "note": "준비물, 주차, 실내인지를 공식 안내에서 손으로 옮긴 자료. 열쇠는 sites.VENUES의 장소나 그 앞부분(bitgoeul), 또는 나들이 DB 주요 시설의 화면이름이나 그 앞부분. 구역 이름(bitgoeul_rain)이 있으면 그 칸만 덮어쓴다. 안내에 없으면 null이고 화면은 모른다고 말한다.",
  "checked": "2026-12-30",
  "places": {
   "city_hall": {
@@ -32,7 +32,7 @@
    "where": "실내",
    "where_url": "https://www.gjicare.or.kr/page/playground/intro"
   },
-  "wood": {
+  "동구목재문화센터": {
    "bring": null,
    "bring_url": "",
    "parking": "센터 주차장(6대)이나 근처 동구 공영주차장을 쓰면 돼요.",

@@ -68,19 +68,19 @@ def fetch(key, today, holidays=()):
 
 
 def latest(data, key, now=None, holidays=()):
-    """받아 둔 것이 AGAIN보다 오래됐으면 새로 받는다. (공연 목록이나 None, 상태 줄). None이면 손으로 적은 것만 쓴다."""
+    """받아 둔 것이 AGAIN보다 오래됐으면 새로 받는다. (공연 목록이나 None, 상태 줄). None이면 나들이 DB에 적은 것만 쓴다."""
     now, path = now or datetime.now(), data / "shows.json"
     saved = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
     age = now - datetime.fromisoformat(saved["at"]) if saved else None
     if not key:
-        return None, "KOPIS_KEY가 없어 공연은 손으로 적은 것만 씁니다."
+        return None, "KOPIS_KEY가 없어 공연은 나들이 DB에 적은 것만 씁니다."
     if saved and age < AGAIN:
         return saved["shows"], ""
     try:
         rows = fetch(key, now.date(), holidays)
     except (web.FetchError, ValueError, KeyError) as e:  # 주소에 키가 있으므로 우리가 쓴 오류 글만 적는다
         why = str(e) if isinstance(e, web.FetchError) else type(e).__name__
-        return (saved["shows"], f"공연 조회 실패: {why}. 전에 받은 것을 씁니다.") if saved and age < KEEP else (None, f"공연 조회 실패: {why}. 손으로 적은 것만 씁니다.")
+        return (saved["shows"], f"공연 조회 실패: {why}. 전에 받은 것을 씁니다.") if saved and age < KEEP else (None, f"공연 조회 실패: {why}. 나들이 DB에 적은 것만 씁니다.")
     stamp = now.isoformat(timespec="minutes")
     rows = [{**r, "checked": stamp[:10]} for r in rows]
     data.mkdir(parents=True, exist_ok=True)
@@ -90,9 +90,8 @@ def latest(data, key, now=None, holidays=()):
     return rows, f"공연 새로 받음: KOPIS {len({r['id'] for r in rows})}개"
 
 
-def merge(kopis, manual, first, last):
-    """KOPIS를 받았으면 손으로 적은 것 가운데 KOPIS에도 있는 것(kopis 칸)은 뺀다."""
+def merge(kopis, first, last):
+    """볼 수 있는 날이 남은 KOPIS 공연을 가까운 날부터. KOPIS에 없는 것은 나들이 DB에서 온다."""
     fields = ("title", "place", "times", "fee", "target", "url", "days")
-    by_hand = [{**{k: s[k] for k in fields}, "checked": manual["checked"]} for s in manual["shows"] if kopis is None or not s.get("kopis")]
-    rows = [{**{k: s[k] for k in fields}, "checked": s["checked"], "kopis": True} for s in kopis or []] + by_hand
+    rows = [{**{k: s[k] for k in fields}, "checked": s["checked"], "kopis": True} for s in kopis or []]
     return sorted((s for s in rows if max(s["days"]) >= first and min(s["days"]) <= last), key=lambda s: min(d for d in s["days"] if d >= first))

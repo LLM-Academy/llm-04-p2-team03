@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from watcher import screen, sites, weather, web
+from watcher import outings, screen, sites, weather, web
 
 
 def body(rows, code="00"):
@@ -35,7 +35,7 @@ def test_without_key_or_answer_there_is_no_weather(tmp_path, monkeypatch):
 
 def test_every_prepare_key_points_to_a_place_and_has_its_source():
     here = Path(screen.__file__).parent
-    names = [s["name"] for s in json.loads((here / "spots.json").read_text(encoding="utf-8"))["spots"]]
+    names = [s["name"] for s in outings.facilities(outings.read(), [])]
     for key, p in json.loads((here / "prepare.json").read_text(encoding="utf-8"))["places"].items():
         assert any(v == key or v.startswith(key + "_") for v in sites.VENUES) or any(n.startswith(key) for n in names), key
         for field in ("bring", "parking", "where"):

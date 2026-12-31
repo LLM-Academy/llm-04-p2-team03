@@ -4,7 +4,6 @@ import csv
 import json
 import sys
 import time
-from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -91,7 +90,7 @@ def check(cfg, state_path, today=None):
     return alert, lines, failed
 
 
-def snapshot(csv_path, kinds=("city", "safety", "play", "wood"), days_ahead=40, today=None):
+def snapshot(csv_path, kinds=("city", "safety", "play"), days_ahead=40, today=None):
     """가족 조건과 상관없이 모든 날짜의 상태를 CSV에 덧붙인다. (상태 줄, 실패한 장소 수)
 
     회차가 빈 줄은 그날 전체, 회차가 있는 줄은 회차 하나다. 주말은 매번 회차까지 연다. 평일은 요청을 줄이려고
@@ -112,7 +111,7 @@ def snapshot(csv_path, kinds=("city", "safety", "play", "wood"), days_ahead=40, 
             def wanted(d):
                 if not first < d.date <= last:
                     return False
-                if v["kind"] in ("play", "wood") or date.fromisoformat(d.date).weekday() >= 5 or (vid, d.date) not in known:
+                if v["kind"] == "play" or date.fromisoformat(d.date).weekday() >= 5 or (vid, d.date) not in known:
                     return True
                 when, total = known[vid, d.date]
                 return total != d.remaining or screen.clock(stamp) - screen.clock(when) >= REREAD
@@ -124,8 +123,6 @@ def snapshot(csv_path, kinds=("city", "safety", "play", "wood"), days_ahead=40, 
                 lines.append(f"{stamp} {vid} 조회 실패: {e}")
                 continue
             days = {d.date: d for r in results for d in r["days"] if first < d.date <= last}
-            if v["kind"] == "wood":  # 전에 회차가 열린 것을 본 날이면 지금은 다 찬 것이다
-                days = {k: replace(d, status="마감") if d.status == "예약불가" and (vid, k) in known else d for k, d in days.items()}
             slots = [s for r in results for s in r["slots"]]
             rows += [[stamp, vid, d.date, "", "", "", d.status, d.remaining] for d in days.values()]
             rows += [[stamp, vid, s.date, s.term, s.start, s.end, s.status, s.remaining] for s in slots]
@@ -135,7 +132,7 @@ def snapshot(csv_path, kinds=("city", "safety", "play", "wood"), days_ahead=40, 
 
 
 def library(data, names=tuple(libraries.SOURCES)):
-    """도서관과 과학관 목록을 한 번씩 읽어 CSV에 쌓고 새로 생긴 일만 돌려준다. (알림 줄, 상태 줄, 실패 수)"""
+    """도서관과 빛누리과학체험관 목록을 한 번씩 읽어 CSV에 쌓고 새로 생긴 일만 돌려준다. (알림 줄, 상태 줄, 실패 수)"""
     path = data / "libraries.json"
     saved = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -196,10 +193,8 @@ def sources(csv_path):
     return {
         "바로예약": lambda: snapshot(csv_path, ("city", "safety")),
         "키움뜰": lambda: snapshot(csv_path, ("play",)),
-        "목재놀이터": lambda: snapshot(csv_path, ("wood",)),
         "도서관": lambda: library(data, ("namgu", "seogu_regular", "seogu_special")),
         "빛누리과학체험관": lambda: library(data, ("gice",)),
-        "과학관": lambda: library(data, ("science",)),
     }
 
 
@@ -268,14 +263,14 @@ def make_screen(data, out):
     except web.FetchError as e:
         exhibitions = []
         print(f"미술관 전시 조회 실패: {e}. 전시 없이 만듭니다.")
-    cafes, manual, spots, prepare = (json.loads((HERE / f).read_text(encoding="utf-8")) for f in ("kids_cafes.json", "manual.json", "spots.json", "prepare.json"))
-    kopis, line = shows.latest(data, have["KOPIS_KEY"], holidays=spots["public_holidays"])
+    prepare = json.loads((HERE / "prepare.json").read_text(encoding="utf-8"))
+    kopis, line = shows.latest(data, have["KOPIS_KEY"], holidays=outings.HOLIDAYS)
     if line:
         print(line, flush=True)
     sky, line = weather.latest(data, key)
     if line:
         print(line, flush=True)
-    content = screen.build(data, cafes, events, exhibitions=exhibitions, manual=manual, places=spots, shows=kopis, prepare=prepare, weather=sky, db=outings.read())
+    content = screen.build(data, events, exhibitions=exhibitions, shows=kopis, prepare=prepare, weather=sky, db=outings.read())
     screen.write(out, content)
     print(f"{out} 저장: 빈자리 {len(content['slots'])}개, 프로그램 {len(content['programs'])}개, "
           f"공연 {len(content['shows'])}개, 전시 {len(content['exhibitions'])}개, "

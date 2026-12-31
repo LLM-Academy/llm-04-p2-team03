@@ -1,10 +1,10 @@
-"""남구·서구 도서관, 과학관, 빛누리과학체험관의 어린이 프로그램과 남은 자리를 읽는다. 목록 화면만 보고 신청은 하지 않는다."""
+"""남구·서구 도서관과 빛누리과학체험관의 어린이 프로그램과 남은 자리를 읽는다. 목록 화면만 보고 신청은 하지 않는다."""
 import html
 import re
 from dataclasses import asdict, dataclass
 from datetime import date
 
-from . import sites, web
+from . import web
 
 NAMGU = "https://lib.namgu.gwangju.kr"
 SEOGU = "https://library.seogu.gwangju.kr"
@@ -13,7 +13,6 @@ SOURCES = {
     "seogu_regular": f"{SEOGU}/course/18788668475.kb",
     "seogu_special": f"{SEOGU}/course/14914463584.kb",
     "gice": "https://gice.jge.go.kr/apply.es?mid=a10310030300&pid=PROG041",
-    "science": f"{sites.SCIENCE}/kor/edu/index.do?menuId=285&mode=list",
 }
 CHILD = re.compile(r"유아|어린이|아동|초등|가족|북스타트|\d\s*세")
 
@@ -101,23 +100,6 @@ def parse_gice(page, today=None):
     return out
 
 
-def parse_science(rows):
-    """단체교육과 연간 일정표는 가족이 신청할 것이 아니라 뺀다. 남은 자리는 화면에 없다."""
-    out = []
-    for r in rows:
-        title, text = _text(r["title"]), _text(r["text"])
-        if "[단체교육]" in title or "일정표" in title:
-            continue
-        dates = lambda name: re.sub(r"(\d{4})년 (\d\d)월 (\d\d)일", r"\1.\2.\3", _find(name + r"\s*(\d{4}년.*?~ \d{4}년 \d\d월 \d\d일)", text))
-        fee = _find(r"교육비\s*([\d,]+원|무료)", text)
-        out.append(Program(
-            "science:" + _find(r"eduSEQ=(\d+)", r["url"]), "국립광주과학관",
-            re.sub(r"^(\[[^\]]*\]\s*)+", "", title) + (f" ({fee})" if fee else ""),
-            _find(r"모집대상\s*(.*?)\s*(?:\(\d+명\)|교육비|$)", text), dates("교육기간"), dates("접수기간"),
-            _status(_text(r["status"])), None, None, sites.SCIENCE + r["url"]))
-    return out
-
-
 def _title_date(title, today=None):
     """'1/24(일) 생태체험'처럼 제목에만 날짜가 있을 때. 두 달 넘게 지난 달이면 내년으로 본다."""
     m = re.match(r"\s*(\d{1,2})/(\d{1,2})\b", title)
@@ -154,12 +136,7 @@ def exact_target(p):
 
 
 def read(name):
-    if name == "science":
-        try:
-            programs = parse_science(sites.science_pages())
-        except sites.SiteError as e:
-            raise web.FetchError(str(e)) from e
-    elif name == "gice":
+    if name == "gice":
         programs = [p for n in (1, 2) for p in parse_gice(web.get(f"{SOURCES[name]}&act=list&nPage={n}"))]
     else:
         page = web.get(SOURCES[name])
