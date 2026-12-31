@@ -980,6 +980,7 @@ $("tab-more").onclick = (e) => {
     saveWatch(); saveOpening();
     if (yes === "wipe") {
       applied = {}; try { sessionStorage.removeItem(LAST); } catch { /* 없으면 그만 */ }
+      forgetVisit();
       trip = null;
       for (const k of [SAVED, WATCH, OPENS, LOOK, APPLIED, TRIP, PAST]) try { localStorage.removeItem(k); } catch { /* 저장소를 못 쓰면 화면만 처음으로 */ }
       family = sample(); example = true; look = { size: "", theme: "light" }; told = false; wiped = true;
