@@ -27,7 +27,7 @@ def test_old_queries_and_full_slots_are_left_out(tmp_path):
 
 
 def test_ages_are_read_as_current_grade():
-    nxt = date.today().year + 1
+    nxt = screen.school_year(date.today()) + 1  # 1~2월에는 아직 지난해 학년이다
     assert screen.ages("초등 1~3학년") == [7, 9]
     assert screen.ages("예비 초등 3학년~6학년") == [8, 11]
     assert screen.ages(f"초등 (초등 3 ~ 5학년 15명 (※ {nxt}년 기준))") == [8, 10]
@@ -64,7 +64,7 @@ def test_place_not_read_for_hours_is_not_shown_as_open(tmp_path):
 
 
 def test_science_ages():
-    year = date.today().year
+    year = screen.school_year(date.today())
     assert screen.ages(f"6세({year - 5}년생), 7세({year - 6}년생)") == [5, 6]
     assert screen.ages("초등학교 5~6학년") == [11, 12]
     assert screen.ages("이전단계 수료생 또는 초등 3학년 이상") == [9, 12]

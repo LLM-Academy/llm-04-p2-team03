@@ -320,11 +320,11 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--bar) - env
 #days b{font-size:var(--t2);font-weight:900}
 #days i{font-style:normal;font-size:var(--t4);font-weight:700;color:var(--link)}
 #days .none b,#days .none i{color:var(--soft)}
-.kinds{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:4px var(--pad) 8px}
-.kinds button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:var(--tap-l);padding:2px 0;border:1px solid var(--line);border-radius:var(--r-s);background:var(--card);color:var(--soft);font-size:var(--t4);font-weight:700;letter-spacing:-.03em;white-space:nowrap;transition:transform var(--d1) var(--ease),background-color var(--d1),color var(--d1)}
+.kinds{display:flex;gap:6px;padding:4px var(--pad) 8px;overflow-x:auto;scrollbar-width:none}
+.kinds::-webkit-scrollbar{display:none}
+.kinds button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:none;min-width:64px;min-height:var(--tap-l);padding:2px 8px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--card);color:var(--soft);font-size:var(--t4);font-weight:700;letter-spacing:-.03em;white-space:nowrap;transition:transform var(--d1) var(--ease),background-color var(--d1),color var(--d1)}
 .kinds svg{width:20px;height:20px;stroke-width:1.8}
 .kinds [aria-pressed=true]{border-color:var(--blue);background:var(--blue);color:#fff}
-@media (max-width:340px){.kinds{display:flex;overflow-x:auto;scrollbar-width:none}.kinds button{flex:none;padding:2px 12px}}
 #day-note{padding:0 var(--pad)}
 #list{padding:8px var(--pad) 0}
 

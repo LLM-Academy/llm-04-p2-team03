@@ -15,6 +15,7 @@ const RANK = {
   ready: 30,  // 바로 갈 수 있는지. 자리를 확인했거나 예약 없이 가면 전부, 예매처에서 자리를 봐야 하면 절반, 물어볼 것이 남았으면 0
   rare: 15,   // 그날 놓치면 다시 가기 어려운지. 가장 크게 결과를 바꾸는 값이라 올릴 때는 다시 시험한다
   known: 15,  // 이용 나이가 안내에 적혀 있는지
+  worth: 20,  // 다른 동네에서도 일부러 갈 만한 곳(worth.js). 아래 SPREAD보다 커야 동네 놀이터가 같은 차례에 끼지 않는다
   tilt: 20,   // 부모의 말로 올리거나 내리는 크기. 올린 종류는 종류 점수(like)도 만점, 내린 종류는 0점이 된다. 보조 종류로만 맞는 곳은 절반만 더한다. AI는 방향만 정하고 숫자는 바꾸지 못한다. 말 18개로 시험하니 20부터는 더 키워도 말이 반영되는 횟수가 거의 같고, 조건을 물어봐야 하는 곳만 더 앞에 나왔다
 };
 const RARE_DAYS = 9;  // 볼 수 있는 35일 가운데 이만큼만 열면 "그날만 하는 것"으로 본다
@@ -23,6 +24,12 @@ const kindOf = (x) => (x.kinds || []).find((k) => k in KIND_LIKE) || "";
 const isRare = (x) => (x.days ? x.days.length <= RARE_DAYS : x.closed ? data.days.filter((d) => !x.closed[d]).length <= RARE_DAYS : !!x.start && x.start === x.end);
 // 부모의 말로 순서를 바꾸는 값. AI가 올릴 종류(more), 내릴 종류(less), 실내나 야외(where), 피할 낱말(avoid)과 근거가 된 부모의 말(heard)을 준다.
 const NO_TILT = { more: [], less: [], where: "", avoid: "" };
+// "잠깐", "집 근처"처럼 가까운 데를 바라면 일부러 갈 만한 곳 대신 동네 놀이터와 공원에 점수를 준다. "돈 안 드는"이면 무료라고 적힌 곳만 남긴다. 둘 다 AI가 아니라 부모의 말에서 코드가 읽는다.
+const NEAR = /잠깐|잠시|동네|집\s*(앞|근처|가까)|가까운/, FREE = /무료(?!\s*(가|는)?\s*(아니|말고))|공짜|돈\s*(이|은|도)?\s*(안\s*(드|들|내|쓰)|없이)|입장료\s*(가|는)?\s*없/;
+const askOf = (said) => ({ near: NEAR.test(said), free: FREE.exec(said)?.[0] || "" });
+const isNearby = (x) => !worthOf(x) && /놀이터|놀이시설|공원/.test(`${x.name} ${x.what || ""}`);
+const feeOf = (x) => x.fee || (x.kind === "exhibit" && data.exhibitions.find((e) => e.title === x.name)?.fee) || "";
+const isFree = (x) => /^(무료|입장료 없음)/.test(feeOf(x)) && !/\d\s*원/.test(feeOf(x));
 const flat = (t) => String(t || "").replace(/[\s.,!?~"'“”]/g, "");
 const isOutdoor = (x) => (x.name ? outside(x) : !!x.outdoor) || !!x.kinds?.includes("동물");  // 동물원은 야외로 본다. 비 올 때(app.js의 dry)와 같다. 도서관 프로그램은 name이 없고 title만 있다
 const isMore = (x, t) => !!x.kinds?.some((k) => t.more.includes(k)) && !t.less.includes(kindOf(x));
@@ -36,12 +43,12 @@ function tiltOf(a, said) {
   return { more, less, where, avoid: avoid.length > 1 && flat(said).includes(avoid) ? avoid : "", heard };
 }
 // 부모에게 어떻게 알아들었는지 보여 주는 말
-const tiltText = (t) => [t.more.length && `${t.more.join("·")} 먼저`, (t.less.length || t.avoid) && `${[...t.less, t.avoid].filter(Boolean).join("·")} 빼고`, t.where && `${t.where === "indoor" ? "실내" : "야외"} 먼저`].filter(Boolean).join(" · ");
+const tiltText = (t) => [t.more.length && `${t.more.join("·")} 먼저`, (t.less.length || t.avoid) && `${[...t.less, t.avoid].filter(Boolean).join("·")} 빼고`, t.where && `${t.where === "indoor" ? "실내" : "야외"} 먼저`, t.near && "가까이서 놀 곳 먼저", t.free && "무료인 곳만"].filter(Boolean).join(" · ");
 // named: 부모가 종류나 체험을 말했으면 종류 점수는 모두 같게 둔다. 두 종류에 걸친 곳이 대표 종류 때문에 밀리지 않게 한다.
 function rankScore(x, named = false, tilt = NO_TILT) {
   const main = tilt.more.includes(kindOf(x)) && !tilt.less.includes(kindOf(x)), more = main ? 1 : isMore(x, tilt) ? 0.5 : 0, like = named || main ? 1 : tilt.less.includes(kindOf(x)) ? 0 : Math.log1p(KIND_LIKE[kindOf(x)] || 0) / Math.log1p(Math.max(...Object.values(KIND_LIKE)));
   const ready = { ready: 1, visit: 1, seat: 0.5, ask: 0 }[stateOf(x)];
-  return RANK.like * like + RANK.ready * ready + RANK.rare * isRare(x) + RANK.known * !!x.ages + RANK.tilt * (more + (tilt.where === "outdoor" && isOutdoor(x)) - isAgainst(x, tilt));
+  return RANK.like * like + RANK.ready * ready + RANK.rare * isRare(x) + RANK.known * !!x.ages + RANK.worth * !!(tilt.near ? isNearby(x) : worthOf(x)) + RANK.tilt * (more + (tilt.where === "outdoor" && isOutdoor(x)) - isAgainst(x, tilt));
 }
 
 // 점수가 같은 곳은 날마다 순서를 바꾼다. 추첨이 아니라 날짜와 이름으로 정하므로 같은 날에는 늘 같다.
