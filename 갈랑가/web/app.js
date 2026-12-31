@@ -369,7 +369,7 @@ function showFresh() {
   const opens = Object.values(opening).map((w) => ({ w, n: stage(w) })).filter((x) => x.n).sort((a, b) => (a.n === 4) - (b.n === 4) || b.n - a.n);
   const seats = hits.length || list.length, live = opens.filter((x) => x.n === 3).length;
   $("fresh").hidden = !seats && !opens.length;
-  document.title = hits.length ? `자리 났어요 (${hits.length}) · 자리나들이` : live ? `신청 열렸어요 (${live}) · 자리나들이` : "자리나들이";
+  document.title = hits.length ? `자리 났어요 (${hits.length}) · 갈랑가` : live ? `신청 열렸어요 (${live}) · 갈랑가` : "갈랑가";
   // 홈에는 부모가 맡겨 둔 것만 하나 알린다. 맡기지 않은 새 빈자리는 알림 탭에서만 보여 준다.
   const head = hits.length ? "지켜보던 자리가 났어요" : opens.length ? say(opens[0].w, opens[0].n) : "";
   const [h] = hits, [o] = opens;
@@ -686,7 +686,7 @@ async function share(s, button) {
   const text = [[title, site].filter(Boolean).join(" · "), `${short(s.date)} ${s.start}~${s.end}`, `${s.remaining}자리 남음${s.checked ? ` (${short(s.checked.slice(0, 10))} ${s.checked.slice(11)} 확인)` : ""}`].join("\n");
   const note = button.closest(".scr")?.querySelector("[role=status]"), say = (t) => { if (note) note.textContent = t; };
   try {
-    if (navigator.share) await navigator.share({ title: "자리나들이", text, ...(url && { url }) });
+    if (navigator.share) await navigator.share({ title: "갈랑가", text, ...(url && { url }) });
     else {
       await navigator.clipboard.writeText(`${text}${url ? `\n신청: ${url}` : ""}`);
       say("복사했어요.");
