@@ -28,8 +28,6 @@ const saidAges = (text) => [...text.matchAll(/(\d+|한|두|세|네|다섯|여섯
 const asksAge = (a) => /나이|태어난|몇\s*(년|살|세|학년)|년생/.test([a.question, ...(a.choices || [])].join(" "));
 const knowsAge = () => !!talk.home && (!vagueAge(talk.text) || saidAges(talk.text).every(knownKid));
 
-// 맨 처음 물어본 말. "원하는 곳이 없어요"로 다시 말했어도 처음 말을 찾는다. 정한 나들이를 바꾸는 중이면 앱이 만든 말이라 쓰지 않는다.
-const firstAsk = (t) => { let r = t; while (r.prev) r = r.prev; return t.trial ? "" : r.text; };
 // 부모가 한 말만 모은다. 화면이 되물은 말은 넣지 않는다.
 const parentSaid = (t) => [t.text, ...t.contents.flatMap((c) => c.parts.map((p) => (p.text?.startsWith("부모의 답: ") ? p.text : "")))].join(" ");
 function understand(a) {
@@ -398,7 +396,7 @@ async function finish(name, a) {
     showOffer();
   } else {
     const whyOf = (c) => [...why].find(([k]) => k.date === c.date && (k.slot?.venue === c.slot?.venue) && k.program?.id === c.program?.id && k.visit?.name === c.visit?.name)?.[1];
-    talk.list = list.map((c) => ({ ...c, why: nearWhy(c) || safeWhy(whyOf(c), talk.missed), asked: firstAsk(talk), ...(talk.missed && { miss: talk.missed }) }));
+    talk.list = list.map((c) => ({ ...c, why: nearWhy(c) || safeWhy(whyOf(c), talk.missed), ...(talk.missed && { miss: talk.missed }) }));
     showResult();
     remember();
   }
