@@ -872,6 +872,9 @@ function quickList() {
 }
 let quick = "", quicks = [];
 function showQuick() {
+  const last = parts(data.days.at(-1));
+  $("talk-days").textContent = `내일부터 ${last.m}월 ${last.d}일까지 찾을 수 있어요.`;
+  $("talk-days").hidden = false;
   $("talk-last").hidden = !lastSaved();
   quicks = quickList();
   const html = quicks.map((q, i) => `<button type="button" data-q="${i}">${esc(q.label)}</button>`).join("");

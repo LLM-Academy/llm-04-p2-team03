@@ -180,9 +180,11 @@ const drawTalk = (html, foot = "") => {
 };
 // AI가 쓴 이유에 숫자나 자리 이야기가 있으면 코드가 확인한 값이 아니므로 빼고 보여 준다.
 const safeWhy = (why) => (why && why.length <= 80 && !/\d|자리|마감|무료|예약/.test(why) ? why : "");
+// 알아들은 날에는 해도 적는다. AI가 해를 잘못 읽어도 부모가 알아볼 수 있다. 같은 해는 한 번만 적는다.
+const daysAs = (dates) => dates.map((d, i) => { const p = parts(d), y = d.slice(0, 4); return `${dates[i - 1]?.slice(0, 4) === y ? "" : `${y}년 `}${p.m}월 ${p.d}일 ${p.w}`; }).join(", ");
 function heardAs(c) {
   const time = c.family.after ? `${c.family.after} 뒤` : { any: "언제든", am: "오전", pm: "오후" }[c.family.time];
-  return [c.dates.map(short).join(", "), names(c.family.kids), `어른 ${c.family.people - c.family.kids.length}명${c.guessed ? "(말하지 않아 한 명으로 봤어요)" : ""}`, time, c.wish || c.kind, c.tilt && tiltText(c.tilt)].filter(Boolean).join(" · ");
+  return [daysAs(c.dates), names(c.family.kids), `어른 ${c.family.people - c.family.kids.length}명${c.guessed ? "(말하지 않아 한 명으로 봤어요)" : ""}`, time, c.wish || c.kind, c.tilt && tiltText(c.tilt)].filter(Boolean).join(" · ");
 }
 // 알아들은 내용. 뜻이 다르면 부모가 눌러 더 꼼꼼한 AI가 같은 말을 한 번 다시 읽게 한다. 기억해 둔 답에는 다시 읽을 말이 남아 있지 않아 두지 않는다.
 const understood = () => (talk.cond ? `<p class="cond2"><span>${esc(heardAs(talk.cond))}</span><button type="button" data-edit>바꾸기</button>${talk.contents && !talk.again ? '<button type="button" data-again>다르게 알아들었어요</button>' : ""}</p>` : "");
@@ -353,17 +355,31 @@ function keepFirst(mine) {
 }
 // 전화번호와 이메일은 보내기 전에 지운다.
 const clean = (text) => text.replace(/[\w.+-]+@[\w.-]+/g, "").replace(/\d{2,3}[-\s.]?\d{3,4}[-\s.]?\d{4}/g, "").trim().slice(0, 200);
+const MD = (iso) => { const p = parts(iso); return `${p.m}월 ${p.d}일`; };
+// 찾을 수 없는 먼 날을 말했으면 AI를 부르지 않고 찾을 수 있는 날을 알려 준다. 앞에서 한 말은 두었다가 답과 함께 보낸다.
+function showFar() {
+  const sundays = data.days.filter((d) => parts(d).w === "일").slice(0, 2), week = (sun) => [data.days[data.days.indexOf(sun) - 1], sun].filter(Boolean);
+  const say = sundays.map((s, i) => `${["이번", "다음"][i]} 주말(${week(s).map(MD).join(", ")})`);
+  talk.show = showFar;
+  drawTalk(`${ART.find}<h2 class="big">그날은 아직<br>못 찾아요</h2><p class="sub">${esc(`${MD(data.days[0])}부터 ${MD(data.days.at(-1))}까지 찾을 수 있어요. 언제 갈까요?`)}</p>`, `<div class="picks big">${say.map((c) => `<button type="button" data-say="${esc(c)}">${esc(c)}</button>`).join("")}</div>`);
+  boxDock("다른 날 적기");
+  $("talk-text").value = "";
+}
 function askFor(raw) {
   const text = clean(raw);
   if (!text || !data || $("talk-go").disabled) return;
+  const far = tooFar(text, data.days[0], data.days.at(-1));
   if (talk?.waiting) {
+    if (far) { mark("보냄", text); return showFar(); }
     talk.waiting = false;
     talk.days = null;
-    talk.contents.at(-1).parts.push({ text: `부모의 답: ${text}` });
+    if (talk.far) { talk.far = false; talk.contents[0].parts[0].text += `\n되물은 말: 그날은 아직 찾을 수 없음. 언제 갈까요?\n부모의 답: ${text}`; }
+    else talk.contents.at(-1).parts.push({ text: `부모의 답: ${text}` });
   } else {
     talk = { text, contents: [{ role: "user", parts: [{ text: `부모의 말: ${text}\n(저장해 둔 아이 정보: ${example && !trial ? "없음" : "있음"})` }] }], seen: new Map(), steps: [], finds: 0, calls: 0, asked: false, trial };
   }
   mark("보냄", text);
+  if (far) { talk.waiting = talk.far = true; return showFar(); }
   step("말을 이해하는 중");
   run();
 }

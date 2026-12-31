@@ -243,6 +243,7 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--bar) - env
 #talk-mic.on+i{animation:ring 1.4s var(--ease) infinite}
 .send{display:none;position:absolute;right:6px;bottom:6px;width:var(--tap);height:var(--tap);align-items:center;justify-content:center;border:0;border-radius:50%;background:var(--blue);color:#fff}
 .send svg{width:20px;height:20px}
+#talk-days{margin-top:6px;color:var(--ink)}
 #talk-mic-note{color:var(--ink)}
 #talk-mic-note:not(:empty){margin-top:6px;font-weight:700}
 #privacy{margin-top:6px}
