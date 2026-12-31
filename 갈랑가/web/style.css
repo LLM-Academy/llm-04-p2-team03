@@ -126,7 +126,7 @@ details[open]>summary::before{transform:rotate(-135deg);margin-bottom:-3px}
 .plans .split ul{display:grid;gap:8px;margin-top:8px}
 .fresh .open a{border-color:var(--live)}
 
-/* 마감된 자리: 추천 탭에는 한 줄씩, 알림 탭에는 시설 하나에 카드 하나 */
+/* 마감된 자리: 추천 탭에는 한 줄씩, 알림 탭에는 맡겨 둔 것을 카드 하나에 */
 .places{padding:12px var(--pad) 0;display:grid;gap:12px}
 .place{border-radius:var(--r);padding:var(--pad) var(--pad) 8px}
 .place>ul{margin-top:8px}
@@ -134,9 +134,15 @@ details[open]>summary::before{transform:rotate(-135deg);margin-bottom:-3px}
 .item{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
 .item>.what{min-height:var(--tap);padding:0;border:0;border-radius:8px;background:none;font-weight:500;text-align:left}
 .item>.what .tag{margin-right:6px}
+.item>a.what{display:block;text-decoration:none}
+.item:first-child{border-top:0}
+#fresh h2:not(:first-child){margin-top:24px}
+#watch-find{display:block;width:calc(100% - 2*var(--pad));margin:12px var(--pad) 0}
+#watch-find[hidden]{display:none}
+#watch-title:focus{outline:none}
 .what u{display:block;width:max-content;max-width:100%;color:var(--link);font-weight:700;text-underline-offset:3px}
 [data-watch],[data-open],.picks button,.kid button{min-height:var(--tap);padding:0 14px;border:1px solid var(--edge);border-radius:99px;background:var(--card);font-size:var(--t4);font-weight:700}
-[data-watch]{flex:none}
+[data-watch],.item [data-open]{flex:none}
 [data-watch] svg,[data-open] svg{width:16px;height:16px;margin-right:4px;vertical-align:-3px}
 [data-watch][aria-pressed=true],[data-open][aria-pressed=true]{border-color:var(--blue);background:var(--blue);color:#fff}
 [aria-pressed=true]>svg{fill:currentColor}

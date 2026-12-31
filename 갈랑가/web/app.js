@@ -241,34 +241,28 @@ function instead({ src, date: d }) {
   const [first] = list, second = first && (list.find((o) => o.group !== first.group && !o.x.ages === !first.x.ages) || list[1]);  // 두 번째는 되도록 다른 곳에서
   return [first, second].filter(Boolean);
 }
-// 자리 나면 알림 버튼. 추천 탭과 알림 탭이 같은 버튼을 쓴다.
+// 자리 나면 알림을 켜는 종
 const BELL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>';
-const bell = (i) => { const on = !!watching[i.key]; return `<button type="button" data-watch="${esc(i.key)}" aria-pressed="${on}" aria-label="${esc(`${i.name} ${i.when} ${on ? "알림 끄기" : "자리 나면 알림 받기"}`)}">${BELL}${on ? "알림 켜짐" : "알림 받기"}</button>`; };
 // 마감된 자리는 시설 하나에 카드 하나로 묶고, 그 안에 날짜와 시간을 한 줄씩 둔다.
-const PLACES_SHOWN = 3, ROUNDS = 3;
+// 부모가 맡겨 둔 것만 가까운 날부터 보여 준다. 마감된 자리는 둘러보기에서 종을 눌러 맡긴다.
 function showWatch() {
-  const opened = new Set([...$("watch").querySelectorAll("details[data-more][open]")].map((d) => d.dataset.more));
-  const items = fullItems(), listed = new Set(items.map((i) => i.key));
-  // 조건을 바꿨거나 그 사이트를 못 읽은 동안에도 지켜보던 것은 목록에 남긴다.
-  for (const [key, w] of Object.entries(watching)) if (!listed.has(key) && !hit(key)) items.push({ key, date: w.date, left: data.full.some((s) => key.startsWith(`${s.venue}|${s.date}|`)) ? 0 : null, name: w.name, when: w.when, only: "" });
-  // 지켜보는 것, 고른 날짜, 나머지 날짜 순서로 보여 준다.
-  items.sort((a, b) => !!watching[b.key] - !!watching[a.key] || (b.date === day) - (a.date === day));
-  // 줄을 누르면 기다리는 화면이 열리고, 대신 갈 곳도 거기서 보여 준다.
-  const item = (i) => `<li class="item"><button type="button" class="what" data-alt="${esc(i.key)}"><strong>${esc(i.when)}</strong><span><b class="tag${i.left ? " wait" : ""}">${i.left === null ? "확인 중" : i.left ? `${i.left}자리뿐` : "마감"}</b>${esc(i.only)}</span><u>대신 갈 곳 보기</u></button>${bell(i)}</li>`;
-  const groups = new Map();
-  for (const i of items) groups.set(i.name, [...(groups.get(i.name) || []), i]);
-  const html = [...groups].map(([name, list]) => {
-    const rows = list.map(item), on = list.filter((i) => watching[i.key]).length, more = rows.length - ROUNDS;
-    return `<li class="place"><h3>${esc(name)}</h3><p class="sub">날짜·시간 ${list.length}개${on ? ` · 알림 ${on}개 켜짐` : ""}</p><ul>${rows.slice(0, ROUNDS).join("")}</ul>${more > 0 ? `<details data-more="${esc(name)}"${opened.has(name) ? " open" : ""}><summary>${more}개 더 보기</summary><ul>${rows.slice(ROUNDS).join("")}</ul></details>` : ""}</li>`;
+  const items = fullItems(), off = (attr, key, name) => `<button type="button" ${attr}="${esc(key)}" aria-label="${esc(`${name} 알림 끄기`)}">끄기</button>`;
+  // 조건을 바꿨거나 그 사이트를 못 읽은 동안에도 맡긴 것은 남긴다.
+  const seats = Object.entries(watching).map(([key, w]) => {
+    const i = items.find((x) => x.key === key), h = hit(key), left = i ? i.left : data.full.some((s) => key.startsWith(`${s.venue}|${s.date}|`)) ? 0 : null;
+    const [color, state] = h ? [" now", `${h.left}자리 났어요`] : left === null ? ["", "확인 중"] : left ? [" wait", `${left}자리뿐`] : ["", "아직 마감"];
+    return { date: w.date, html: `<li class="item"><button type="button" class="what" data-alt="${esc(key)}"><strong>${esc(w.name)}</strong><span>${esc(w.when)}</span><span><b class="tag${color}">${state}</b>${esc(i?.only || "")}</span></button>${off("data-watch", key, `${w.name} ${w.when}`)}</li>` };
   });
-  const count = Object.keys(watching).length;
-  $("watch-note").textContent = !items.length ? "이 조건에서는 마감된 자리가 없어요." : count ? `${count}개를 지켜보고 있어요. 이 화면을 켜 두면 자리가 났을 때 알려드려요.` : `가고 싶은 자리를 골라 두세요. 약 ${data.live ? "10~30" : 30}분마다 취소 자리를 확인해요. ${KEEP_OPEN}`;
-  $("watch-note").classList.toggle("lone", !count);
-  $("full").innerHTML = html.slice(0, PLACES_SHOWN).join("");
-  const rest = $("full-rest");
-  rest.hidden = html.length <= PLACES_SHOWN;
-  rest.querySelector("summary").textContent = `${html.length - PLACES_SHOWN}곳 더 보기`;
-  rest.querySelector("ul").innerHTML = html.slice(PLACES_SHOWN).join("");
+  const opens = Object.entries(opening).map(([key, w]) => {
+    const n = stage(w);
+    return { date: opensAt(w.apply).day, html: `<li class="item"><a class="what" href="${link(w.url)}" target="_blank" rel="noopener"><strong>${esc(w.name)}</strong><span>${esc(`${w.library} · ${openWhen(w)}`)}</span><span><b class="tag${n === 3 ? " now" : ""}">${n ? label(w, n) : "신청 전"}</b></span></a>${off("data-open", key, `${w.name} 접수 시작`)}</li>` };
+  });
+  const list = [...seats, ...opens].sort((a, b) => a.date.localeCompare(b.date));
+  $("watch-title").textContent = list.length ? `맡겨 둔 알림 ${list.length}개` : "맡겨 둔 알림이 없어요";
+  $("watch-note").textContent = list.length ? KEEP_OPEN : "둘러보기에서 마감된 곳의 종을 누르면 여기에 모여요. 자리가 나면 알려 드려요.";
+  $("watch-note").classList.toggle("lone", !list.length);
+  $("full").innerHTML = list.length ? `<li class="place"><ul>${list.map((x) => x.html).join("")}</ul></li>` : "";
+  $("watch-find").hidden = !!list.length;
   showCount();
 }
 // 켜 둔 알림 수는 알림 탭에 붙인다.
@@ -278,7 +272,7 @@ function showCount() {
   $("count").textContent = n;
   $("count").parentElement.setAttribute("aria-label", n ? `알림, 켜 둔 알림 ${n}개` : "알림");
 }
-// 알림을 켜고 끈다. 추천 탭의 마감된 곳과 가고 싶던 곳, 알림 탭이 함께 쓴다.
+// 알림을 켜고 끈다. 둘러보기의 마감된 곳, 기다리는 화면, 알림 탭이 함께 쓴다.
 function watchClick(e) {
   const alt = e.target.closest("[data-alt]")?.dataset.alt;
   if (alt) return open({ name: "wait", key: alt });
@@ -295,11 +289,13 @@ function watchClick(e) {
   if (stack.at(-1)?.name === "wait") drawWait();
   // 누른 버튼이 다른 자리로 옮겨 가도 초점이 따라가게 한다.
   const again = [...document.querySelectorAll("[data-watch]")].filter((b) => b.dataset.watch === key && b.offsetHeight);
-  (again.find((b) => e.currentTarget.contains(b)) || again[0])?.focus({ preventScroll: true });
+  (again.find((b) => e.currentTarget.contains(b)) || again[0] || $("watch-title")).focus({ preventScroll: true });
   // 켰을 때만 종이 한 번 흔들리고 알림 탭 숫자가 톡 커진다. 끌 때는 조용히.
   if (on) { for (const b of again) b.classList.add("rang"); replay($("count"), "pop"); navigator.vibrate?.(10); }
 }
-$("watch").onclick = $("scr-wait").onclick = watchClick;
+$("scr-wait").onclick = watchClick;
+$("watch").onclick = (e) => (e.target.closest("[data-open]") ? openClick(e) : watchClick(e));
+$("watch-find").onclick = () => goTab("find");
 $("list").addEventListener("click", (e) => { if (e.target.closest("[data-watch]")) watchClick(e); });
 // 새로 난 자리만 한 번 알린다. 다시 마감되면 다음에 또 알릴 수 있게 되돌린다.
 function tell() {
@@ -317,7 +313,7 @@ const OPENS = "gwangju-kids-opens";
 let opening = {};
 try { const o = JSON.parse(localStorage.getItem(OPENS)); if (o && typeof o === "object" && !Array.isArray(o)) opening = o; } catch { /* 저장소를 못 쓰면 이번 화면에서만 */ }
 const saveOpening = () => { try { localStorage.setItem(OPENS, JSON.stringify(opening)); } catch { /* 저장 없이 계속 */ } };
-const KEEP_OPEN = "이 화면을 켜 둬야 알려드릴 수 있어요. 휴대폰에서는 알림 창 없이 화면 맨 위에만 나올 수 있어요.";
+const KEEP_OPEN = "앱을 켜 둔 동안만 알려 드려요. 휴대폰에서는 화면 맨 위에만 나올 수 있어요.";
 const askNotice = () => { if ("Notification" in window && Notification.permission === "default") return Notification.requestPermission(); };
 // 휴대폰 크롬은 이 방식의 알림을 막는다. 그때는 화면 맨 위 안내만 나온다.
 const notice = (title, body, tag) => { try { if (Notification.permission === "granted") new Notification(title, { body, tag }); } catch { /* 화면 안내로 대신 */ } };
@@ -359,7 +355,7 @@ function tellOpening() {
   if (changed) saveOpening();
   return changed;
 }
-$("early").onclick = (e) => {
+function openClick(e) {
   const key = e.target.closest("[data-open]")?.dataset.open;
   if (!key) return;
   if (opening[key]) delete opening[key];
@@ -369,11 +365,12 @@ $("early").onclick = (e) => {
     opening[key].stage = stage(opening[key]);
     askNotice();
   }
-  saveOpening(); showFresh(); showPrograms();
+  saveOpening(); showFresh(); showWatch(); showPrograms();
   const again = [...$("early").querySelectorAll("[data-open]")].find((b) => b.dataset.open === key);
-  again?.focus({ preventScroll: true });
+  (again || $("watch-title")).focus({ preventScroll: true });
   if (opening[key]) { again?.classList.add("rang"); replay($("count"), "pop"); navigator.vibrate?.(10); }
-};
+}
+$("early").onclick = openClick;
 
 // 꽉 찼다가 다시 열린 자리. 날짜와 상관없이 우리 가족 조건에 맞으면 맨 위에 알린다.
 function showFresh() {
@@ -388,8 +385,11 @@ function showFresh() {
   const [h] = hits, [o] = opens;
   news = head ? h ? { say: head, name: h.name, info: h.when, it: { wait: h.key } } : { say: head, name: o.w.name, info: `${o.w.library} · ${openWhen(o.w)}`, it: { tab: "alert" } } : null;
   showHome();
-  const openHtml = opens.length ? `<h2${seats ? "" : ' id="fresh-title"'}>${say(opens[0].w, opens[0].n)}</h2><ul class="open">${opens.map(({ w, n }) => row(label(w, n), "", w.name, `${w.library} · ${openWhen(w)}`, w.url, n === 3 ? "신청" : "보기")).join("")}</ul>` : "";
-  $("fresh").innerHTML = (seats ? `<h2 id="fresh-title">${hits.length ? "지켜보던 자리가 났어요" : "새로 빈자리가 생겼어요"}</h2><ul class="open">${hits.map((h) => row(h.left, "자리", h.name, h.when, h.url)).join("")}${list.map((s) => row(s.remaining, "자리", s.name, `${short(s.date)} ${s.start} · ${short(s.reopened.slice(0, 10))} ${s.reopened.slice(11)} 발견`, s.url)).join("")}</ul>` : "") + openHtml;
+  const openHtml = opens.length ? `<h2>${say(opens[0].w, opens[0].n)}</h2><ul class="open">${opens.map(({ w, n }) => row(label(w, n), "", w.name, `${w.library} · ${openWhen(w)}`, w.url, n === 3 ? "신청" : "보기")).join("")}</ul>` : "";
+  const part = (title, rows) => (rows.length ? `<h2>${title}</h2><ul class="open">${rows.join("")}</ul>` : "");
+  // 맡긴 것을 먼저, 맡기지 않았지만 새로 난 자리는 맨 뒤에 둔다.
+  $("fresh").innerHTML = part("지켜보던 자리가 났어요", hits.map((h) => row(h.left, "자리", h.name, h.when, h.url))) + openHtml
+    + part("새로 빈자리가 생겼어요", list.map((s) => row(s.remaining, "자리", s.name, `${short(s.date)} ${s.start} · ${short(s.reopened.slice(0, 10))} ${s.reopened.slice(11)} 발견`, s.url)));
 }
 
 // 신청할 수 있는 곳 한 줄: 남은 자리, 이름, 시간, 신청 단추
@@ -510,7 +510,8 @@ function listOf(d) {
         tags: flag(p) + (p.ai ? mini("AI", "AI가 찾음") : "") + (p.poster ? mini("포스터", "포스터에서 읽음, 확인 필요") : "") }); }
   }
   // 마감됐거나 자리가 모자란 것은 흐리게 두고, 종으로 맡겨 둘 수 있게 한다.
-  for (const i of fullItems().filter((x) => x.date === d)) add(kindsIn(i.src), { wait: i.key }, { big: i.left ? `${i.left}뿐` : "마감", name: course(i.name)[0], info: [i.src.venue ? i.src.start || "하루 전체" : i.src.library, shortSite(course(i.name)[1]), i.only], dim: true, watch: i });
+  // 날짜가 안 적혔거나 고를 수 있는 날 밖인 마감 프로그램은 "다른 날"에 둔다.
+  for (const i of fullItems().filter((x) => x.date === d || !data.days.includes(x.date))) add(kindsIn(i.src), { wait: i.key }, { big: i.left ? `${i.left}뿐` : "마감", name: course(i.name)[0], info: [i.src.venue ? i.src.start || "하루 전체" : i.src.library, shortSite(course(i.name)[1]), i.only], dim: true, watch: i }, { later: i.date !== d });
   for (const s of data.shows.filter((x) => x.days.includes(d))) add(["공연·영화"], { ...showView(s), date: d, visit: { kind: "show", name: s.title, gu: s.place, hours: s.times, how: "예매", url: s.url } }, { big: "공연", name: s.title, info: [s.times, s.place] });
   for (const e of data.exhibitions.filter((x) => showing(x, d))) add(["전시"], { ...exhibitionView(e), date: d, visit: { kind: "exhibit", name: e.title, gu: e.place, how: "현장", ...EXHIBIT_AGE, url: e.url } }, { big: "전시", name: e.title, info: [e.place, e.fee] });
   for (const e of data.events.filter((x) => x.start <= d && d <= x.end)) add(["공연·영화"], { date: d, visit: { kind: "event", name: e.title, gu: e.place, how: "", tip: `${short(e.end)}까지` }, other: { kind: "행사", title: e.title, lines: [e.place.replace("전남광주통합특별시 ", ""), `${short(e.end)}까지`, "아이가 볼 만한지는 확인 못 함"], phone: e.phone } }, { big: "행사", name: e.title, info: [`${short(e.end)}까지`] });
@@ -524,8 +525,8 @@ function listOf(d) {
   for (const p of data.programs.filter((x) => who(x).length && x.status === "접수중" && x.remaining !== 0 && !runs(x, d)))
     add(kindsIn(p), { program: p }, { big: `${p.remaining ?? "?"}`, unit: "자리", name: p.title, info: [p.library, p.start ? `${short(p.start)}${p.open_end ? "부터" : ""}` : "날짜 미확인"], tags: flag(p) + (p.ai ? mini("AI", "AI가 찾음") : "") + (p.poster ? mini("포스터", "포스터에서 읽음, 확인 필요") : "") }, { later: true });
   // 접수가 시작됐지만 아직 받는지 읽지 못한 것. 신청 가능으로 세지 않고 "확인"이라고만 적는다.
-  for (const p of data.programs.filter((x) => who(x).length && x.status.startsWith("신청 가능한지")))
-    add(kindsIn(p), { program: p, date: p.start && runs(p, d) ? d : undefined }, { big: "확인", name: p.title, info: [p.library, p.start ? `${short(p.start)}${p.open_end ? "부터" : ""}` : "날짜 미확인"], tags: flag(p) + (p.ai ? mini("AI", "AI가 찾음") : "") + (p.poster ? mini("포스터", "포스터에서 읽음, 확인 필요") : "") }, { later: !(p.start && runs(p, d)) });
+  for (const p of data.programs.filter((x) => who(x).length && (x.status.startsWith("신청 가능한지") || x.status === "대기자접수" && x.remaining !== 0)))
+    add(kindsIn(p), { program: p, date: p.start && runs(p, d) ? d : undefined }, { big: p.status === "대기자접수" ? "대기" : "확인", name: p.title, info: [p.library, p.start ? `${short(p.start)}${p.open_end ? "부터" : ""}` : "날짜 미확인"], tags: flag(p) + (p.ai ? mini("AI", "AI가 찾음") : "") + (p.poster ? mini("포스터", "포스터에서 읽음, 확인 필요") : "") }, { later: !(p.start && runs(p, d)) });
   return out;
 }
 // 나들이 DB에서 온 곳은 하루에 백 곳이 넘어, 앞의 몇 곳만 보이고 나머지는 눌러서 편다.
@@ -707,7 +708,7 @@ function drawWait() {
     <p class="sub"><span data-ago>${ago()}</span> 확인 · 이 화면을 켜 둔 동안만 알려 드려요.</p></div>
     ${rows.length ? `<h3>${seat ? "같은 날 대신 갈 수 있는 곳" : split ? "함께는 어렵지만 이런 선택이 있어요" : "이날 다른 선택 (남은 자리는 알 수 없어요)"}</h3><ul class="rows">${rows.join("")}</ul>` : i?.src && data.days.includes(i.date) ? '<p class="sub mid">이날 우리 아이에게 맞는 다른 곳을 찾지 못했어요.</p>' : ""}
     ${same.length ? `<h3>꼭 이곳이면 다른 날</h3><ul class="rows">${same.join("")}</ul>` : ""}`;
-  $("wait-foot").innerHTML = `${h ? applyTo(h.url, "신청하러 가기") : ""}${w ? `<button type="button" class="txt" data-watch="${esc(key)}">그만 기다리기</button>` : real ? `<button type="button" class="go" data-watch="${esc(key)}">자리 나면 알림 받기</button>` : gone ? '<p class="sub note">자료에는 아직 자리가 있다고 나와요. 마감으로 바뀌면 알림 탭에서 알림을 켤 수 있어요.</p>' : ""}`;
+  $("wait-foot").innerHTML = `${h ? applyTo(h.url, "신청하러 가기") : ""}${w ? `<button type="button" class="txt" data-watch="${esc(key)}">그만 기다리기</button>` : real ? `<button type="button" class="go" data-watch="${esc(key)}">자리 나면 알림 받기</button>` : gone ? '<p class="sub note">자료에는 아직 자리가 있다고 나와요. 마감으로 바뀌면 둘러보기에서 알림을 켤 수 있어요.</p>' : ""}`;
 }
 
 // 같이 갈 사람에게 보낸다. 화면에 보이는 자리 정보만 담고 가족 정보는 넣지 않는다.
@@ -836,11 +837,9 @@ const SOON = 3;
 function showPrograms() {
   const fit = data.programs.filter((p) => who(p).length);
   // 곧 열리는 신청은 처음 몇 개만 보여 주고, 펼쳐 둔 것은 다시 그려도 펼친 채로 둔다.
-  const soon = programRows(fit.filter((p) => p.status !== "접수중").sort((a, b) => (a.status !== "접수예정") - (b.status !== "접수예정") || a.apply.localeCompare(b.apply))), open = $("early").querySelector("details")?.open;
-  $("early").innerHTML = soon.length ? soon.slice(0, SOON).join("") + (soon.length > SOON ? `<li class="fold"><details${open ? " open" : ""}><summary>${soon.length - SOON}개 더 보기</summary><ul class="early">${soon.slice(SOON).join("")}</ul></details></li>` : "") : '<li class="empty">이 나이에 맞는 예정 프로그램이 아직 없어요.</li>';
-  const on = Object.keys(opening).length;
-  showCount();
-  $("early-note").textContent = on ? `${on}곳의 접수 시작을 기다리고 있어요. 이 화면을 켜 두면 전날과 시작할 때 알려드려요.` : "가고 싶은 곳을 골라 두면 접수 전날과 시작할 때 알려드려요. " + KEEP_OPEN;
+  const soon = programRows(fit.filter((p) => p.status === "접수예정").sort((a, b) => a.apply.localeCompare(b.apply))), open = $("early").querySelector("details")?.open;
+  $("early").innerHTML = soon.length ? soon.slice(0, SOON).join("") + (soon.length > SOON ? `<li class="fold"><details${open ? " open" : ""}><summary>${soon.length - SOON}개 더 보기</summary><ul class="early">${soon.slice(SOON).join("")}</ul></details></li>` : "") : '<li class="empty">아이 나이에 맞는 예정 프로그램이 아직 없어요.</li>';
+  $("early-note").textContent = "아이 나이에 맞는 것만 모았어요. 켜 두면 접수 전날과 시작할 때 알려 드려요.";
 }
 
 const kidsLine = () => family.kids.map((k) => (k.name ? `${k.name}(${grade(k)})` : grade(k))).join(", ");
@@ -878,7 +877,7 @@ function missing(days) {
 function quickList() {
   const days = data.days.filter((d) => daysTo(d) > 0), off = days.filter((d) => weekend(d) || HOLIDAY[d]).map(dayAsk).filter(Boolean), tomorrow = days[0] && daysTo(days[0]) === 1 ? dayAsk(days[0]) : null;
   const out = [], put = (...list) => { const x = list.flat(2).find((c) => c && !out.some((o) => o.label === c.label || o.date && o.date === c.date)); if (x) out.push(x); };
-  const spare = () => [...days.map(dayAsk), { label: "직접 둘러보기", tab: "find" }, { label: "마감된 곳 보기", tab: "alert" }];
+  const spare = () => [...days.map(dayAsk), { label: "직접 둘러보기", tab: "find" }, { label: "마감된 곳 보기", tab: "find" }];
   put(off, tomorrow, spare());
   // 쉬는 날이 아직 멀면 내일을, 바로 앞이면 이어지는 다음 쉬는 날을 둔다.
   put(out[0].date && daysTo(out[0].date) > 2 ? [tomorrow, off] : [off, tomorrow], spare());
