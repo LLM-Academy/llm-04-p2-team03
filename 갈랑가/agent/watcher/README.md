@@ -36,7 +36,7 @@ cd 갈랑가\agent
 - 목재놀이터 달력에는 남은 수가 없어 열린 날을 매번 모두 누른다(30분에 30번 안팎). 달력은 쉬는 공휴일과 몇 달 뒤 토요일까지 `예약마감`으로 표시하므로, 전에 회차가 열린 것을 본 날만 `마감`으로 적고 나머지는 `예약불가`로 적는다. 처음부터 다 차 있던 날은 `예약불가`로 남으니 매진율이 실제보다 낮게 나올 수 있다.
 - 나무 키트는 교실마다 자리가 하나로 묶여 있어 키트 하나의 달력만 연다. 같은 시간에 교실이 여럿이면 가장 많이 남은 교실을 쓴다. (2026-12-29 확인)
 - 키움뜰 회차 시간은 `parse.py`와 `../supabase/functions/kids-watch/read.ts`에 적어 두었다. 2027년 1월부터 09:30, 13:00, 15:30에 시작한다([공지](https://www.gjicare.or.kr/notice/150)). 시간이 또 바뀌면 두 곳을 함께 고친다.
-- 체험 종류(`kinds`)는 11가지이고 `../../광주_나들이_DB/프로그램.csv`의 `대표종류`와 같은 말을 쓴다. 장소와 시설에는 손으로, 프로그램에는 제목의 낱말로 붙인다(`screen.py`의 `KINDS`). 종류를 바꾸면 `../../web/talk.js`의 `TYPES`와 `../supabase/functions/kids-ask/index.ts`의 `kind`도 함께 고친다. 다르면 테스트가 실패한다.
+- 체험 종류(`kinds`)는 11가지이고 `../../광주_나들이_DB/프로그램.csv`의 `대표종류`와 같은 말을 쓴다. 장소와 시설에는 손으로, 프로그램에는 제목의 낱말로 붙인다(`screen.py`의 `KINDS`). 종류를 바꾸면 `../../web/talk.js`의 `TYPES`, `../../web/rank.js`의 `KIND_LIKE`와 `../supabase/functions/kids-ask/index.ts`의 `kind`도 함께 고친다. 다르면 테스트가 실패한다.
 - 필요한 자리 수는 장소마다 다르다(`guardian`). 새싹안전은 아이만 예약하고, 빛고을의 초등 이상 체험은 보호자도 인원에 넣는다. 시청과 키움뜰은 공식 안내에서 확인하지 못해 보호자까지 넣어 계산한다. 2026-12-25 확인: [새싹안전](https://www.gwangju.go.kr/gjsafe119/contentsView.do?pageId=gjsafe18), [생활안전](https://www.gwangju.go.kr/gjsafe119/contentsView.do?pageId=gjsafe15).
 - 결과는 화면과 `data/history.md`에 남는다. `config.json`과 `data/`는 저장소에 올라가지 않는다.
 
