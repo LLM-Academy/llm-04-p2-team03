@@ -1,4 +1,4 @@
-# 광주 아이 나들이: 30분마다 빈자리를 확인한다 (아이나들이/agent/watcher).
+# 광주 아이 나들이: 30분마다 빈자리를 확인한다 (갈랑가/agent/watcher).
 # 기록과 화면 자료(data.json)는 main이 아니라 kids-data 브랜치에 둔다. 그 브랜치는 매번 새 커밋 하나로 덮어쓴다.
 name: 아이 나들이 빈자리 확인
 
@@ -9,7 +9,7 @@ on:
   push: # 화면이나 나들이 DB의 CSV가 바뀌면 자료도 새로 받는다. 끝나면 kids-deploy.yml이 다시 배포한다
     branches: [main]
     paths:
-      - "아이나들이/web/**"
+      - "갈랑가/web/**"
       - "광주_나들이_DB/*.csv"
       - ".github/workflows/kids-deploy.yml"
 
@@ -34,7 +34,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - run: pip install -q -r 아이나들이/agent/watcher/requirements.txt
+      - run: pip install -q -r 갈랑가/agent/watcher/requirements.txt
 
       - name: 지난 기록 가져오기
         id: restore
@@ -47,7 +47,7 @@ jobs:
           else exit "$code"; fi
 
       - name: 한 번 확인하기
-        working-directory: 아이나들이/agent
+        working-directory: 갈랑가/agent
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}

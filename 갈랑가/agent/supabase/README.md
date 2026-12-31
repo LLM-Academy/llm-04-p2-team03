@@ -9,7 +9,7 @@
 - `functions/kids-ask/index.ts`: 말로 찾기. 클로드와 구글 AI 키를 숨기고 말만 전한다. 부모의 말은 저장하지 않는다. 내 나들이(`web/trip.js`)에 적은 말도 여기서 읽는다(`trip`을 함께 보낼 때). AI가 답하지 못하면 화면이 낱말로 짐작한다. PC에서 시험할 때는 `local.mjs`로 켠다
 - `schema.sql`: 저장할 표와 10분마다 부르는 예약
 - 달력은 10분마다 보고, 회차는 남은 자리 합계가 바뀐 날이나 오래된 날(주말 30분, 평일 2시간)만 연다. 취소와 신청이 겹쳐 합계가 같으면 그만큼 늦게 알 수 있다
-- `compare.py`: 지금 프로그램과 결과를 맞춰 본다 (`아이나들이/agent`에서 `..\..\.venv\Scripts\python supabase\compare.py kiumtteul`)
+- `compare.py`: 지금 프로그램과 결과를 맞춰 본다 (`갈랑가/agent`에서 `..\..\.venv\Scripts\python supabase\compare.py kiumtteul`)
 
 ## 아직 없는 것
 

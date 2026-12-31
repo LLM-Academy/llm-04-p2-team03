@@ -1,4 +1,4 @@
-// 지금 화면의 추천 규칙(아이나들이/web의 app.js, plan.js)에 시험 문제의 조건을 손으로 넣은 것처럼 채점한다. AI는 부르지 않는다.
+// 지금 화면의 추천 규칙(갈랑가/web의 app.js, plan.js)에 시험 문제의 조건을 손으로 넣은 것처럼 채점한다. AI는 부르지 않는다.
 // 실행: node 김도현/가족상황_시험/규칙_채점.mjs
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
@@ -9,7 +9,7 @@ const fixed = JSON.parse(read("고정자료_20261228_1507.json")), { 문제: qui
 const blank = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => "" : k === Symbol.iterator ? [][Symbol.iterator] : k === "then" ? undefined : t[k] ?? blank()), set: () => true, apply: () => blank() });
 class FixedDate extends Date { constructor(...a) { a.length ? super(...a) : super("2026-12-28T15:10:00+09:00"); } static now() { return new FixedDate().getTime(); } }
 const box = vm.createContext({ document: blank(), window: {}, history: blank(), sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} }, localStorage: { getItem: () => null, setItem() {} }, location: { hostname: "test" }, Date: FixedDate, fetch: () => Promise.reject(new Error("인터넷 안 씀")), setInterval() {}, setTimeout() {}, AbortSignal, console, Notification: { permission: "denied" }, addEventListener() {}, matchMedia: () => blank(), navigator: {} });
-for (const f of ["plan.js", "app.js"]) vm.runInContext(read(`../../아이나들이/web/${f}`), box, { filename: f });
+for (const f of ["plan.js", "app.js"]) vm.runInContext(read(`../../갈랑가/web/${f}`), box, { filename: f });
 await new Promise((r) => setImmediate(r));
 const slot = ([venue, date, start, end, remaining = 0]) => ({ ...fixed.venues[venue], venue, date, start, end, remaining, reopened: "", url: "", fee: "", checked: fixed.made });
 box.input = { made: fixed.made, days: fixed.days, venues: fixed.venues, slots: fixed.slots.map(slot), full: fixed.full.map(slot), programs: [], shows: [], exhibitions: [], cafes: [], events: [] };

@@ -129,18 +129,18 @@ flowchart TD
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\python -m pip install -r 아이나들이\agent\watcher\requirements.txt
-cd 아이나들이\agent
+.venv\Scripts\python -m pip install -r 갈랑가\agent\watcher\requirements.txt
+cd 갈랑가\agent
 ..\..\.venv\Scripts\python -m watcher log
 ```
 
-첫 확인에 몇 분 걸립니다. `data.json 저장`이 나오면 새 창을 열고 `아이나들이\agent` 폴더에서 화면을 켭니다.
+첫 확인에 몇 분 걸립니다. `data.json 저장`이 나오면 새 창을 열고 `갈랑가\agent` 폴더에서 화면을 켭니다.
 
 ```powershell
 ..\..\.venv\Scripts\python -m http.server 8787 --bind 127.0.0.1 --directory ..\web
 ```
 
-말로 찾기까지 쓰려면 Node.js를 설치하고(v26에서 확인) 새 창의 `아이나들이\agent` 폴더에서 함께 켭니다.
+말로 찾기까지 쓰려면 Node.js를 설치하고(v26에서 확인) 새 창의 `갈랑가\agent` 폴더에서 함께 켭니다.
 
 ```powershell
 node --env-file=.env supabase/local.mjs
@@ -148,7 +148,7 @@ node --env-file=.env supabase/local.mjs
 
 브라우저에서 `http://127.0.0.1:8787`을 엽니다. 컴퓨터가 절전되거나 꺼지면 확인도 멈춥니다.
 
-키는 `아이나들이/agent/.env`에 넣고 저장소에 올리지 않습니다. 없으면 그 기능만 건너뜁니다.
+키는 `갈랑가/agent/.env`에 넣고 저장소에 올리지 않습니다. 없으면 그 기능만 건너뜁니다.
 
 | 키 | 쓰는 곳 |
 |---|---|
