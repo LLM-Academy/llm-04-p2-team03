@@ -14,7 +14,7 @@ const RANK = {
   like: 40,   // 아이들이 좋아하는 종류. 부모가 종류를 말하지 않았을 때 쓸 수 있는 가장 직접적인 단서
   ready: 30,  // 바로 갈 수 있는지. 자리를 확인했거나 예약 없이 가면 전부, 예매처에서 자리를 봐야 하면 절반, 물어볼 것이 남았으면 0
   rare: 15,   // 그날 놓치면 다시 가기 어려운지. 가장 크게 결과를 바꾸는 값이라 올릴 때는 다시 시험한다
-  known: 15,  // 이용 나이가 안내에 적혀 있는지
+  known: 15,  // 이용 나이가 안내에 적혀 있는지. "나이 제한 안내 없음"은 적혀 있지 않은 것으로 본다
   tilt: 20,   // 부모의 말로 올리거나 내리는 크기. 올린 종류는 종류 점수(like)도 만점, 내린 종류는 0점이 된다. 보조 종류로만 맞는 곳은 절반만 더한다. AI는 방향만 정하고 숫자는 바꾸지 못한다. 말 18개로 시험하니 20부터는 더 키워도 말이 반영되는 횟수가 거의 같고, 조건을 물어봐야 하는 곳만 더 앞에 나왔다
 };
 const RARE_DAYS = 9;  // 볼 수 있는 35일 가운데 이만큼만 열면 "그날만 하는 것"으로 본다
@@ -40,8 +40,10 @@ const tiltText = (t) => [t.more.length && `${t.more.join("·")} 먼저`, (t.less
 // named: 부모가 종류나 체험을 말했으면 종류 점수는 모두 같게 둔다. 두 종류에 걸친 곳이 대표 종류 때문에 밀리지 않게 한다.
 function rankScore(x, named = false, tilt = NO_TILT) {
   const main = tilt.more.includes(kindOf(x)) && !tilt.less.includes(kindOf(x)), more = main ? 1 : isMore(x, tilt) ? 0.5 : 0, like = named || main ? 1 : tilt.less.includes(kindOf(x)) ? 0 : Math.log1p(KIND_LIKE[kindOf(x)] || 0) / Math.log1p(Math.max(...Object.values(KIND_LIKE)));
-  const ready = { ready: 1, visit: 1, seat: 0.5, ask: 0 }[stateOf(x)];
-  return RANK.like * like + RANK.ready * ready + RANK.rare * isRare(x) + RANK.known * !!x.ages + RANK.tilt * (more + (tilt.where === "outdoor" && isOutdoor(x)) - isAgainst(x, tilt));
+  // "나이 제한 안내 없음"은 나이를 확인한 것이 아니다. 대부분 야외 공원이라 만점을 주면 겨울에도 공원이 늘 맨 앞에 나온다. 부모가 종류나 야외를 바라면 낮추지 않는다.
+  const loose = noLimit(x) && !named && !tilt.more.length && tilt.where !== "outdoor";
+  const ready = Math.min({ ready: 1, visit: 1, seat: 0.5, ask: 0 }[stateOf(x)], loose ? 0.5 : 1);
+  return RANK.like * like + RANK.ready * ready + RANK.rare * isRare(x) + RANK.known * (!!x.ages && !loose) + RANK.tilt * (more + (tilt.where === "outdoor" && isOutdoor(x)) - isAgainst(x, tilt));
 }
 
 // 점수가 같은 곳은 날마다 순서를 바꾼다. 추첨이 아니라 날짜와 이름으로 정하므로 같은 날에는 늘 같다.

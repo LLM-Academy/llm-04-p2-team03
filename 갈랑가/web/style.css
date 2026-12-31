@@ -387,7 +387,7 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--bar) - env
 .tl b{display:block;font-size:var(--t2);font-weight:900;line-height:1.4}
 .tl span{font-size:var(--t4);color:var(--soft)}
 .tl em{font-style:normal;font-weight:700;color:var(--link)}
-.why.ai::before{content:"AI가 고른 이유"}
+.why.ai::before{content:"고른 이유"}
 .fits{display:grid;gap:2px}
 /* 기다리는 중 */
 .wt{padding-top:8px;text-align:center}
