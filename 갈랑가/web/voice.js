@@ -9,6 +9,7 @@ const MIC_FAIL = {
   network: "지금은 말을 못 들어요. 인터넷을 확인하거나 글자로 적어 줘요.",
 };
 const HUSH = 9000;  // 이만큼 조용하면 말을 마친 것으로 본다
+const TRIES = 4;  // 되묻는 화면에서 바로 다시 누르면 앞 듣기가 덜 끝나 못 켜질 수 있다
 const DONE = "맞게 적혔는지 보고 보내기를 눌러 줘요.";
 // 안드로이드 크롬은 계속 듣기를 켜면 같은 말이 겹쳐 적힐 수 있다. 켜지 않고, 끊길 때마다 다시 켜서 이어 붙인다.
 const ANDROID = /Android/.test(navigator.userAgent);
@@ -37,7 +38,7 @@ function micOn() {
   if (useKeyboard) { $("talk-text").blur(); $("talk-text").focus(); return micSays(KEYBOARD); }
   if (!Speech) return micSays(MIC_FAIL["service-not-allowed"]);
   const box = $("talk-text"), before = box.value.trim(), me = new Speech();
-  let kept = "", heard = "", fail = "", tried = false, redo = false, last = 0;  // kept: 끊기기 전까지 들은 말, last: 마지막으로 말이 들린 때
+  let kept = "", heard = "", fail = "", tries = 0, redo = false, last = 0;  // kept: 끊기기 전까지 들은 말, last: 마지막으로 말이 들린 때
   const all = () => `${kept} ${heard}`.trim();
   const listen = () => { last = Date.now(); clearTimeout(hush); hush = setTimeout(() => { if (mic === me) micStop(); }, HUSH); };
   me.lang = "ko-KR";
@@ -53,6 +54,8 @@ function micOn() {
     clearTimeout(quiet);
     quiet = setTimeout(() => { if (mic === me && !all()) micSays("편하게 말해 줘요. 듣고 있어요."); }, 3000);
   };
+  // 글자가 늦게 나와도 말소리가 들리면 조용한 것이 아니다.
+  me.onspeechstart = me.onspeechend = () => { if (mic === me && !me.done) listen(); };
   me.onresult = (e) => {
     if (mic !== me) return;
     const now = [...e.results].map((r) => r[0].transcript.trim()).join(" ").trim();
@@ -69,8 +72,8 @@ function micOn() {
     // 이어 듣기를 막는 브라우저에서는 들은 데까지로 마친다.
     if (last && ["not-allowed", "service-not-allowed"].includes(e.error)) { me.done = true; return; }
     if (APPLE && ["service-not-allowed", "language-not-supported"].includes(e.error)) { useKeyboard = true; fail = "여기서는 바로 듣지 못해요. 입력칸을 눌러 줘요. " + KEYBOARD; return; }
-    // 앞 인식이 덜 끝나 끊긴 것이면 한 번만 다시 켠다.
-    if (e.error === "aborted" && mic === me && !tried) { redo = true; return; }
+    // 앞 인식이 덜 끝나 끊긴 것이면 잠깐 뒤에 다시 켠다.
+    if (e.error === "aborted" && mic === me && tries < TRIES) { redo = true; return; }
     fail = MIC_FAIL[e.error] || "듣다가 멈췄어요. 다시 누르거나 글자로 적어 줘요.";
   };
   me.onend = () => {
@@ -78,21 +81,23 @@ function micOn() {
     if (closing === me) closing = null;
     if (mic !== me) return;
     kept = all(), heard = "";
-    if (redo && !me.done) { redo = false; tried = true; return void setTimeout(begin, 300); }
+    if (redo && !me.done) { redo = false; tries++; return void setTimeout(begin, 300); }
     // 브라우저가 먼저 끊었으면 다시 켜서 이어 듣는다.
     if (!fail && !me.done && last && Date.now() - last < HUSH) return void setTimeout(begin, 200);
     mic = null;  // 이미 끝났으므로 다시 끊지 않는다
     micOff(fail || (kept ? DONE : MIC_FAIL["no-speech"]));
   };
-  // 켜지 못하면 잠깐 뒤에 한 번만 다시 해 본다.
+  // 켜지 못하면 잠깐 뒤에 몇 번 더 해 본다.
   const begin = () => {
     if (mic !== me) return;
-    try { me.start(); } catch { if (tried) return micOff(kept ? DONE : "마이크를 못 켰어요. 글자로 적어 줘요."); tried = true; setTimeout(begin, 300); }
+    try { me.start(); } catch { if (tries >= TRIES) return micOff(kept ? DONE : "마이크를 못 켰어요. 글자로 적어 줘요."); tries++; setTimeout(begin, 300); }
   };
   mic = me;
   $("talk-mic").textContent = "그만 듣기";
   $("talk-mic").classList.add("on");
   micSays("마이크를 켜고 있어요. 물어보면 허용을 눌러 줘요.");
+  // 아이폰과 아이패드는 버튼을 누른 순간에 바로 켜야 한다. 기다렸다 켜면 막는다.
+  if (APPLE) { closing = null; return begin(); }
   // 앞 인식이 끝나기를 기다렸다가 시작한다. 1초가 지나도 안 끝나면 그냥 시작한다.
   const since = Date.now(), wait = () => (closing && Date.now() - since < 1000 ? setTimeout(wait, 50) : (closing = null, begin()));
   wait();
