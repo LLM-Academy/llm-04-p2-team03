@@ -1,4 +1,4 @@
-/* 흑백 시안. style.css 뒤에 불러온다. 화면은 검정, 흰색, 회색만 쓰고 색은 갈랑이와 말랑이 그림에만 있다. */
+/* 흑백 시안. style.css 뒤에 불러온다. 화면은 검정, 흰색, 회색만 쓴다. 갈랑이와 말랑이는 뺐고 그림 파일(gallang.svg, mallang.svg)만 남겨 두었다. */
 :root{--blue:#111;--on:#fff;--link:#111;--bar-bg:#111;--blue-deep:#111;--tint:#F4F4F4;--perf:#CFCFCF;--ink:#111;--soft:#666;--bg:#fff;--card:#fff;--mute:#F0F0F0;--line:#E6E6E6;--edge:#8A8A8A;
   --ok:#111;--ok-bg:#EDEDED;--live:#111;--ask-bg:#EDEDED;--no:#111;--no-bg:#E3E3E3;--r:20px;--r-s:16px;--lift:none}
 html[data-look=dark]{--blue:#fff;--on:#111;--link:#fff;--bar-bg:#2A2A2A;--blue-deep:#fff;--tint:#232323;--perf:#4A4A4A;--ink:#F5F5F5;--soft:#ABABAB;--bg:#111;--card:#1A1A1A;--mute:#2A2A2A;--line:#333;--edge:#808080;--ok:#F5F5F5;--ok-bg:#303030;--ask-bg:#303030;--no:#F5F5F5;--no-bg:#3A3A3A;--lift:none}
@@ -8,8 +8,8 @@ html[data-look=dark]{--blue:#fff;--on:#111;--link:#fff;--bar-bg:#2A2A2A;--blue-d
 h1,h2,h3,.big,.rc strong{font-weight:700}
 .days button[aria-pressed=true]{background:var(--blue);color:var(--on);box-shadow:none}.days [aria-pressed=true] small,#days [aria-pressed=true] i{color:var(--on)}
 
-/* 홈: 인사와 갈랑이, 말하는 창 하나 */
-#hero .big{min-height:104px;display:flex;flex-direction:column;justify-content:center;padding:12px 132px 0 0;background:url(gallang.svg) right 0 bottom 0/118px no-repeat;font-size:24px}
+/* 홈: 인사와 말하는 창 하나 */
+#hero .big{min-height:80px;display:flex;flex-direction:column;justify-content:center;padding:12px 48px 0 0;font-size:24px}
 #hero .big br{display:none}#hero .big span{order:-1;font-size:var(--t4);font-weight:500;color:var(--soft);letter-spacing:0;margin-bottom:4px}
 #hero #talk-box{margin-top:8px;max-height:168px}
 #talk-form{border:0;background:var(--mute);border-radius:24px}
@@ -22,46 +22,45 @@ h1,h2,h3,.big,.rc strong{font-weight:700}
 .picks.big button{border:1px solid var(--edge);color:var(--ink);border-radius:99px}
 .mine .rm,.mine button{border-radius:var(--r)}
 
-/* 결과: 말랑이가 확인한 것을 건넨다. 못 찾았을 때는 갈랑이 */
+/* 결과 */
 #talk-out>.big{font-size:22px}
-#talk-out:has(.cards)>.big,#talk-out>.art+.big{min-height:92px;display:flex;flex-direction:column;justify-content:center;padding-right:116px;background:url(mallang.svg) right 0 center/104px no-repeat}
-#talk-out>.art{display:none}#talk-out>.art+.big{background-image:url(gallang.svg)}
+#talk-out>.art{display:none}
 .rc{border-radius:var(--r)}
-.cards li:first-child .rc{background:var(--blue);border-color:var(--blue);color:var(--on)}
-.cards li:first-child .rc .tg,.cards li:first-child .rc .s,.cards li:first-child .rc svg{color:var(--on)}
-.cards li:first-child .rc .tag{background:var(--on);color:var(--blue)}
+/* 카드는 검정, 흰색, 검정으로 번갈아 둔다. 마감된 카드는 빼고 */
+.cards li:nth-child(odd) .rc:not(.gone){background:var(--blue);border-color:var(--blue);color:var(--on)}
+.cards li:nth-child(odd) .rc:not(.gone) .tg,.cards li:nth-child(odd) .rc:not(.gone) .s,.cards li:nth-child(odd) .rc:not(.gone) svg{color:var(--on)}
+.cards li:nth-child(odd) .rc:not(.gone) .tag{background:var(--on);color:var(--blue)}
 .pickwhy,.facts{border:0;background:var(--tint)}.facts{border-radius:var(--r)}
 .facts dt i,.s i[aria-hidden]{filter:grayscale(1) contrast(1.15)}
 .warn{background:var(--mute)!important;border-color:var(--line)!important;color:var(--ink)!important}
 #tabs{box-shadow:none}#tabs button{color:#767676}#tabs [aria-current]{color:var(--ink)}#tabs::before{display:none}#tabs [aria-current] svg{stroke-width:2.4}
 .facts dt i,.s i[aria-hidden]{filter:none;display:inline-flex}.ic{width:18px;height:18px;stroke-width:1.8;align-self:center}.s .ic{width:14px;height:14px;vertical-align:-2px}
 .facts dt{align-items:center;align-self:start}
-#hero .big{background-position:right 34px bottom 0;padding-right:158px;background-size:112px}
-.cards li:first-child .rc :is(.n,.n b,.n small,strong,.s span){color:var(--on)}.cards li:first-child .rc .s .tag{color:var(--blue)}
-/* 찾는 동안: 갈랑이 */
-#talk-out:has(.skel)>.big{min-height:92px;display:flex;flex-direction:column;justify-content:center;padding-right:116px;background:url(gallang.svg) right 0 center/104px no-repeat}
-/* 내 나들이: 말랑이가 챙긴다 */
-#trip-card{background:var(--tint)}#trip-card summary{min-height:76px;padding-right:96px;background:url(mallang.svg) right 14px center/70px no-repeat}
+.cards li:nth-child(odd) .rc:not(.gone) :is(.n,.n b,.n small,strong,.s span){color:var(--on)}.cards li:nth-child(odd) .rc:not(.gone) .s .tag{color:var(--blue)}
+/* 내 나들이 */
+#trip-card{background:var(--tint)}
 #trip-form{border:0;background:var(--mute);border-radius:24px}#trip-form .mic{right:58px}#trip-form .mic button{background:none}#trip-form .mic button::before{background:var(--ink)}
 .news>li{background:var(--tint)}.news>li.me{background:var(--blue)}
-.mine{border:0;background:var(--tint) url(mallang.svg) right 12px center/64px no-repeat;padding-right:88px}.mine .chev{display:none}
+.mine{border:0;background:var(--tint)}
 .yd{background:none!important;border:2px solid var(--ink);box-shadow:none}
 
-/* 여백: 카드 안쪽 20px, 줄 사이 8px, 카드 사이 12px */
-.cards{gap:12px}
-.rc{padding:20px;gap:16px}
-.rc .t{display:grid;gap:8px}
+/* 여백: 결과 세 곳이 휴대폰 한 화면에 들어오게 카드 안쪽 14px, 줄 사이 4px, 카드 사이 8px로 둔다 */
+.cards{gap:8px}
+.rc{padding:14px 16px;gap:12px}
+.rc .t{display:grid;gap:4px}
 .rc .tg{font-weight:500;line-height:1.45;color:var(--soft)}
 .rc strong{line-height:1.35;white-space:normal}
 .rc .s{line-height:1.45;flex-wrap:wrap;gap:4px 0}.rc .s .tag{margin-right:8px}
-.rc .t .fx{margin-top:0}
+.rc .t .fx{margin-top:0;gap:4px 12px}
 .rc:has(.s .tag.now) .n.word{display:none}  /* "방문"은 아래 "바로 방문"과 같은 말이다 */
-.cards li:first-child .rc .tg{opacity:.8}
-#talk-out>*+*{margin-top:16px}
+.cards li:nth-child(odd) .rc:not(.gone) .tg{opacity:.8}
+#talk-out>*+*{margin-top:12px}
+/* 설명이 길거나 화면이 작아도 "원하는 곳이 없어요"가 늘 보이게 한다 */
+#talk-foot{position:sticky;bottom:0;z-index:2;background:var(--bg);padding-bottom:12px}
 .steps{gap:12px;padding:20px}
 .pickwhy{padding:20px}.pickwhy p{margin-top:6px}
 .facts{padding:8px 20px}.facts>div{padding:16px 0}.facts dd{line-height:1.55}
-.mine{padding:20px 96px 20px 20px}.mine .t{gap:6px}
-#trip-card summary{min-height:92px;padding:16px 96px 16px 20px}#trip-card summary .t{gap:6px}#trip-card .in{padding:0 20px 12px}#trip-card dl>div{padding:12px 0}
+.mine{padding:20px}.mine .t{gap:6px}
+#trip-card summary{min-height:76px;padding:16px 20px}#trip-card summary .t{gap:6px}#trip-card .in{padding:0 20px 12px}#trip-card dl>div{padding:12px 0}
 .news{gap:12px}.news>li{padding:16px 18px}
 .rows{gap:12px}.r{height:calc(var(--tap) + 36px)}.r.tall{height:calc(var(--tap) + 56px)}.r .t{display:grid;gap:4px}.rm{gap:16px;padding-right:12px}
