@@ -229,11 +229,16 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--bar) - env
 /* 찾는 화면과 자세히 보는 화면의 제목. 긴 이름이 들어가도 두 줄 안에 읽히게 줄이고, 줄 길이를 고르게 나눈다 */
 #scr-talk .big,#scr-detail .big{font-size:var(--th);line-height:1.35;text-wrap:balance}
 #tab-pick{flex:1;display:flex;flex-direction:column;padding:0 var(--pad) 12px}
-/* 홈에서는 이름을 읽어 주기만 하고, 제목이 설정 단추와 같은 줄에서 시작한다 */
+/* 홈에서는 이름을 가운데에 제목으로 크게 둔다 */
 .top{position:relative;z-index:1}
-[data-tab=pick] .top strong{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-[data-tab=pick] .gear{margin-left:auto}
-[data-tab=pick] .net[hidden]~#tab-pick{margin-top:calc(-1*var(--tap))}
+[data-tab=pick] .top strong{flex:1;padding-left:42px;font-size:var(--t1);text-align:center}  /* 왼쪽 42px은 오른쪽 설정 단추와 간격이 차지하는 만큼. 그래야 화면 한가운데에 온다 */
+/* 둘러보기에서만 이름 옆에 찾는 칸을 둔다 */
+.seek{display:none;flex:1;min-width:0;align-items:center;gap:8px;min-height:var(--tap);padding:0 12px;border-radius:99px;background:var(--mute)}
+[data-tab=find] .seek{display:flex}
+.seek:focus-within{box-shadow:0 0 0 2px var(--ink)}
+.seek svg{width:18px;height:18px;color:var(--soft)}
+.seek input{flex:1;min-width:0;height:var(--tap);border:0;background:none;outline:0;-webkit-appearance:none;appearance:none}
+.seek input::placeholder{color:var(--soft)}
 .asking .big{padding-right:48px}
 /* 입력칸: 흰 칸에 진한 테두리, 안쪽 아래에 마이크 */
 #talk-box{margin-top:12px}
@@ -312,8 +317,10 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--bar) - env
 .r.ok{border:2px solid var(--live)}
 .r.ok .n{background:var(--ok-bg);border-right-color:var(--live)}
 .r.ok .n b,.r.ok .tg,.r.ok .pic{color:var(--ok)}
-.r .ib{flex:none;width:52px;min-height:0;padding:0;border:0;border-left:1px solid var(--line);border-radius:0;background:none;color:var(--ink)}
-.r .ib svg{width:22px;height:22px;margin:0;vertical-align:middle}
+.r .ib{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:76px;min-height:0;padding:0;border:0;border-left:1px solid var(--line);border-radius:0;background:none;color:var(--ink)}
+.r:has(.ib) .chev{display:none}
+.r .ib svg{width:20px;height:20px;margin:0}
+.r .ib span{font-size:var(--t4);line-height:1.2;white-space:nowrap}
 .r .ib[aria-pressed=true]{background:var(--tint);color:var(--link)}
 .sep{padding:12px 2px 0;font-size:var(--t4);font-weight:700;color:var(--soft)}
 .nothing{padding:32px 0;text-align:center;color:var(--soft)}
@@ -333,6 +340,9 @@ main{display:flex;flex-direction:column;min-height:calc(100vh - var(--bar) - env
 .kinds [aria-pressed=true]{border-color:var(--blue);background:var(--blue);color:#fff}
 #day-note{padding:0 var(--pad)}
 #list{padding:8px var(--pad) 0}
+.go.away{margin-top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:var(--t3);text-align:left}
+.away span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.away b{flex:none;font-size:var(--t4)}
 
 /* 홈 위에 쌓는 화면: 뒤로, 내용, 맨 아래 버튼 */
 .deep{padding-bottom:0}

@@ -9,7 +9,8 @@ h1,h2,h3,.big,.rc strong{font-weight:700}
 .days button[aria-pressed=true]{background:var(--blue);color:var(--on);box-shadow:none}.days [aria-pressed=true] small,#days [aria-pressed=true] i{color:var(--on)}
 
 /* 홈: 인사와 말하는 창 하나 */
-#hero .big{min-height:80px;display:flex;flex-direction:column;justify-content:center;padding:12px 48px 0 0;font-size:24px}
+#hero .big{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:12px 0 0;font-size:24px}
+@media (max-height:680px){#hero .big{padding-top:0}}
 #hero .big br{display:none}#hero .big span{order:-1;font-size:var(--t4);font-weight:500;color:var(--soft);letter-spacing:0;margin-bottom:4px}
 #hero #talk-box{margin-top:8px;max-height:168px}
 #talk-form{border:0;background:var(--mute);border-radius:24px}
