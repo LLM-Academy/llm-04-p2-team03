@@ -29,5 +29,5 @@ select visit,
 from kids_use group by visit;
 revoke all on kids_use_time from public, anon, authenticated;
 
--- 1월 8일 발표가 끝난 밤 12시(한국 시각 1월 9일 0시)에 모두 지운다. 1월 10일에 한 번 더 지운다.
-select cron.schedule('kids-use-wipe', '0 15 8,9 1 *', $$delete from public.kids_use$$);
+-- 1월 25일 밤 12시(한국 시각 1월 26일 0시)에 모두 지운다. 다음 날 한 번 더 지운다. 같은 이름으로 다시 실행하면 날짜만 바뀐다.
+select cron.schedule('kids-use-wipe', '0 15 25,26 1 *', $$delete from public.kids_use$$);
